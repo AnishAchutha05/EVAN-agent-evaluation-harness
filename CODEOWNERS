@@ -1,0 +1,5 @@
+# Replace with real GitHub usernames
+/src/aeh/providers/local/   @local-owner
+/src/aeh/providers/cloud/   @cloud-owner
+/src/aeh/metrics/           @metrics-owner
+*                           @your-username

@@ -9,3 +9,5 @@ htmlcov/
 results/*
 !results/.gitkeep
 *.gguf
+*.pyc
+results/
