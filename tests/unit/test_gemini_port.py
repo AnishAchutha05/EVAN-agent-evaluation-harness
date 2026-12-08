@@ -75,6 +75,7 @@ def test_gemini_port_maps_roles_generation_settings_and_response(monkeypatch: py
     assert completion.finish_reason == "STOP"
     assert completion.error is None
     assert completion.attempts == 1
+    assert seen["timeout"] == 60.0
 
 
 def test_gemini_port_throttles_between_calls(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -187,3 +188,115 @@ def test_gemini_port_reads_settings_through_existing_env_parser(monkeypatch: pyt
 
     assert port.api_key == "local-env-key"
     assert port.model == "local-model"
+
+
+def test_gemini_retries_503_then_succeeds_with_success_latency_only(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    events: list[object] = []
+    waits: list[float] = []
+    response = FakeResponse({"candidates": [{"content": {"parts": [{"text": "FINAL: ok"}]}}]})
+    response.sequence = [
+        HTTPError("https://example.test", 503, "busy", {}, io.BytesIO(b'{"error":{"message":"busy"}}')),
+        response,
+    ]
+
+    def fake_urlopen(*_args: object, timeout: float) -> object:
+        events.append(timeout)
+        outcome = response.sequence.pop(0)
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome
+
+    monkeypatch.setattr(gemini_port, "urlopen", fake_urlopen)
+    monkeypatch.setattr(gemini_port.time, "sleep", waits.append)
+    result = gemini_port.GeminiPort(api_key="retry-secret-key", model="gemini-test").complete(
+        [Message("user", "hi")], max_tokens=10, temperature=0, seed=1
+    )
+
+    assert result.error is None
+    assert result.attempts == 2
+    assert result.latency_s >= 0
+    assert result.total_latency_s >= result.latency_s
+    assert waits == [2.0]
+    assert events == [60.0, 60.0]
+
+
+def test_gemini_retries_429_then_503_then_timeout_and_stops_after_two_retries(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    waits: list[float] = []
+    sequence: list[object] = [
+        HTTPError("https://example.test", 429, "quota", {}, io.BytesIO(b"quota")),
+        HTTPError("https://example.test", 503, "busy", {}, io.BytesIO(b"busy")),
+        TimeoutError("read timed out"),
+    ]
+
+    def fake_urlopen(*_args: object, **_kwargs: object) -> object:
+        outcome = sequence.pop(0)
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome
+
+    monkeypatch.setattr(gemini_port, "urlopen", fake_urlopen)
+    monkeypatch.setattr(gemini_port.time, "sleep", waits.append)
+    result = gemini_port.GeminiPort(api_key="retry-secret-key", model="gemini-test").complete(
+        [Message("user", "hi")], max_tokens=10, temperature=0, seed=1
+    )
+
+    assert result.error is True
+    assert result.attempts == 3
+    assert result.latency_s == 0
+    assert waits == [2.0, 4.0]
+    assert "TimeoutError" in (result.error_message or "")
+
+
+def test_gemini_retries_timeout_and_malformed_function_call(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    waits: list[float] = []
+    sequence: list[object] = [
+        TimeoutError("read timed out"),
+        FakeResponse({"candidates": [{"finishReason": "MALFORMED_FUNCTION_CALL",
+                                     "content": {"parts": []}}]}),
+        FakeResponse({"candidates": [{"finishReason": "STOP",
+                                     "content": {"parts": [{"text": "FINAL: ok"}]}}]}),
+    ]
+
+    def fake_urlopen(*_args: object, **_kwargs: object) -> object:
+        outcome = sequence.pop(0)
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome
+
+    monkeypatch.setattr(gemini_port, "urlopen", fake_urlopen)
+    monkeypatch.setattr(gemini_port.time, "sleep", waits.append)
+    result = gemini_port.GeminiPort(api_key="retry-secret-key", model="gemini-test").complete(
+        [Message("user", "hi")], max_tokens=10, temperature=0, seed=1
+    )
+
+    assert result.error is None
+    assert result.text == "FINAL: ok"
+    assert result.attempts == 3
+    assert waits == [2.0, 4.0]
+
+
+def test_malformed_function_call_error_after_retries_names_finish_reason(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    waits: list[float] = []
+
+    def fake_urlopen(*_args: object, **_kwargs: object) -> FakeResponse:
+        return FakeResponse({"candidates": [{"finishReason": "MALFORMED_FUNCTION_CALL",
+                                             "content": {"parts": []}}]})
+
+    monkeypatch.setattr(gemini_port, "urlopen", fake_urlopen)
+    monkeypatch.setattr(gemini_port.time, "sleep", waits.append)
+    result = gemini_port.GeminiPort(api_key="retry-secret-key", model="gemini-test").complete(
+        [Message("user", "hi")], max_tokens=10, temperature=0, seed=1
+    )
+
+    assert result.error is True
+    assert result.attempts == 3
+    assert "MALFORMED_FUNCTION_CALL" in (result.error_message or "")
+    assert waits == [2.0, 4.0]

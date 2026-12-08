@@ -7,7 +7,7 @@ import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
@@ -112,39 +112,65 @@ class GeminiPort(ModelPort):
                 },
                 method="POST",
             )
-            request_started = time.monotonic()
-            with urlopen(request, timeout=self.timeout_s) as response:
-                http_status = _response_status(response)
-                response_data = json.loads(response.read().decode("utf-8"))
-            latency = time.monotonic() - request_started
-            if not isinstance(response_data, dict):
-                raise TypeError("Gemini response root was not an object")
-            text = _response_text(response_data)
-            if not text:
-                diagnostic = _no_text_diagnostic(http_status, response_data, self.model)
-                return self._failure(diagnostic, total_started, attempts=1)
-            candidates = response_data.get("candidates", [])
-            finish_reason: str | None = None
-            if isinstance(candidates, list) and candidates and isinstance(candidates[0], dict):
-                raw_reason = candidates[0].get("finishReason")
-                finish_reason = str(raw_reason) if raw_reason is not None else None
-            usage = response_data.get("usageMetadata", {})
-            if not isinstance(usage, dict):
-                usage = {}
-            return GeminiCompletion(
-                text=REDACTOR.mask(text),
-                latency_s=latency,
-                total_latency_s=time.monotonic() - total_started,
-                prompt_tokens=_optional_int(usage.get("promptTokenCount")),
-                completion_tokens=_optional_int(usage.get("candidatesTokenCount")),
-                attempts=1,
-                model=self.model,
-                finish_reason=REDACTOR.mask(finish_reason) if finish_reason else None,
-            )
-        except HTTPError as exc:
-            return self._failure(_http_error(exc), total_started, attempts=1)
+            attempts = 0
+            while attempts < 3:
+                attempts += 1
+                request_started = time.monotonic()
+                try:
+                    with urlopen(request, timeout=self.timeout_s) as response:
+                        http_status = _response_status(response)
+                        response_data = json.loads(response.read().decode("utf-8"))
+                except HTTPError as exc:
+                    if exc.code in (429, 503) and attempts < 3:
+                        time.sleep(_retry_backoff(attempts))
+                        continue
+                    return self._failure(_http_error(exc), total_started, attempts=attempts)
+                except TimeoutError as exc:
+                    if attempts < 3:
+                        time.sleep(_retry_backoff(attempts))
+                        continue
+                    return self._failure(f"TimeoutError: {exc or 'request timed out'}", total_started,
+                                         attempts=attempts)
+                except URLError as exc:
+                    if _is_timeout(exc.reason) and attempts < 3:
+                        time.sleep(_retry_backoff(attempts))
+                        continue
+                    if _is_timeout(exc.reason):
+                        return self._failure(f"TimeoutError: {exc.reason}", total_started,
+                                             attempts=attempts)
+                    return self._failure(f"URL error: {exc.reason}", total_started, attempts=attempts)
+                except Exception as exc:  # noqa: BLE001 - ModelPort must never raise
+                    return self._failure(f"{type(exc).__name__}: {exc}", total_started,
+                                         attempts=attempts)
+
+                latency = time.monotonic() - request_started
+                if not isinstance(response_data, dict):
+                    return self._failure("TypeError: Gemini response root was not an object",
+                                         total_started, attempts=attempts)
+                text = _response_text(response_data)
+                finish_reason = _finish_reason(response_data)
+                if not text:
+                    diagnostic = _no_text_diagnostic(http_status, response_data, self.model)
+                    if finish_reason == "MALFORMED_FUNCTION_CALL" and attempts < 3:
+                        time.sleep(_retry_backoff(attempts))
+                        continue
+                    return self._failure(diagnostic, total_started, attempts=attempts)
+                usage = response_data.get("usageMetadata", {})
+                if not isinstance(usage, dict):
+                    usage = {}
+                return GeminiCompletion(
+                    text=REDACTOR.mask(text),
+                    latency_s=latency,
+                    total_latency_s=time.monotonic() - total_started,
+                    prompt_tokens=_optional_int(usage.get("promptTokenCount")),
+                    completion_tokens=_optional_int(usage.get("candidatesTokenCount")),
+                    attempts=attempts,
+                    model=self.model,
+                    finish_reason=REDACTOR.mask(finish_reason) if finish_reason else None,
+                )
+            return self._failure("Gemini request retries exhausted", total_started, attempts=3)
         except Exception as exc:  # noqa: BLE001 - ModelPort must never raise
-            return self._failure(f"{type(exc).__name__}: {exc}", total_started, attempts=1)
+            return self._failure(f"{type(exc).__name__}: {exc}", total_started)
 
     def _failure(self, message: str, started: float, *, attempts: int = 0) -> GeminiCompletion:
         safe_message = REDACTOR.mask(message)
@@ -186,6 +212,22 @@ def _response_text(response: dict[str, Any]) -> str:
         and isinstance(part.get("text"), str)
     )
     return text
+
+
+def _finish_reason(response: dict[str, Any]) -> str | None:
+    candidates = response.get("candidates")
+    if not isinstance(candidates, list) or not candidates or not isinstance(candidates[0], dict):
+        return None
+    reason = candidates[0].get("finishReason")
+    return str(reason) if reason is not None else None
+
+
+def _retry_backoff(attempt: int) -> float:
+    return 2.0 if attempt == 1 else 4.0
+
+
+def _is_timeout(reason: object) -> bool:
+    return isinstance(reason, TimeoutError) or "timed out" in str(reason).casefold()
 
 
 def _no_text_diagnostic(status: int, response: dict[str, Any], model: str) -> str:
