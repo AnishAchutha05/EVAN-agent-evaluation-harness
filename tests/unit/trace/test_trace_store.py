@@ -66,7 +66,11 @@ def test_trace_contains_stable_ids_utc_timestamps_and_scenario_metadata(tmp_path
 	assert step["id"] == step_id(data["execution_id"], 1)
 	assert step["call_id"] == call_id(data["execution_id"], 1)
 	assert step["run_kind"] == "fault"
-	assert step["scenario"] == {"applied": True, "applied_at": "2026-12-08T12:00:00Z"}
+	assert step["scenario"] == {
+		"applied": True,
+		"applied_at": "2026-12-08T12:00:00Z",
+		"metadata": {},
+	}
 	assert data["tool_calls_complete"] is True
 	assert datetime.fromisoformat(step["timestamp"]).utcoffset().total_seconds() == 0
 	assert datetime.fromisoformat(data["created_at"]).utcoffset().total_seconds() == 0

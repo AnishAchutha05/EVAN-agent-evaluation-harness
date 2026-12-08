@@ -40,9 +40,11 @@ class ScenarioState:
 
 	applied: bool = False
 	applied_at: str | None = None
+	metadata: dict[str, object] = field(default_factory=dict)
 
 	def __post_init__(self) -> None:
 		self.applied_at = _json_value(self.applied_at)  # type: ignore[assignment]
+		self.metadata = _json_value(self.metadata)  # type: ignore[assignment]
 
 
 @dataclass
@@ -58,7 +60,14 @@ class TraceStep:
 	model_text: str | None = None
 	parsed_action: object | None = None
 	latency_s: float | None = None
+	total_latency_s: float | None = None
 	tokens: dict[str, int | None] = field(default_factory=dict)
+	seed: int | None = None
+	attempts: int = 0
+	model: str | None = None
+	finish_reason: str | None = None
+	error: bool | str | None = None
+	error_message: str | None = None
 	status: StepStatus | str = StepStatus.OK
 	tool_call: object | None = None
 	observation: object | None = None
@@ -71,6 +80,10 @@ class TraceStep:
 		self.messages_sent = _json_value(self.messages_sent)  # type: ignore[assignment]
 		self.model_text = _json_value(self.model_text)  # type: ignore[assignment]
 		self.parsed_action = _json_value(self.parsed_action)
+		self.model = _json_value(self.model)  # type: ignore[assignment]
+		self.finish_reason = _json_value(self.finish_reason)  # type: ignore[assignment]
+		self.error = _json_value(self.error)  # type: ignore[assignment]
+		self.error_message = _json_value(self.error_message)  # type: ignore[assignment]
 		self.tokens = _json_value(self.tokens)  # type: ignore[assignment]
 		self.tool_call = _json_value(self.tool_call)
 		self.observation = _json_value(self.observation)
@@ -102,7 +115,14 @@ class TraceStep:
 			model_text=data.get("model_text"),
 			parsed_action=data.get("parsed_action"),
 			latency_s=data.get("latency_s"),
+			total_latency_s=data.get("total_latency_s"),
 			tokens=data.get("tokens", {}),
+			seed=data.get("seed"),
+			attempts=data.get("attempts", 0),
+			model=data.get("model"),
+			finish_reason=data.get("finish_reason"),
+			error=data.get("error"),
+			error_message=data.get("error_message"),
 			status=data.get("status", StepStatus.OK),
 			tool_call=data.get("tool_call"),
 			observation=data.get("observation"),
