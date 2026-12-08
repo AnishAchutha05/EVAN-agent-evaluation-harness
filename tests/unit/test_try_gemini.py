@@ -59,9 +59,18 @@ def test_model_selection_and_reply_parsing() -> None:
 	models = [
 		{"name": "models/not-supported", "supportedGenerationMethods": ["embedContent"]},
 		{"name": "models/gemini-test", "supportedGenerationMethods": ["generateContent"]},
+		{"name": "models/gemini-live", "supportedGenerationMethods": ["generateContent"]},
+		{"name": "models/gemini-tts", "supportedGenerationMethods": ["generateContent"]},
+		{"name": "models/gemini-image", "supportedGenerationMethods": ["generateContent"]},
+		{"name": "models/gemini-audio", "supportedGenerationMethods": ["generateContent"]},
+		{"name": "models/gemini-embedding", "supportedGenerationMethods": ["generateContent"]},
+		{"name": "models/veo-3", "supportedGenerationMethods": ["generateContent"]},
+		{"name": "models/imagen-4", "supportedGenerationMethods": ["generateContent"]},
 	]
 
-	assert try_gemini._choose_model(models, None) == "gemini-test"
+	text_models = [model for model in models if try_gemini._is_text_generation_model(model)]
+	assert [model["name"] for model in text_models] == ["models/gemini-test"]
+	assert try_gemini._choose_model(text_models, None) == "gemini-test"
 	assert try_gemini._choose_model(models, "models/custom") == "custom"
 	assert try_gemini._extract_reply(
 		{"candidates": [{"content": {"parts": [{"text": "reply"}]}}]}

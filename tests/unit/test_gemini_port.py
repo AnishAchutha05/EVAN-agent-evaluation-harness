@@ -126,7 +126,58 @@ def test_gemini_port_handles_missing_key_and_malformed_response(monkeypatch: pyt
         [Message("user", "hi")], max_tokens=10, temperature=0, seed=1
     )
     assert malformed.error is True
-    assert "no candidates" in (malformed.error_message or "")
+    assert "no non-thought text" in (malformed.error_message or "")
+
+
+def test_gemini_empty_text_diagnostic_includes_response_evidence(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    response_body = {
+        "candidates": [{
+            "content": {"parts": [{"inlineData": {"mimeType": "audio/wav"}}]},
+            "finishReason": "MAX_TOKENS",
+        }],
+        "promptFeedback": {"blockReason": "SAFETY"},
+        "usageMetadata": {"promptTokenCount": 11, "candidatesTokenCount": 42,
+                          "thoughtsTokenCount": 40, "totalTokenCount": 53},
+    }
+    monkeypatch.setattr(gemini_port, "urlopen", lambda *_args, **_kwargs: FakeResponse(response_body))
+
+    result = gemini_port.GeminiPort(api_key="present-key", model="gemini-test").complete(
+        [Message("user", "hi")], max_tokens=10, temperature=0, seed=1
+    )
+
+    message = result.error_message or ""
+    for evidence in (
+        "HTTP status=200", "finishReason='MAX_TOKENS'", "part types=['inlineData']",
+        "blockReason='SAFETY'", "promptTokenCount': 11", "candidatesTokenCount': 42",
+        "thoughtsTokenCount': 40", "model='gemini-test'",
+    ):
+        assert evidence in message
+    assert result.error is True
+
+
+def test_gemini_skips_thought_text_and_joins_user_facing_text(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        gemini_port,
+        "urlopen",
+        lambda *_args, **_kwargs: FakeResponse({
+            "candidates": [{"content": {"parts": [
+                {"text": "internal reasoning", "thought": True},
+                {"text": "ACTION: "},
+                {"text": "calculator {}"},
+            ]}}]
+        }),
+    )
+
+    result = gemini_port.GeminiPort(api_key="present-key", model="gemini-test").complete(
+        [Message("user", "hi")], max_tokens=10, temperature=0, seed=1
+    )
+
+    assert result.error is None
+    assert result.text == "ACTION: calculator {}"
 
 
 def test_gemini_port_reads_settings_through_existing_env_parser(monkeypatch: pytest.MonkeyPatch) -> None:

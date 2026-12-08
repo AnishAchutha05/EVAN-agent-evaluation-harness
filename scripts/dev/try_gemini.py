@@ -19,6 +19,7 @@ from urllib.request import Request, urlopen
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _API_ROOT = "https://generativelanguage.googleapis.com/v1beta"
 _SOURCE_ROOT = _REPO_ROOT / "src"
+_EXCLUDED_MODEL_TERMS = ("tts", "image", "audio", "live", "embedding", "veo", "imagen")
 if _SOURCE_ROOT.is_dir() and str(_SOURCE_ROOT) not in sys.path:
     sys.path.insert(0, str(_SOURCE_ROOT))
 
@@ -88,7 +89,10 @@ def main() -> int:
         model_entries = model_response.get("models", [])
         if not isinstance(model_entries, list):
             raise TypeError("models response did not contain a model list")
-        models = [entry for entry in model_entries if isinstance(entry, dict)]
+        models = [
+            entry for entry in model_entries
+            if isinstance(entry, dict) and _is_text_generation_model(entry)
+        ]
 
         selected = _choose_model(models, configured_model)
         if not selected:
@@ -135,6 +139,17 @@ def _choose_model(models: list[dict[str, Any]], configured: str | None) -> str |
             if isinstance(name, str) and name:
                 return name.removeprefix("models/")
     return None
+
+
+def _is_text_generation_model(model: dict[str, Any]) -> bool:
+    name = model.get("name")
+    methods = model.get("supportedGenerationMethods", [])
+    return (
+        isinstance(name, str)
+        and isinstance(methods, list)
+        and "generateContent" in methods
+        and not any(term in name.casefold() for term in _EXCLUDED_MODEL_TERMS)
+    )
 
 
 def _extract_reply(response: dict[str, Any]) -> str:

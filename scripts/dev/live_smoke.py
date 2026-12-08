@@ -42,6 +42,7 @@ def main(argv: list[str] | None = None) -> int:
     task = tasks[0]
     run_id = new_run_id(17)
     model = GeminiPort(sleep_seconds=args.sleep)
+    print(f"Gemini model in use: {REDACTOR.mask(model.model)}")
     store = TraceStore(_REPO_ROOT / "results")
     executor = Executor(model, trace_store=store, base_seed=17)
     architectures = (StatefulAgent(), EphemeralAgent(), HybridAgent())

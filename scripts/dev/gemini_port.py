@@ -17,7 +17,7 @@ from aeh.runner.ports import ModelPort
 from scripts.dev.try_gemini import read_local_settings
 
 _API_ROOT = "https://generativelanguage.googleapis.com/v1beta"
-_DEFAULT_MODEL = "gemini-3.8-flash"
+_DEFAULT_MODEL = "gemini-3.5-flash-lite"
 
 
 @dataclass(frozen=True)
@@ -110,11 +110,15 @@ class GeminiPort(ModelPort):
             )
             request_started = time.monotonic()
             with urlopen(request, timeout=self.timeout_s) as response:
+                http_status = _response_status(response)
                 response_data = json.loads(response.read().decode("utf-8"))
             latency = time.monotonic() - request_started
             if not isinstance(response_data, dict):
                 raise TypeError("Gemini response root was not an object")
             text = _response_text(response_data)
+            if not text:
+                diagnostic = _no_text_diagnostic(http_status, response_data, self.model)
+                return self._failure(diagnostic, total_started, attempts=1)
             candidates = response_data.get("candidates", [])
             finish_reason: str | None = None
             if isinstance(candidates, list) and candidates and isinstance(candidates[0], dict):
@@ -165,17 +169,65 @@ def _map_messages(messages: Sequence[Message]) -> tuple[list[str], list[dict[str
 def _response_text(response: dict[str, Any]) -> str:
     candidates = response.get("candidates")
     if not isinstance(candidates, list) or not candidates or not isinstance(candidates[0], dict):
-        raise ValueError("Gemini response contained no candidates")
+        return ""
     content = candidates[0].get("content", {})
     parts = content.get("parts", []) if isinstance(content, dict) else []
     if not isinstance(parts, list):
-        raise TypeError("Gemini response parts were not a list")
+        return ""
     text = "".join(
-        part["text"] for part in parts if isinstance(part, dict) and isinstance(part.get("text"), str)
+        part["text"]
+        for part in parts
+        if isinstance(part, dict)
+        and not part.get("thought", False)
+        and isinstance(part.get("text"), str)
     )
-    if not text:
-        raise ValueError("Gemini response contained no text")
     return text
+
+
+def _no_text_diagnostic(status: int, response: dict[str, Any], model: str) -> str:
+    candidates = response.get("candidates")
+    candidate = candidates[0] if isinstance(candidates, list) and candidates else None
+    candidate = candidate if isinstance(candidate, dict) else {}
+    content = candidate.get("content", {})
+    parts = content.get("parts", []) if isinstance(content, dict) else []
+    part_types = [_part_type(part) for part in parts] if isinstance(parts, list) else []
+    feedback = response.get("promptFeedback", {})
+    block_reason = feedback.get("blockReason") if isinstance(feedback, dict) else None
+    usage = response.get("usageMetadata", {})
+    if not isinstance(usage, dict):
+        usage = {}
+    token_counts = {
+        "promptTokenCount": usage.get("promptTokenCount"),
+        "candidatesTokenCount": usage.get("candidatesTokenCount"),
+        "thoughtsTokenCount": usage.get("thoughtsTokenCount"),
+        "totalTokenCount": usage.get("totalTokenCount"),
+    }
+    message = (
+        "Gemini response contained no non-thought text: "
+        f"HTTP status={status}; finishReason={candidate.get('finishReason')!r}; "
+        f"part types={part_types!r}; promptFeedback.blockReason={block_reason!r}; "
+        f"usageMetadata={token_counts!r}; model={model!r}"
+    )
+    return REDACTOR.mask(message)
+
+
+def _part_type(part: object) -> str:
+    if not isinstance(part, dict):
+        return type(part).__name__
+    content_fields = (
+        "text", "inlineData", "fileData", "functionCall", "functionResponse",
+        "executableCode", "codeExecutionResult", "videoMetadata", "thought",
+    )
+    return "+".join(field for field in content_fields if field in part) or "unknown"
+
+
+def _response_status(response: object) -> int:
+    status = getattr(response, "status", None)
+    if isinstance(status, int):
+        return status
+    getcode = getattr(response, "getcode", None)
+    code = getcode() if callable(getcode) else None
+    return code if isinstance(code, int) else 200
 
 
 def _optional_int(value: object) -> int | None:
