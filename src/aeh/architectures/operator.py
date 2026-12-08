@@ -21,6 +21,7 @@ class Operator:
 		validator: MemoryValidator,
 		goal: str,
 		step: int,
+		current_observation: str | None = None,
 	) -> tuple[list[MemoryEntry], list[MemoryEvent]]:
 		"""Validate stored entries and return the most recent eligible memories."""
 
@@ -31,7 +32,7 @@ class Operator:
 		for entry in store.entries:
 			accepted, event = validator.validate(entry, goal, step)
 			events.append(event)
-			if accepted:
+			if accepted and entry.text != current_observation:
 				validated.append(entry)
 		selected = validated[-self.max_entries :]
 		events.extend(

@@ -27,6 +27,8 @@ def test_three_step_prompts_show_memory_architecture_differences() -> None:
 	assert len(prompts["stateful"][2]) > len(prompts["stateful"][0])
 	assert len(prompts["ephemeral"][2]) == len(prompts["ephemeral"][1])
 	assert "Validated memory facts" not in prompts["hybrid"][0]
-	assert "Validated memory facts" in prompts["hybrid"][1]
-	assert "09:01" in prompts["hybrid"][1]
-	assert "09:02" in prompts["hybrid"][2]
+	assert "Validated memory facts" not in prompts["hybrid"][1]
+	assert "Validated memory facts" in prompts["hybrid"][2]
+	memory_block = prompts["hybrid"][2].split("Validated memory facts", maxsplit=1)[1]
+	assert "09:01" in memory_block
+	assert "09:02" not in memory_block
