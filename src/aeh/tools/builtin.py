@@ -34,9 +34,9 @@ def _required_text(arguments: Mapping[str, object], key: str) -> str:
 
 def _kb_search(arguments: Mapping[str, object], world: dict[str, object]) -> object:
 	query = _required_text(arguments, "query").casefold()
-	knowledge = world.get("knowledge_base", {})
+	knowledge = world.get("kb", {})
 	if not isinstance(knowledge, Mapping):
-		raise ValueError("world.knowledge_base must be a mapping")
+		raise ValueError("world.kb must be a mapping")
 	return [
 		{"key": str(key), "value": value}
 		for key, value in knowledge.items()

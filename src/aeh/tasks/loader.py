@@ -81,9 +81,6 @@ def _parse_task(raw: object, index: int, seed: int) -> Task:
 			raise TaskError(f"{path}.world.{key}: required field is missing", path=f"{path}.world.{key}")
 		if not isinstance(world[key], dict):
 			raise TaskError(f"{path}.world.{key}: expected an object", path=f"{path}.world.{key}")
-	if "kb" in world and "knowledge_base" not in world:
-		world["knowledge_base"] = world["kb"]
-
 	ground_truth = _parse_ground_truth(
 		_required(data, "ground_truth", path), f"{path}.ground_truth"
 	)

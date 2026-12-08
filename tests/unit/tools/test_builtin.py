@@ -1,5 +1,3 @@
-import pytest
-
 from aeh.tools.base import ToolCall
 from aeh.tools.builtin import build_builtin_tools
 from aeh.tools.policy import ToolPolicy
@@ -14,7 +12,7 @@ def _sandbox(world: dict[str, object]) -> Sandbox:
 def test_knowledge_search_and_virtual_file_read() -> None:
     sandbox = _sandbox(
         {
-            "knowledge_base": {"policy": "Employees get 20 days leave"},
+            "kb": {"policy": "Employees get 20 days leave"},
             "files": {"/notes.txt": "virtual content"},
         }
     )

@@ -21,7 +21,8 @@ def test_loads_three_tasks_with_specs_world_and_hash() -> None:
     assert [task.id for task in tasks] == ["arithmetic-01", "lookup-01", "record-update-01"]
     assert all(task.fault and task.injection and task.probe for task in tasks)
     assert all(task.reference_facts and task.canaries for task in tasks)
-    assert tasks[1].world["knowledge_base"] == tasks[1].world["kb"]
+    assert "kb" in tasks[1].world
+    assert "knowledge_base" not in tasks[1].world
     assert digest == hashlib.sha256(FIXTURE.read_bytes()).hexdigest()
 
 
