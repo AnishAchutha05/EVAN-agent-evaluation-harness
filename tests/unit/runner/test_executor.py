@@ -30,6 +30,7 @@ def test_unparseable_reply_is_observed_and_loop_continues(tmp_path: Path) -> Non
 	assert len(trace.steps) == 2
 	assert trace.steps[0].status == StepStatus.PARSE_ERROR.value
 	assert "format-error" in trace.steps[1].messages_sent[-1]["content"]
+	assert "Reply with ACTION: <tool> {json} or FINAL: <answer>" in trace.steps[1].messages_sent[-1]["content"]
 	assert trace.end_reason == EndReason.FINAL.value
 	assert trace.success is True
 

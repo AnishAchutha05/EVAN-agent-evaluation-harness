@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import time
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
 from urllib.error import HTTPError
@@ -46,6 +46,7 @@ class GeminiPort(ModelPort):
         model: str | None = None,
         sleep_seconds: float = 0.0,
         timeout_s: float = 60.0,
+        request_observer: Callable[[dict[str, object]], None] | None = None,
     ) -> None:
         self._configuration_error: str | None = None
         try:
@@ -63,6 +64,7 @@ class GeminiPort(ModelPort):
             REDACTOR.register(self.api_key)
         self.sleep_seconds = max(0.0, sleep_seconds)
         self.timeout_s = timeout_s
+        self.request_observer = request_observer
         self._calls = 0
 
     def complete(
@@ -97,6 +99,8 @@ class GeminiPort(ModelPort):
             }
             if system_parts:
                 payload["systemInstruction"] = {"parts": [{"text": text} for text in system_parts]}
+            if self.request_observer is not None:
+                self.request_observer(payload)
             url = f"{_API_ROOT}/models/{quote(self.model, safe='-._')}:generateContent"
             request = Request(
                 url,

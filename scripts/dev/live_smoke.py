@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -41,7 +42,16 @@ def main(argv: list[str] | None = None) -> int:
     tasks, _ = load_tasks(task_path)
     task = tasks[0]
     run_id = new_run_id(17)
-    model = GeminiPort(sleep_seconds=args.sleep)
+    active_architecture = ""
+    per_architecture_calls = {name: 0 for name in ("stateful", "ephemeral", "hybrid")}
+
+    def show_ephemeral_step_one_request(body: dict[str, object]) -> None:
+        per_architecture_calls[active_architecture] += 1
+        if active_architecture == "ephemeral" and per_architecture_calls[active_architecture] == 1:
+            print("Step 1 Ephemeral Gemini request body (API key is header-only):")
+            print(json.dumps(body, indent=2, ensure_ascii=False))
+
+    model = GeminiPort(sleep_seconds=args.sleep, request_observer=show_ephemeral_step_one_request)
     print(f"Gemini model in use: {REDACTOR.mask(model.model)}")
     store = TraceStore(_REPO_ROOT / "results")
     executor = Executor(model, trace_store=store, base_seed=17)
@@ -49,6 +59,7 @@ def main(argv: list[str] | None = None) -> int:
     traces = []
 
     for architecture in architectures:
+        active_architecture = architecture.architecture_name
         trace = executor.execute(task, architecture, run_id=run_id, run_idx=0)
         traces.append(trace)
         parse_errors = sum(step.status == StepStatus.PARSE_ERROR.value for step in trace.steps)
@@ -59,17 +70,14 @@ def main(argv: list[str] | None = None) -> int:
             f"end_reason={trace.end_reason}, success={trace.success}, "
             f"parse_error_steps={parse_errors}, all_replies_parsed={parse_summary}"
         )
+        raw_reply = next((step.model_text for step in trace.steps if step.model_text), None)
+        if raw_reply is None:
+            print(f"  raw masked reply: unavailable ({architecture.architecture_name} returned no text)")
+        else:
+            print(f"  raw masked reply: {REDACTOR.mask(raw_reply)}")
         if trace.errors:
             print(f"  error (redacted): {REDACTOR.mask(trace.errors[0])}")
 
-    raw_reply = next(
-        (step.model_text for trace in traces for step in trace.steps if step.model_text),
-        None,
-    )
-    if raw_reply is None:
-        print("Raw reply: unavailable (the model returned no text)")
-    else:
-        print(f"One raw reply (redacted): {REDACTOR.mask(raw_reply)}")
     print(f"Traces: {_REPO_ROOT / 'results' / run_id / 'traces'}")
     return 0 if all(trace.end_reason == EndReason.FINAL.value for trace in traces) else 1
 

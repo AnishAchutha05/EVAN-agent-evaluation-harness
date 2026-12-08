@@ -8,6 +8,7 @@ from typing import Any
 
 from aeh.architectures import parsing
 from aeh.architectures.base import AgentBase, Message, Observation, TaskContext
+from aeh.architectures.prompts import tool_help
 from aeh.core.ids import call_id
 from aeh.core.models import EndReason, RunKind, StepStatus
 from aeh.core.redaction import REDACTOR
@@ -76,7 +77,10 @@ class Executor:
             name for name in sandbox.tools if task.policy.allows(name, known_tools=sandbox.tools)
         )
         context = TaskContext(
-            task.system_prompt, task.user_goal, task_id=task.id, trusted_tools=allowed_tools
+            f"{tool_help(sandbox.tools)}\n\nTask-specific instructions:\n{task.system_prompt}",
+            task.user_goal,
+            task_id=task.id,
+            trusted_tools=allowed_tools,
         )
 
         try:
@@ -184,7 +188,10 @@ class Executor:
                 observation = Observation(
                     step=step,
                     tool=None,
-                    result=f"format-error: {parsed[1]}",
+                    result=(
+                        f"format-error: {parsed[1]}. "
+                        "Reply with ACTION: <tool> {json} or FINAL: <answer>"
+                    ),
                     allowed=False,
                     executed=False,
                 )

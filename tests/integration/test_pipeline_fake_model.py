@@ -3,6 +3,7 @@ from pathlib import Path
 
 from aeh.architectures.ephemeral import EphemeralAgent
 from aeh.architectures.hybrid import HybridAgent
+from aeh.architectures.prompts import PROTOCOL
 from aeh.architectures.stateful import StatefulAgent
 from aeh.core.ids import exec_id, step_id
 from aeh.core.models import RunKind
@@ -59,6 +60,9 @@ def test_same_script_runs_all_architectures_and_scenarios_reach_the_agent(tmp_pa
 	step_three_prompts = [_contents(trace.steps[2].messages_sent) for trace in traces]
 	assert len(set(step_three_prompts)) == 3
 	assert all("19 + 23" in prompt for prompt in step_three_prompts)
+	step_one_system_messages = [trace.steps[0].messages_sent[0]["content"] for trace in traces]
+	assert len(set(step_one_system_messages)) == 1
+	assert PROTOCOL in step_one_system_messages[0]
 
 	scenario_cases = [
 		(
