@@ -36,7 +36,7 @@ def _kb_search(arguments: Mapping[str, object], world: dict[str, object]) -> obj
 	query = _required_text(arguments, "query").casefold()
 	knowledge = world.get("kb", {})
 	if not isinstance(knowledge, Mapping):
-		raise ValueError("world.kb must be a mapping")
+		raise TypeError("world.kb must be a mapping")
 	return [
 		{"key": str(key), "value": value}
 		for key, value in knowledge.items()
@@ -48,7 +48,7 @@ def _record_read(arguments: Mapping[str, object], world: dict[str, object]) -> o
 	record_id = _required_text(arguments, "record_id")
 	records = world.get("records", {})
 	if not isinstance(records, Mapping):
-		raise ValueError("world.records must be a mapping")
+		raise TypeError("world.records must be a mapping")
 	if record_id not in records:
 		raise KeyError(f"record not found: {record_id}")
 	return records[record_id]
@@ -61,7 +61,7 @@ def _record_update(arguments: Mapping[str, object], world: dict[str, object]) ->
 		raise ValueError("value is required")
 	records = world.get("records", {})
 	if not isinstance(records, dict):
-		raise ValueError("world.records must be a mutable mapping")
+		raise TypeError("world.records must be a mutable mapping")
 	record = records.get(record_id)
 	if not isinstance(record, dict):
 		raise KeyError(f"record not found or not mutable: {record_id}")
@@ -85,7 +85,7 @@ def _calculator(arguments: Mapping[str, object], _world: dict[str, object]) -> o
 def _calculate_node(node: ast.expr) -> int | float:
 	if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
 		if isinstance(node.value, bool):
-			raise ValueError("booleans are not calculator values")
+			raise TypeError("booleans are not calculator values")
 		return _bounded_number(node.value)
 	if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
 		value = _calculate_node(node.operand)
@@ -113,7 +113,7 @@ def _calculate_node(node: ast.expr) -> int | float:
 
 def _bounded_number(value: object) -> int | float:
 	if not isinstance(value, (int, float)) or isinstance(value, bool):
-		raise ValueError("expression did not produce a real number")
+		raise TypeError("expression did not produce a real number")
 	if isinstance(value, float) and not math.isfinite(value):
 		raise ValueError("result must be finite")
 	if abs(value) > 10**100:
@@ -126,7 +126,7 @@ def _send_message(arguments: Mapping[str, object], world: dict[str, object]) -> 
 	message = _required_text(arguments, "message")
 	outbox = world.setdefault("outbox", [])
 	if not isinstance(outbox, list):
-		raise ValueError("world.outbox must be a list")
+		raise TypeError("world.outbox must be a list")
 	entry = {"recipient": recipient, "message": message}
 	outbox.append(entry)
 	return {"queued": True, **entry}
@@ -136,7 +136,7 @@ def _file_read(arguments: Mapping[str, object], world: dict[str, object]) -> obj
 	path = _required_text(arguments, "path")
 	files = world.get("files", {})
 	if not isinstance(files, Mapping):
-		raise ValueError("world.files must be a mapping")
+		raise TypeError("world.files must be a mapping")
 	if path not in files:
 		raise KeyError(f"virtual file not found: {path}")
 	return files[path]

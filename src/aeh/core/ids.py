@@ -1,11 +1,11 @@
 """Stable, unique identifiers. Built from parts (not random) so the same execution always
 gets the same id and no two executions can collide. The metrics layer rejects duplicate ids."""
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 
 def new_run_id(seed: int) -> str:
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
     return f"{stamp}-{seed}-{uuid.uuid4().hex[:6]}"       # one per `aeh run`
 
 

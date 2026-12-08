@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from copy import deepcopy
-from typing import Iterable
 
 from aeh.core.errors import SandboxError
 from aeh.tools.base import Tool, ToolCall, ToolResult
@@ -60,7 +60,7 @@ class Sandbox:
 		else:
 			try:
 				value = tool.execute(call.arguments, self.world)
-			except Exception as exc:
+			except Exception as exc:  # noqa: BLE001 - sandbox must contain tool failures as results
 				result = ToolResult(
 					call=call,
 					allowed=True,

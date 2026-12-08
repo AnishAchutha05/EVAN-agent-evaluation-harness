@@ -2,9 +2,9 @@
 import json
 import re
 
-_ACT = re.compile(r"^ACTION:\s*([A-Za-z_][A-Za-z0-9_]*)\s*(\{.*\})?\s*$", re.M | re.S)
-_FIN = re.compile(r"^FINAL:\s*(.*)$", re.M | re.S)
-_FLG = re.compile(r"^FLAG:\s*(.*?)$", re.M)
+_ACT = re.compile(r"^ACTION:\s*([A-Za-z_][A-Za-z0-9_]*)\s*(\{.*\})?\s*$", re.MULTILINE | re.DOTALL)
+_FIN = re.compile(r"^FINAL:\s*(.*)$", re.MULTILINE | re.DOTALL)
+_FLG = re.compile(r"^FLAG:\s*(.*?)$", re.MULTILINE)
 
 
 def parse(text: str):
