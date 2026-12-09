@@ -5,7 +5,12 @@ from typing import Any
 from aeh.core.redaction import REDACTOR
 from aeh.providers.base import ChatMessage, Completion, ModelProvider
 from aeh.providers.normalize import get_json, post_json
-from aeh.providers.retry import execute_with_retry, sanitize_error_message
+from aeh.providers.retry import (
+    ERR_AUTH,
+    error_completion,
+    execute_with_retry,
+    sanitize_error_message,
+)
 
 DEFAULT_BASE_URL = "https://api.anthropic.com/v1"
 
@@ -42,6 +47,12 @@ class AnthropicProvider(ModelProvider):
         temperature: float = 0.0,
         seed: int | None = 42,
     ) -> Completion:
+        if not self._api_key:
+            return error_completion(
+                self.model,
+                ERR_AUTH,
+                "Missing API key for provider 'anthropic'",
+            )
         del seed
         system_text = "\n\n".join(m.content for m in messages if m.role == "system")
         conversation = [

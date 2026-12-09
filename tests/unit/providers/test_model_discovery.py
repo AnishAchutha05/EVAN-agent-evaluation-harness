@@ -14,6 +14,7 @@ from aeh.providers import (
     list_models,
     list_models_checked,
 )
+from aeh.providers import factory
 from aeh.providers.factory import register_provider
 from aeh.providers.local.lumina_edge import LuminaEdgeProvider
 
@@ -53,17 +54,36 @@ def test_plugin_registration_is_atomic_when_alias_conflicts() -> None:
         build_provider("new-plugin", "test")
 
 
+def test_model_discovery_reports_unsupported_plugin(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(factory, "_REGISTRY", factory._REGISTRY.copy())
+    factory.register_provider("plugin_without_discovery")(lambda **_: object())  # type: ignore[arg-type]
+
+    assert factory.list_models_checked("plugin_without_discovery") == (
+        [],
+        "Provider 'plugin_without_discovery' does not support model discovery",
+    )
+
+
 def test_cloud_model_discovery_requires_key_without_network(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    def unexpected_request(*_: Any, **__: Any) -> None:
-        raise AssertionError("model discovery must not make an unauthenticated request")
+    def unexpected_request(_: Any, **kwargs: Any) -> None:
+        raise AssertionError(
+            "model discovery must not make an unauthenticated request "
+            f"(options: {tuple(kwargs)})"
+        )
 
     monkeypatch.setattr(urllib.request, "urlopen", unexpected_request)
     models, error = list_models_checked("openai", api_key="")
     assert models == []
     assert error == "Missing API key for provider 'openai'"
     assert list_models("anthropic", api_key="") == []
+    assert list_models_checked("google", api_key="") == (
+        [],
+        "Missing API key for provider 'gemini'",
+    )
 
 
 def test_models_are_discovered_and_gemini_prefix_is_removed(
@@ -71,7 +91,20 @@ def test_models_are_discovered_and_gemini_prefix_is_removed(
 ) -> None:
     def urlopen(request: urllib.request.Request, **_: Any) -> Response:
         if "gemini.test" in request.full_url:
-            return Response({"models": [{"name": "models/gemini-one"}]})
+            return Response(
+                {
+                    "models": [
+                        {
+                            "name": "models/gemini-one",
+                            "supportedGenerationMethods": ["generateContent"],
+                        },
+                        {
+                            "name": "models/text-embedding",
+                            "supportedGenerationMethods": ["embedContent"],
+                        },
+                    ]
+                }
+            )
         if "anthropic.test" in request.full_url:
             return Response({"data": [{"id": "claude-one"}]})
         return Response({"data": [{"id": "gpt-one"}, {"id": "gpt-two"}]})
@@ -88,6 +121,11 @@ def test_models_are_discovered_and_gemini_prefix_is_removed(
     )[0] == ["claude-one"]
     assert list_models_checked(
         "gemini",
+        "gemini-token-canary",
+        "https://gemini.test/v1beta",
+    )[0] == ["gemini-one"]
+    assert list_models_checked(
+        "google",
         "gemini-token-canary",
         "https://gemini.test/v1beta",
     )[0] == ["gemini-one"]

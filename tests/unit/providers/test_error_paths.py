@@ -161,6 +161,31 @@ def test_cloud_model_discovery_classifies_auth_and_network_errors(
     assert not provider.health()
 
 
+@pytest.mark.parametrize(
+    ("provider_factory", "message"),
+    [
+        (lambda: OpenAIProvider(model="gpt-test", api_key=""), "openai"),
+        (lambda: AnthropicProvider(model="claude-test", api_key=""), "anthropic"),
+        (lambda: GeminiProvider(model="gemini-test", api_key=""), "gemini"),
+    ],
+)
+def test_cloud_completion_without_key_fails_before_network(
+    monkeypatch: pytest.MonkeyPatch,
+    provider_factory: Any,
+    message: str,
+) -> None:
+    def unexpected_request(*_: Any, **__: Any) -> None:
+        raise AssertionError("cloud completion must not send prompts without an API key")
+
+    monkeypatch.setattr(urllib.request, "urlopen", unexpected_request)
+
+    completion = provider_factory().complete([ChatMessage("user", "private prompt")])
+
+    assert completion.error == "AUTH_ERROR"
+    assert completion.error_message == f"Missing API key for provider '{message}'"
+    assert completion.attempts == 0
+
+
 def test_provider_health_and_openai_health_route_fallback(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

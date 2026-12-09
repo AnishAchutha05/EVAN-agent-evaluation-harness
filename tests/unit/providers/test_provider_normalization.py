@@ -203,7 +203,7 @@ def test_gemini_header_auth_mapping_and_seed(monkeypatch: pytest.MonkeyPatch) ->
     request = requests[0]
     payload = json.loads(request.data)
     assert request.full_url == (
-        "https://gemini.test/v1beta/models/models/gemini-test:generateContent"
+        "https://gemini.test/v1beta/models/gemini-test:generateContent"
     )
     assert request.get_header("X-goog-api-key") == "gemini-token-canary"
     assert "gemini-token-canary" not in request.full_url
@@ -223,6 +223,27 @@ def test_gemini_header_auth_mapping_and_seed(monkeypatch: pytest.MonkeyPatch) ->
     assert result.prompt_tokens == 21
     assert result.completion_tokens == 4
     assert result.finish_reason == "STOP"
+
+
+def test_gemini_seed_is_normalized_to_signed_int32(monkeypatch: pytest.MonkeyPatch) -> None:
+    requests = install_urlopen(
+        monkeypatch,
+        lambda _: Response(
+            {
+                "candidates": [
+                    {"content": {"parts": [{"text": "answer"}]}, "finishReason": "STOP"}
+                ]
+            }
+        ),
+    )
+    provider = GeminiProvider(model="gemini-test", api_key="gemini-token-canary")
+    provider.complete(
+        [ChatMessage("user", "question")],
+        seed=3_334_661_188,
+    )
+
+    payload = json.loads(requests[0].data)
+    assert payload["generationConfig"]["seed"] == -960_306_108
 
 
 def test_invalid_success_payload_returns_completion_error(

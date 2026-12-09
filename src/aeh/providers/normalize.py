@@ -64,21 +64,6 @@ def _token_value(value: Any) -> int | None:
     return value
 
 
-def _error_completion(model: str, message: str) -> Completion:
-    return Completion(
-        text="",
-        latency_s=0.0,
-        total_latency_s=0.0,
-        prompt_tokens=0,
-        completion_tokens=0,
-        attempts=1,
-        model=model,
-        finish_reason=None,
-        error="INVALID_RESPONSE",
-        error_message=sanitize_error_message(message),
-    )
-
-
 class OpenAICompatProvider(ModelProvider):
     def __init__(
         self,

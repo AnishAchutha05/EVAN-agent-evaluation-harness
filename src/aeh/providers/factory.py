@@ -129,14 +129,15 @@ def list_models_checked(
     api_key: str | None = None,
     base_url: str | None = None,
 ) -> tuple[list[str], str | None]:
-    normalized, registration = _registration(provider)
-    if normalized == "fake":
+    _, registration = _registration(provider)
+    canonical_name = registration.canonical_name
+    if canonical_name == "fake":
         return ["fake-model"], None
     key = _resolve_key(registration, api_key)
-    if normalized in {"openai", "anthropic", "gemini"} and not key:
-        return [], f"Missing API key for provider '{normalized}'"
+    if canonical_name in {"openai", "anthropic", "gemini"} and not key:
+        return [], f"Missing API key for provider '{canonical_name}'"
     instance = build_provider(
-        normalized,
+        canonical_name,
         model="model-list",
         api_key=key,
         base_url=base_url,
@@ -145,7 +146,7 @@ def list_models_checked(
     )
     list_method = getattr(instance, "list_available_models", None)
     if not callable(list_method):
-        return [], f"Provider '{normalized}' does not support model discovery"
+        return [], f"Provider '{canonical_name}' does not support model discovery"
     models, reason = list_method()
     return models, REDACTOR.mask(reason) if reason else None
 

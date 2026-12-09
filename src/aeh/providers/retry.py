@@ -27,6 +27,21 @@ def sanitize_error_message(message: str, secrets: Sequence[str] = ()) -> str:
     return REDACTOR.mask(masked)
 
 
+def error_completion(model: str, error: str, message: str) -> Completion:
+    return Completion(
+        text="",
+        latency_s=0.0,
+        total_latency_s=0.0,
+        prompt_tokens=0,
+        completion_tokens=0,
+        attempts=0,
+        model=model,
+        finish_reason=None,
+        error=error,
+        error_message=sanitize_error_message(message),
+    )
+
+
 def _classify_exception(exc: Exception) -> tuple[str, bool]:
     if isinstance(exc, urllib.error.HTTPError):
         if exc.code in (401, 403):

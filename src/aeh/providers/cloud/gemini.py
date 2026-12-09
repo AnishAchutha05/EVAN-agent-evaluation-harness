@@ -1,11 +1,17 @@
 import os
 import urllib.error
 from typing import Any
+from urllib.parse import quote
 
 from aeh.core.redaction import REDACTOR
 from aeh.providers.base import ChatMessage, Completion, ModelProvider
 from aeh.providers.normalize import get_json, post_json
-from aeh.providers.retry import execute_with_retry, sanitize_error_message
+from aeh.providers.retry import (
+    ERR_AUTH,
+    error_completion,
+    execute_with_retry,
+    sanitize_error_message,
+)
 
 DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
 
@@ -20,7 +26,7 @@ class GeminiProvider(ModelProvider):
         timeout_s: float = 60.0,
         retries: int = 2,
     ) -> None:
-        self.model = model
+        self.model = model.removeprefix("models/")
         self.base_url = base_url.rstrip("/")
         self._api_key = api_key if api_key is not None else os.environ.get("GEMINI_API_KEY")
         self.timeout_s = timeout_s
@@ -42,6 +48,12 @@ class GeminiProvider(ModelProvider):
         temperature: float = 0.0,
         seed: int | None = 42,
     ) -> Completion:
+        if not self._api_key:
+            return error_completion(
+                self.model,
+                ERR_AUTH,
+                "Missing API key for provider 'gemini'",
+            )
         systems = [message.content for message in messages if message.role == "system"]
         contents = [
             {
@@ -58,12 +70,12 @@ class GeminiProvider(ModelProvider):
         if systems:
             payload["systemInstruction"] = {"parts": [{"text": "\n\n".join(systems)}]}
         if seed is not None:
-            payload["generationConfig"]["seed"] = seed
+            payload["generationConfig"]["seed"] = _gemini_seed(seed)
         prompt_text = "\n".join(message.content for message in messages)
 
         def call() -> tuple[str, int | None, int | None, str | None]:
             response = post_json(
-                f"{self.base_url}/models/{self.model}:generateContent",
+                f"{self.base_url}/models/{quote(self.model, safe='-._')}:generateContent",
                 payload,
                 self._headers(),
                 self.timeout_s,
@@ -113,6 +125,13 @@ class GeminiProvider(ModelProvider):
                 item["name"].removeprefix("models/")
                 for item in models
                 if isinstance(item, dict) and isinstance(item.get("name"), str)
+                and (
+                    "supportedGenerationMethods" not in item
+                    or (
+                        isinstance(item["supportedGenerationMethods"], list)
+                        and "generateContent" in item["supportedGenerationMethods"]
+                    )
+                )
             ], None
         except urllib.error.HTTPError as exc:
             message = (
@@ -141,6 +160,10 @@ def _optional_count(value: Any) -> int | None:
     if not isinstance(value, int) or isinstance(value, bool) or value < 0:
         raise ValueError("Invalid token count in response")
     return value
+
+
+def _gemini_seed(seed: int) -> int:
+    return ((seed + (1 << 31)) & 0xFFFFFFFF) - (1 << 31)
 
 
 def _optional_string(value: Any) -> str | None:
