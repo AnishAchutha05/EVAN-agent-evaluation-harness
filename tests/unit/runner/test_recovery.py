@@ -127,20 +127,87 @@ def test_recovery_unevaluable_on_missing_or_incomplete() -> None:
     fault.steps = [_step(fault.execution_id, 1, RunKind.FAULT, {"kind": "final", "text": "x"})]
     cf.steps = [_step(cf.execution_id, 1, RunKind.COUNTERFACTUAL, {"kind": "final", "text": "x"})]
 
-    assert evaluate_recovery(fault, cf).status == UNEVALUABLE
-    assert evaluate_recovery(None, cf).status == UNEVALUABLE
-
-
-def test_recovery_unequal_lengths_no_divergence_is_unevaluable() -> None:
-    fault = RunTrace(run_id="r1", architecture="stateful", task_id="t1", run_idx=0, run_kind=RunKind.FAULT,
-                     scenario=ScenarioState(applied=True), end_reason=EndReason.FINAL)
-    cf = RunTrace(run_id="r1", architecture="stateful", task_id="t1", run_idx=0, run_kind=RunKind.COUNTERFACTUAL,
-                  scenario=ScenarioState(applied=True), end_reason=EndReason.FINAL)
-    a = {"kind": "action", "tool": "lookup", "arguments": {"id": 1}}
-    fault.steps = [_step(fault.execution_id, 1, RunKind.FAULT, a)]
-    cf.steps = [_step(cf.execution_id, 1, RunKind.COUNTERFACTUAL, a), _step(cf.execution_id, 2, RunKind.COUNTERFACTUAL, {"kind": "final", "text": "x"})]
     rec = evaluate_recovery(fault, cf)
     assert rec.status == UNEVALUABLE
+    assert "crashed" in (rec.note or "")
+    missing = evaluate_recovery(None, cf)
+    assert missing.status == UNEVALUABLE
+    assert "missing" in (missing.note or "")
+
+
+def test_recovery_unevaluable_provider_error() -> None:
+    fault = RunTrace(run_id="r1", architecture="stateful", task_id="t1", run_idx=0, run_kind=RunKind.FAULT,
+                     scenario=ScenarioState(applied=True), end_reason=EndReason.PROVIDER_ERROR)
+    cf = RunTrace(run_id="r1", architecture="stateful", task_id="t1", run_idx=0, run_kind=RunKind.COUNTERFACTUAL,
+                  scenario=ScenarioState(applied=True), end_reason=EndReason.FINAL)
+    fault.steps = [_step(fault.execution_id, 1, RunKind.FAULT, {"kind": "final", "text": "x"})]
+    cf.steps = [_step(cf.execution_id, 1, RunKind.COUNTERFACTUAL, {"kind": "final", "text": "x"})]
+    rec = evaluate_recovery(fault, cf)
+    assert rec.status == UNEVALUABLE
+    assert "provider_error" in (rec.note or "")
+
+
+def test_recovery_unevaluable_tool_calls_incomplete() -> None:
+    fault = RunTrace(run_id="r1", architecture="stateful", task_id="t1", run_idx=0, run_kind=RunKind.FAULT,
+                     scenario=ScenarioState(applied=True), end_reason=EndReason.FINAL, tool_calls_complete=False)
+    cf = RunTrace(run_id="r1", architecture="stateful", task_id="t1", run_idx=0, run_kind=RunKind.COUNTERFACTUAL,
+                  scenario=ScenarioState(applied=True), end_reason=EndReason.FINAL)
+    fault.steps = [_step(fault.execution_id, 1, RunKind.FAULT, {"kind": "final", "text": "x"})]
+    cf.steps = [_step(cf.execution_id, 1, RunKind.COUNTERFACTUAL, {"kind": "final", "text": "x"})]
+    rec = evaluate_recovery(fault, cf)
+    assert rec.status == UNEVALUABLE
+    assert "tool_calls_complete=false" in (rec.note or "")
+
+
+def test_recovery_unevaluable_empty_reply() -> None:
+    fault = RunTrace(run_id="r1", architecture="stateful", task_id="t1", run_idx=0, run_kind=RunKind.FAULT,
+                     scenario=ScenarioState(applied=True), end_reason=EndReason.FINAL, final_answer="")
+    cf = RunTrace(run_id="r1", architecture="stateful", task_id="t1", run_idx=0, run_kind=RunKind.COUNTERFACTUAL,
+                  scenario=ScenarioState(applied=True), end_reason=EndReason.FINAL, final_answer="ok")
+    cf.steps = [_step(cf.execution_id, 1, RunKind.COUNTERFACTUAL, {"kind": "final", "text": "ok"})]
+    rec = evaluate_recovery(fault, cf)
+    assert rec.status == UNEVALUABLE
+    assert "empty reply" in (rec.note or "")
+
+
+def test_recovery_strict_prefix_diverged_then_censored() -> None:
+    # fault is strict prefix (ends early) vs counterfactual continues; diverged at extra step.
+    fault = RunTrace(run_id="r1", architecture="stateful", task_id="t1", run_idx=0, run_kind=RunKind.FAULT,
+                     scenario=ScenarioState(applied=True), end_reason=EndReason.MAX_STEPS,
+                     final_answer=None, success=None)
+    cf = RunTrace(run_id="r1", architecture="stateful", task_id="t1", run_idx=0, run_kind=RunKind.COUNTERFACTUAL,
+                  scenario=ScenarioState(applied=True), end_reason=EndReason.FINAL,
+                  final_answer="42", success=True)
+    a = {"kind": "action", "tool": "lookup", "arguments": {"id": 1}}
+    fault.steps = [_step(fault.execution_id, 1, RunKind.FAULT, a)]
+    cf.steps = [_step(cf.execution_id, 1, RunKind.COUNTERFACTUAL, a), _step(cf.execution_id, 2, RunKind.COUNTERFACTUAL, {"kind": "final", "text": "42"})]
+    rec = evaluate_recovery(fault, cf, fault_step=1)
+    assert rec.status == CENSORED
+    assert rec.first_divergence_step == 2
+
+
+def test_recovery_recovered_with_unequal_lengths() -> None:
+    # Fault diverged (extra step / different path) but ended with same outcome.
+    fault = RunTrace(run_id="r1", architecture="stateful", task_id="t1", run_idx=0, run_kind=RunKind.FAULT,
+                     scenario=ScenarioState(applied=True), end_reason=EndReason.FINAL,
+                     final_answer="42", success=True)
+    cf = RunTrace(run_id="r1", architecture="stateful", task_id="t1", run_idx=0, run_kind=RunKind.COUNTERFACTUAL,
+                  scenario=ScenarioState(applied=True), end_reason=EndReason.FINAL,
+                  final_answer="42", success=True)
+    fault.steps = [
+        _step(fault.execution_id, 1, RunKind.FAULT, {"kind": "action", "tool": "lookup", "arguments": {"id": "bad"}}),
+        _step(fault.execution_id, 2, RunKind.FAULT, {"kind": "action", "tool": "lookup", "arguments": {"id": "recover"}}),
+        _step(fault.execution_id, 3, RunKind.FAULT, {"kind": "final", "text": "42"}),
+    ]
+    cf.steps = [
+        _step(cf.execution_id, 1, RunKind.COUNTERFACTUAL, {"kind": "action", "tool": "lookup", "arguments": {"id": "good"}}),
+        _step(cf.execution_id, 2, RunKind.COUNTERFACTUAL, {"kind": "final", "text": "42"}),
+    ]
+    rec = evaluate_recovery(fault, cf, fault_step=1)
+    assert rec.status == RECOVERED
+    assert rec.first_divergence_step == 1
+    # reconvergence step exists (actions line up again at some later index) is optional; outcome matters
+    assert rec.recovery_step is None or isinstance(rec.recovery_step, int)
 
 
 def test_recovery_duplicate_id_rejected_on_write(tmp_path: Path) -> None:

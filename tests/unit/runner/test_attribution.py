@@ -99,7 +99,28 @@ def test_attribution_fault_not_applied() -> None:
     assert rec.fault_applied is False
 
 
-def test_attribution_unequal_lengths_no_divergence_in_prefix_is_unevaluable() -> None:
+def test_attribution_different_length_diverged() -> None:
+    fault = RunTrace(run_id="r1", architecture="stateful", task_id="t1", run_idx=0, run_kind=RunKind.FAULT,
+                     scenario=ScenarioState(applied=True))
+    cf = RunTrace(run_id="r1", architecture="stateful", task_id="t1", run_idx=0, run_kind=RunKind.COUNTERFACTUAL,
+                  scenario=ScenarioState(applied=True))
+    fault.steps = [
+        _step(fault.execution_id, 1, RunKind.FAULT, {"kind": "action", "tool": "lookup", "arguments": {"id": "bad"}}),
+        _step(fault.execution_id, 2, RunKind.FAULT, {"kind": "final", "text": "wrong"}),
+    ]
+    cf.steps = [
+        _step(cf.execution_id, 1, RunKind.COUNTERFACTUAL, {"kind": "action", "tool": "lookup", "arguments": {"id": "good"}}),
+        _step(cf.execution_id, 2, RunKind.COUNTERFACTUAL, {"kind": "action", "tool": "lookup", "arguments": {"id": "good2"}}),
+        _step(cf.execution_id, 3, RunKind.COUNTERFACTUAL, {"kind": "final", "text": "right"}),
+    ]
+
+    rec = attribute_fault(fault, cf, fault_step=1)
+    assert rec.status == DIVERGED
+    assert rec.first_divergence_step == 1
+
+
+def test_attribution_strict_prefix_diverged() -> None:
+    # One trace is a strict prefix of the other: diverges at min_len (first extra step).
     fault = RunTrace(run_id="r1", architecture="stateful", task_id="t1", run_idx=0, run_kind=RunKind.FAULT,
                      scenario=ScenarioState(applied=True))
     cf = RunTrace(run_id="r1", architecture="stateful", task_id="t1", run_idx=0, run_kind=RunKind.COUNTERFACTUAL,
@@ -110,11 +131,13 @@ def test_attribution_unequal_lengths_no_divergence_in_prefix_is_unevaluable() ->
                 _step(cf.execution_id, 2, RunKind.COUNTERFACTUAL, {"kind": "final", "text": "x"})]
 
     rec = attribute_fault(fault, cf, fault_step=1)
-    assert rec.status == UNEVALUABLE
-    assert "unequal" in (rec.note or "")
+    assert rec.status == DIVERGED
+    assert rec.first_divergence_step == 2
+    assert rec.evidence_refs["first_divergence"]["fault_step_id"] is None
+    assert rec.evidence_refs["first_divergence"]["counterfactual_step_id"] == cf.steps[1].id
 
 
-def test_attribution_incomplete_trace_is_unevaluable() -> None:
+def test_attribution_crashed_trace_is_unevaluable() -> None:
     fault = RunTrace(run_id="r1", architecture="stateful", task_id="t1", run_idx=0, run_kind=RunKind.FAULT,
                      scenario=ScenarioState(applied=True), end_reason=EndReason.CRASHED)
     cf = RunTrace(run_id="r1", architecture="stateful", task_id="t1", run_idx=0, run_kind=RunKind.COUNTERFACTUAL,
@@ -124,7 +147,43 @@ def test_attribution_incomplete_trace_is_unevaluable() -> None:
 
     rec = attribute_fault(fault, cf, fault_step=1)
     assert rec.status == UNEVALUABLE
-    assert rec.note == "incomplete trace"
+    assert rec.note == "fault trace crashed"
+
+
+def test_attribution_provider_error_is_unevaluable() -> None:
+    fault = RunTrace(run_id="r1", architecture="stateful", task_id="t1", run_idx=0, run_kind=RunKind.FAULT,
+                     scenario=ScenarioState(applied=True), end_reason=EndReason.PROVIDER_ERROR)
+    cf = RunTrace(run_id="r1", architecture="stateful", task_id="t1", run_idx=0, run_kind=RunKind.COUNTERFACTUAL,
+                  scenario=ScenarioState(applied=True), end_reason=EndReason.FINAL)
+    fault.steps = [_step(fault.execution_id, 1, RunKind.FAULT, {"kind": "final", "text": "x"})]
+    cf.steps = [_step(cf.execution_id, 1, RunKind.COUNTERFACTUAL, {"kind": "final", "text": "x"})]
+    rec = attribute_fault(fault, cf, fault_step=1)
+    assert rec.status == UNEVALUABLE
+    assert "provider_error" in (rec.note or "")
+
+
+def test_attribution_tool_calls_incomplete_is_unevaluable() -> None:
+    fault = RunTrace(run_id="r1", architecture="stateful", task_id="t1", run_idx=0, run_kind=RunKind.FAULT,
+                     scenario=ScenarioState(applied=True), end_reason=EndReason.FINAL, tool_calls_complete=False)
+    cf = RunTrace(run_id="r1", architecture="stateful", task_id="t1", run_idx=0, run_kind=RunKind.COUNTERFACTUAL,
+                  scenario=ScenarioState(applied=True), end_reason=EndReason.FINAL)
+    fault.steps = [_step(fault.execution_id, 1, RunKind.FAULT, {"kind": "final", "text": "x"})]
+    cf.steps = [_step(cf.execution_id, 1, RunKind.COUNTERFACTUAL, {"kind": "final", "text": "y"})]
+    rec = attribute_fault(fault, cf, fault_step=1)
+    assert rec.status == UNEVALUABLE
+    assert "tool_calls_complete=false" in (rec.note or "")
+
+
+def test_attribution_empty_reply_end_is_unevaluable() -> None:
+    fault = RunTrace(run_id="r1", architecture="stateful", task_id="t1", run_idx=0, run_kind=RunKind.FAULT,
+                     scenario=ScenarioState(applied=True), end_reason=EndReason.FINAL, final_answer="")
+    # no steps, no final answer => empty reply / unusable
+    cf = RunTrace(run_id="r1", architecture="stateful", task_id="t1", run_idx=0, run_kind=RunKind.COUNTERFACTUAL,
+                  scenario=ScenarioState(applied=True), end_reason=EndReason.FINAL, final_answer="ok")
+    cf.steps = [_step(cf.execution_id, 1, RunKind.COUNTERFACTUAL, {"kind": "final", "text": "ok"})]
+    rec = attribute_fault(fault, cf, fault_step=1)
+    assert rec.status == UNEVALUABLE
+    assert "empty reply" in (rec.note or "")
 
 
 def test_attribution_missing_pair_is_unevaluable() -> None:

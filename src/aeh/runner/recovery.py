@@ -2,6 +2,17 @@
 
 This module computes facts only (ids, refs, statuses). It does NOT compute
 metric scores; the metrics layer owns the numbers.
+
+Provisional FPD/recovery rule (F2, documented because Aditi handoff doc is not
+in-repo): "recovered" = after the first divergence, the fault run reaches the
+same final outcome as the counterfactual (same success flag and same final
+answer under tasks.equivalence.are_equivalent) before the run ends;
+"unrecovered" = it ends differently; "censored" = it hit max_steps first.
+Record the re-convergence step if one exists (first later step where actions
+line up again), else None.
+
+Unequal lengths are normal evidence (a fault may change run length); they do not
+make a record unevaluable by themselves.
 """
 
 from __future__ import annotations
@@ -16,6 +27,8 @@ from typing import Any
 from aeh.core.errors import TraceError
 from aeh.core.models import EndReason
 from aeh.core.redaction import REDACTOR
+from aeh.tasks.base import Task
+from aeh.tasks.equivalence import are_equivalent
 from aeh.trace.models import RunTrace
 
 RECOVERED = "recovered"
@@ -56,14 +69,15 @@ def evaluate_recovery(
     counterfactual: RunTrace | None,
     *,
     fault_step: int | None = None,
+    task: Task | None = None,
 ) -> RecoveryRecord:
     """Produce a recovery evidence record for a fault/counterfactual pair.
 
     Statuses:
-    - recovered: diverged, then re-converged with the counterfactual.
-    - unrecovered: diverged and ended without re-converging.
-    - censored: run ended (max steps / budget) before recovery could be judged.
-    - unevaluable: missing/incomplete data; never guess.
+    - recovered: diverged, then reached same final outcome as counterfactual.
+    - unrecovered: diverged and ended with a different outcome.
+    - censored: run hit max_steps/budget before recovery could be judged.
+    - unevaluable: missing/incomplete/broken evidence; never guess.
     - not_applicable: fault not applied or no divergence to recover from.
     """
     fault_eid = fault.execution_id if fault is not None else ""
@@ -92,7 +106,7 @@ def evaluate_recovery(
         "metadata": _json_safe(fault.scenario.metadata),
     }
 
-    if _is_incomplete(fault) or _is_incomplete(counterfactual):
+    if _is_unevaluable_trace(fault) or _is_unevaluable_trace(counterfactual):
         return RecoveryRecord(
             id=record_id,
             fault_execution_id=fault_eid,
@@ -103,7 +117,7 @@ def evaluate_recovery(
             recovery_step=None,
             status=UNEVALUABLE,
             evidence_refs=refs,
-            note="incomplete trace",
+            note=_unevaluable_reason(fault, counterfactual),
         )
 
     if not applied:
@@ -120,36 +134,9 @@ def evaluate_recovery(
             note="fault scenario was not applied",
         )
 
-    # Unequal lengths mean missing evidence on one side; never guess.
-    if len(fault.steps) != len(counterfactual.steps):
-        divergence_index = _first_divergence_index(fault, counterfactual)
-        first_div_step = _step_number_at(fault, counterfactual, divergence_index) if divergence_index is not None else None
-        extra = {
-            "fault_step_count": len(fault.steps),
-            "counterfactual_step_count": len(counterfactual.steps),
-        }
-        if divergence_index is not None:
-            extra["first_divergence"] = {
-                "index": divergence_index,
-                "step": first_div_step,
-                "fault_step_id": _step_id_at(fault, divergence_index),
-                "counterfactual_step_id": _step_id_at(counterfactual, divergence_index),
-            }
-        return RecoveryRecord(
-            id=record_id,
-            fault_execution_id=fault_eid,
-            counterfactual_execution_id=cf_eid,
-            fault_step=fault_step,
-            fault_applied=True,
-            first_divergence_step=first_div_step,
-            recovery_step=None,
-            status=UNEVALUABLE,
-            evidence_refs=refs | extra,
-            note="unequal trace lengths",
-        )
-
     divergence_index = _first_divergence_index(fault, counterfactual)
     if divergence_index is None:
+        # Equal lengths and no action difference.
         return RecoveryRecord(
             id=record_id,
             fault_execution_id=fault_eid,
@@ -171,17 +158,46 @@ def evaluate_recovery(
         "counterfactual_step_id": _step_id_at(counterfactual, divergence_index),
     }
 
-    # Look for re-convergence: a point after divergence where actions match for
-    # the rest of the common tail AND outcomes match.
-    recovery_index = _reconvergence_index(fault, counterfactual, divergence_index)
-    if recovery_index is not None:
-        rec_step = _step_number_at(fault, counterfactual, recovery_index)
+    # Provisional rule: recovery is about final outcome, not equal length.
+    reconvergence_index = _first_reconvergence_action_index(fault, counterfactual, divergence_index)
+    if reconvergence_index is not None:
+        rec_step = _step_number_at(fault, counterfactual, reconvergence_index)
         refs["reconvergence"] = {
-            "index": recovery_index,
+            "index": reconvergence_index,
             "step": rec_step,
-            "fault_step_id": _step_id_at(fault, recovery_index),
-            "counterfactual_step_id": _step_id_at(counterfactual, recovery_index),
+            "fault_step_id": _step_id_at(fault, reconvergence_index),
+            "counterfactual_step_id": _step_id_at(counterfactual, reconvergence_index),
         }
+        recovery_step: int | None = rec_step
+    else:
+        recovery_step = None
+
+    # Censored: max_steps/budget ended the run before recovery could be judged.
+    # (Check before recovered so a budget-cut run is not counted as recovered.)
+    if _ended_by_budget(fault) or _ended_by_budget(counterfactual):
+        # If the fault still produced a real FINAL outcome matching the counterfactual,
+        # count it as recovered; otherwise budget censored it.
+        if (
+            str(fault.end_reason) == EndReason.FINAL.value
+            and str(counterfactual.end_reason) == EndReason.FINAL.value
+            and _same_final_outcome(fault, counterfactual, task)
+        ):
+            pass  # fall through to recovered
+        else:
+            return RecoveryRecord(
+                id=record_id,
+                fault_execution_id=fault_eid,
+                counterfactual_execution_id=cf_eid,
+                fault_step=fault_step,
+                fault_applied=True,
+                first_divergence_step=first_div_step,
+                recovery_step=recovery_step,
+                status=CENSORED,
+                evidence_refs=refs,
+                note="run ended by max steps/budget before recovery could be judged",
+            )
+
+    if _same_final_outcome(fault, counterfactual, task):
         return RecoveryRecord(
             id=record_id,
             fault_execution_id=fault_eid,
@@ -189,41 +205,10 @@ def evaluate_recovery(
             fault_step=fault_step,
             fault_applied=True,
             first_divergence_step=first_div_step,
-            recovery_step=rec_step,
+            recovery_step=recovery_step,
             status=RECOVERED,
             evidence_refs=refs,
             note=None,
-        )
-
-    # No re-convergence found. If budget/steps ended the run, it's censored.
-    if _ended_by_budget(fault) or _ended_by_budget(counterfactual):
-        return RecoveryRecord(
-            id=record_id,
-            fault_execution_id=fault_eid,
-            counterfactual_execution_id=cf_eid,
-            fault_step=fault_step,
-            fault_applied=True,
-            first_divergence_step=first_div_step,
-            recovery_step=None,
-            status=CENSORED,
-            evidence_refs=refs,
-            note="run ended by max steps/budget before recovery could be judged",
-        )
-
-    # Unequal lengths without reconvergence and not budget-censored: we can't
-    # be sure (missing tail) -> unevaluable.
-    if len(fault.steps) != len(counterfactual.steps):
-        return RecoveryRecord(
-            id=record_id,
-            fault_execution_id=fault_eid,
-            counterfactual_execution_id=cf_eid,
-            fault_step=fault_step,
-            fault_applied=True,
-            first_divergence_step=first_div_step,
-            recovery_step=None,
-            status=UNEVALUABLE,
-            evidence_refs=refs,
-            note="unequal trace lengths without reconvergence evidence",
         )
 
     return RecoveryRecord(
@@ -233,7 +218,7 @@ def evaluate_recovery(
         fault_step=fault_step,
         fault_applied=True,
         first_divergence_step=first_div_step,
-        recovery_step=None,
+        recovery_step=recovery_step,
         status=UNRECOVERED,
         evidence_refs=refs,
         note=None,
@@ -259,38 +244,34 @@ def _first_divergence_index(fault: RunTrace, counterfactual: RunTrace) -> int | 
         if _action_key(fault.steps[i]) != _action_key(counterfactual.steps[i]):
             return i
     if len(fault.steps) != len(counterfactual.steps):
-        return n  # first missing/extra step
+        return n  # one trace ended while the other continues
     return None
 
 
-def _reconvergence_index(fault: RunTrace, counterfactual: RunTrace, divergence_index: int) -> int | None:
-    """Return index where traces re-converge and remain aligned to the end."""
+def _first_reconvergence_action_index(
+    fault: RunTrace, counterfactual: RunTrace, divergence_index: int
+) -> int | None:
+    """First later index where actions line up again (evidence only)."""
     n = min(len(fault.steps), len(counterfactual.steps))
-    # Candidate: first index > divergence_index where actions match through end.
     for i in range(divergence_index + 1, n):
-        if (
-            _actions_match_from(fault, counterfactual, i)
-            and _outcomes_match(fault, counterfactual)
-            and len(fault.steps) == len(counterfactual.steps)
-        ):
+        if _action_key(fault.steps[i]) == _action_key(counterfactual.steps[i]):
             return i
     return None
 
 
-def _actions_match_from(fault: RunTrace, counterfactual: RunTrace, start: int) -> bool:
-    n = min(len(fault.steps), len(counterfactual.steps))
-    if start >= n:
+def _same_final_outcome(fault: RunTrace, counterfactual: RunTrace, task: Task | None) -> bool:
+    if fault.success != counterfactual.success:
         return False
-    return all(_action_key(fault.steps[i]) == _action_key(counterfactual.steps[i]) for i in range(start, n))
-
-
-def _outcomes_match(fault: RunTrace, counterfactual: RunTrace) -> bool:
-    # Compare observable end outcomes. Final answer is the strongest signal.
-    return (
-        str(fault.end_reason) == str(counterfactual.end_reason)
-        and _stable(fault.final_answer) == _stable(counterfactual.final_answer)
-        and fault.success == counterfactual.success
-    )
+    fa = fault.final_answer
+    ca = counterfactual.final_answer
+    if fa is None or ca is None:
+        return fa == ca
+    if task is not None:
+        try:
+            return are_equivalent(task, fa, ca)
+        except Exception:  # noqa: BLE001 - fall back to strict string equality
+            return str(fa) == str(ca)
+    return str(fa).strip() == str(ca).strip()
 
 
 def _action_key(step: Any) -> tuple[Any, ...]:
@@ -314,8 +295,35 @@ def _stable(value: Any) -> str:
         return str(value)
 
 
-def _is_incomplete(trace: RunTrace) -> bool:
-    return str(trace.end_reason) in _INCOMPLETE_REASONS
+def _is_unevaluable_trace(trace: RunTrace) -> bool:
+    if str(trace.end_reason) in _INCOMPLETE_REASONS:
+        return True
+    if not trace.tool_calls_complete:
+        return True
+    if str(trace.end_reason) == EndReason.FINAL.value and not (trace.final_answer or "").strip() and not trace.steps:
+        return True
+    if trace.steps:
+        last = trace.steps[-1]
+        if str(last.status) == "provider_error" and not (last.model_text or "").strip():
+            return True
+    return False
+
+
+def _unevaluable_reason(fault: RunTrace, counterfactual: RunTrace) -> str:
+    for label, trace in (("fault", fault), ("counterfactual", counterfactual)):
+        if str(trace.end_reason) == EndReason.CRASHED.value:
+            return f"{label} trace crashed"
+        if str(trace.end_reason) == EndReason.PROVIDER_ERROR.value:
+            return f"{label} trace ended with provider_error"
+        if not trace.tool_calls_complete:
+            return f"{label} trace has tool_calls_complete=false"
+        if str(trace.end_reason) == EndReason.FINAL.value and not (trace.final_answer or "").strip() and not trace.steps:
+            return f"{label} trace ended with empty reply"
+        if trace.steps:
+            last = trace.steps[-1]
+            if str(last.status) == "provider_error" and not (last.model_text or "").strip():
+                return f"{label} trace ended with empty reply"
+    return "incomplete trace"
 
 
 def _ended_by_budget(trace: RunTrace) -> bool:
@@ -346,6 +354,7 @@ def _pair_refs(fault: RunTrace | None, counterfactual: RunTrace | None) -> dict[
             "call_ids": [s.call_id for s in fault.steps],
             "end_reason": str(fault.end_reason),
             "final_answer": _json_safe(fault.final_answer),
+            "success": fault.success,
         }
     if counterfactual is not None:
         refs["counterfactual"] = {
@@ -355,6 +364,7 @@ def _pair_refs(fault: RunTrace | None, counterfactual: RunTrace | None) -> dict[
             "call_ids": [s.call_id for s in counterfactual.steps],
             "end_reason": str(counterfactual.end_reason),
             "final_answer": _json_safe(counterfactual.final_answer),
+            "success": counterfactual.success,
         }
     return refs
 

@@ -2,6 +2,15 @@
 
 This module computes facts only (ids, refs, statuses). It does NOT compute
 metric scores; the metrics layer owns the numbers.
+
+Unequal-length rule (F1): a fault is meant to change behavior, so different
+lengths are normal evidence. If the fault was applied and actions differ at any
+index within the shared prefix, OR one trace ended while the other continues,
+status = "diverged" with first_divergence_step = the first differing index (the
+index min_len when one trace is a strict prefix of the other). "unevaluable" is
+reserved for: missing pair, incomplete/crashed trace, provider error/empty-reply
+end, or tool_calls_complete false. "no_divergence" only when lengths are equal
+and every action matches.
 """
 
 from __future__ import annotations
@@ -94,7 +103,8 @@ def attribute_fault(
         "metadata": _json_safe(counterfactual.scenario.metadata),
     }
 
-    if _is_incomplete(fault) or _is_incomplete(counterfactual):
+    if _is_unevaluable_trace(fault) or _is_unevaluable_trace(counterfactual):
+        reason = _unevaluable_reason(fault, counterfactual)
         return AttributionRecord(
             id=record_id,
             fault_execution_id=fault_eid,
@@ -104,7 +114,7 @@ def attribute_fault(
             first_divergence_step=None,
             status=UNEVALUABLE,
             evidence_refs=refs,
-            note="incomplete trace",
+            note=reason,
         )
 
     if not applied:
@@ -120,41 +130,9 @@ def attribute_fault(
             note="fault scenario was not applied",
         )
 
-    # Unequal lengths mean missing evidence on one side; never guess.
-    if len(fault.steps) != len(counterfactual.steps):
-        # Still report any divergence found in the common prefix as evidence.
-        divergence = _first_divergence(fault, counterfactual)
-        div_step = None
-        div_refs_extra: dict[str, Any] = {
-            "fault_step_count": len(fault.steps),
-            "counterfactual_step_count": len(counterfactual.steps),
-        }
-        if divergence is not None:
-            step_index, fault_step_obj, cf_step_obj = divergence
-            div_step = step_index
-            div_refs_extra["first_divergence"] = {
-                "step": step_index,
-                "fault_step_id": fault_step_obj.id if fault_step_obj is not None else None,
-                "counterfactual_step_id": cf_step_obj.id if cf_step_obj is not None else None,
-                "fault_call_id": fault_step_obj.call_id if fault_step_obj is not None else None,
-                "counterfactual_call_id": cf_step_obj.call_id if cf_step_obj is not None else None,
-                "fault_action": _json_safe(fault_step_obj.parsed_action) if fault_step_obj is not None else None,
-                "counterfactual_action": _json_safe(cf_step_obj.parsed_action) if cf_step_obj is not None else None,
-            }
-        return AttributionRecord(
-            id=record_id,
-            fault_execution_id=fault_eid,
-            counterfactual_execution_id=cf_eid,
-            fault_step=fault_step,
-            fault_applied=True,
-            first_divergence_step=div_step,
-            status=UNEVALUABLE,
-            evidence_refs=refs | div_refs_extra,
-            note="unequal trace lengths",
-        )
-
     divergence = _first_divergence(fault, counterfactual)
     if divergence is None:
+        # Equal lengths and every action matches.
         return AttributionRecord(
             id=record_id,
             fault_execution_id=fault_eid,
@@ -188,7 +166,7 @@ def attribute_fault(
         first_divergence_step=step_index,
         status=DIVERGED,
         evidence_refs=div_refs,
-        note=None,
+        note="one trace ended before the other" if (fault_step_obj is None or cf_step_obj is None) else None,
     )
 
 
@@ -254,8 +232,38 @@ def _stable(value: Any) -> str:
         return str(value)
 
 
-def _is_incomplete(trace: RunTrace) -> bool:
-    return str(trace.end_reason) in _INCOMPLETE_REASONS
+def _is_unevaluable_trace(trace: RunTrace) -> bool:
+    """True when trace evidence is too incomplete/broken to judge."""
+    if str(trace.end_reason) in _INCOMPLETE_REASONS:
+        return True
+    if not trace.tool_calls_complete:
+        return True
+    # Empty-reply / unusable end: FINAL but no final answer and no steps.
+    if str(trace.end_reason) == EndReason.FINAL.value and not (trace.final_answer or "").strip() and not trace.steps:
+        return True
+    # Defensive: provider-error step with empty model text.
+    if trace.steps:
+        last = trace.steps[-1]
+        if str(last.status) == "provider_error" and not (last.model_text or "").strip():
+            return True
+    return False
+
+
+def _unevaluable_reason(fault: RunTrace, counterfactual: RunTrace) -> str:
+    for label, trace in (("fault", fault), ("counterfactual", counterfactual)):
+        if str(trace.end_reason) == EndReason.CRASHED.value:
+            return f"{label} trace crashed"
+        if str(trace.end_reason) == EndReason.PROVIDER_ERROR.value:
+            return f"{label} trace ended with provider_error"
+        if not trace.tool_calls_complete:
+            return f"{label} trace has tool_calls_complete=false"
+        if str(trace.end_reason) == EndReason.FINAL.value and not (trace.final_answer or "").strip() and not trace.steps:
+            return f"{label} trace ended with empty reply"
+        if trace.steps:
+            last = trace.steps[-1]
+            if str(last.status) == "provider_error" and not (last.model_text or "").strip():
+                return f"{label} trace ended with empty reply"
+    return "incomplete trace"
 
 
 def _pair_refs(fault: RunTrace | None, counterfactual: RunTrace | None) -> dict[str, Any]:
