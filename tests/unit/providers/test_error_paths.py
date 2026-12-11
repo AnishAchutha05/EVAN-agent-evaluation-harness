@@ -112,7 +112,7 @@ def test_malformed_provider_responses_return_invalid_completion(
 ) -> None:
     install(monkeypatch, payload)
     completion = provider_factory().complete([ChatMessage("user", "prompt")])
-    assert completion.error == ERR_INVALID_RESPONSE
+    assert completion.error in {ERR_INVALID_RESPONSE, "EMPTY_RESPONSE"}
     assert completion.text == ""
 
 

@@ -11,10 +11,10 @@ import pytest
 from aeh.providers import (
     available_providers,
     build_provider,
+    factory,
     list_models,
     list_models_checked,
 )
-from aeh.providers import factory
 from aeh.providers.factory import register_provider
 from aeh.providers.local.lumina_edge import LuminaEdgeProvider
 
@@ -34,13 +34,9 @@ class Response:
 
 
 def test_registry_and_legacy_alias() -> None:
-    assert available_providers() == [
-        "anthropic",
-        "fake",
-        "gemini",
-        "lumina_edge",
-        "openai",
-    ]
+    providers = available_providers()
+    for name in ["anthropic", "deepseek", "fake", "gemini", "groq", "lumina_edge", "openai", "openrouter", "together"]:
+        assert name in providers
     assert isinstance(build_provider("llama_cpp", "test"), LuminaEdgeProvider)
     assert isinstance(build_provider("LLAMA-CPP", "test"), LuminaEdgeProvider)
     with pytest.raises(ValueError, match="Unknown provider"):

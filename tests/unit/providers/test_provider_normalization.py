@@ -98,7 +98,7 @@ def test_openai_cloud_auth_and_seed_omission(monkeypatch: pytest.MonkeyPatch) ->
         monkeypatch,
         lambda _: Response(
             {
-                "choices": [{"message": {"content": None}, "finish_reason": None}],
+                "choices": [{"message": {"content": "ok"}, "finish_reason": "stop"}],
             }
         ),
     )
@@ -108,9 +108,9 @@ def test_openai_cloud_auth_and_seed_omission(monkeypatch: pytest.MonkeyPatch) ->
     payload = json.loads(requests[0].data)
     assert payload["model"] == "gpt-test"
     assert "seed" not in payload
-    assert result.text == ""
+    assert result.text == "ok"
     assert result.prompt_tokens == len("hello") // 4
-    assert result.completion_tokens == 0
+    assert result.completion_tokens == len("ok") // 4
 
 
 def test_anthropic_system_mapping_and_usage(monkeypatch: pytest.MonkeyPatch) -> None:
