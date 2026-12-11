@@ -1,12 +1,20 @@
+from __future__ import annotations
+
 import json
 import urllib.error
 import urllib.request
+from collections.abc import Sequence
 from typing import Any
 
 from aeh.core.redaction import REDACTOR
-from aeh.providers.base import ChatMessage, Completion, ModelProvider
+from aeh.providers.base import Completion, ModelProvider
+from aeh.providers.errors import RetryableProviderError
 from aeh.providers.health import probe_http_json
-from aeh.providers.retry import execute_with_retry, sanitize_error_message
+from aeh.providers.retry import (
+    ERR_EMPTY_RESPONSE,
+    execute_with_retry,
+    sanitize_error_message,
+)
 
 
 def _request_json(request: urllib.request.Request, timeout_s: float) -> dict[str, Any]:
@@ -23,9 +31,9 @@ def _request_json(request: urllib.request.Request, timeout_s: float) -> dict[str
                     body = body.replace(secret, "[REDACTED]")
                     if secret.lower().startswith("bearer "):
                         body = body.replace(secret[7:], "[REDACTED]")
-            exc.provider_body = REDACTOR.mask(body)
+            exc.provider_body = REDACTOR.mask(body)  # type: ignore[attr-defined]
         except Exception:  # noqa: BLE001
-            exc.provider_body = ""
+            exc.provider_body = ""  # type: ignore[attr-defined]
         raise
     if not isinstance(payload, dict):
         raise TypeError("Expected a JSON object response")
@@ -94,17 +102,18 @@ class OpenAICompatProvider(ModelProvider):
 
     def complete(
         self,
-        messages: list[ChatMessage],
+        messages: Sequence[Any],
         *,
         max_tokens: int = 512,
         temperature: float = 0.0,
         seed: int | None = 42,
     ) -> Completion:
-        prompt_text = "\n".join(message.content for message in messages)
+        prompt_text = "\n".join(getattr(message, "content", "") for message in messages)
         payload: dict[str, Any] = {
             "model": self.model,
             "messages": [
-                {"role": message.role, "content": message.content} for message in messages
+                {"role": getattr(message, "role", "user"), "content": getattr(message, "content", "")}
+                for message in messages
             ],
             "max_tokens": max_tokens,
             "temperature": temperature,
@@ -137,6 +146,12 @@ class OpenAICompatProvider(ModelProvider):
             finish_reason = choice.get("finish_reason")
             if finish_reason is not None and not isinstance(finish_reason, str):
                 raise TypeError("Invalid finish reason in response")
+            if not text.strip():
+                raise RetryableProviderError(
+                    "Provider returned empty text response",
+                    code=ERR_EMPTY_RESPONSE,
+                    finish_reason=finish_reason,
+                )
             return (
                 text,
                 _token_value(usage.get("prompt_tokens")),
