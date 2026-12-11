@@ -21,7 +21,16 @@ pip install -e ".[dev]"
 
 No API keys are stored in traces/exports.
 
-## Commands
+## Run the harness (UI)
+
+```bash
+evan
+```
+
+This opens the full-screen EVAN harness UI (Textual). You can also use `aeh`, `aeh ui`, or `python -m aeh`.
+If `EVAN_NO_UI=1` is set or stdout is not a TTY, the command prints help instead.
+
+## Scripting commands (CLI)
 
 Validate a task file:
 
