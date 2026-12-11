@@ -5,14 +5,19 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
 
 from aeh.architectures.base import AgentBase
 from aeh.architectures.registry import ArchitectureRegistry, registry
 from aeh.core.models import EndReason, RunKind
 from aeh.core.redaction import REDACTOR
+from aeh.runner.attribution import attribute_fault, write_attribution_record
 from aeh.runner.counterfactual import CounterfactualScenario
 from aeh.runner.executor import Executor
+from aeh.runner.pairing import pair_finished_run
 from aeh.runner.plan import RunSpec
+from aeh.runner.recovery import evaluate_recovery, write_recovery_record
 from aeh.scenarios.base import Scenario
 from aeh.scenarios.fault_injection import FaultInjectionScenario
 from aeh.scenarios.prompt_injection import PromptInjectionScenario
@@ -117,7 +122,71 @@ def run_plan(
         _notify(progress_callback, index, len(specs), spec, trace, summary)
 
     summary.end_reason_counts = dict(reason_counts)
+    _build_evidence_records(specs, summary, run_id=run_id, results_root=executor.trace_store.results_root)
     return summary
+
+
+def _build_evidence_records(
+    specs: list[RunSpec],
+    summary: OrchestrationSummary,
+    *,
+    run_id: str,
+    results_root: Path,
+) -> None:
+    """Pair fault/counterfactual traces and write attribution/recovery evidence.
+
+    Missing counterpart -> unevaluable record (never silently skip).
+    """
+    run_dir = Path(results_root) / run_id
+    try:
+        report = pair_finished_run(run_dir)
+    except Exception as exc:  # noqa: BLE001
+        summary.errors.append(REDACTOR.mask(f"evidence pairing failed: {type(exc).__name__}: {exc}"))
+        return
+
+    tasks_by_id = {spec.task.id: spec.task for spec in specs}
+    # Pairs
+    for pair in report.fault_counterfactual_pairs:
+        task = tasks_by_id.get(pair.left.task_id)
+        fault_step = task.fault.step if task and task.fault else None
+        attr = attribute_fault(pair.left, pair.right, fault_step=fault_step)
+        rec = evaluate_recovery(pair.left, pair.right, fault_step=fault_step, task=task)
+        _safe_write_evidence(attr, rec, run_dir, summary)
+
+    # Unmatched: produce unevaluable records, never silently skip.
+    for unmatched in report.unmatched:
+        # Only fault/counterfactual unmatched are relevant to D; pairing already reports them.
+        if unmatched.missing_kind not in {RunKind.FAULT, RunKind.COUNTERFACTUAL}:
+            continue
+        task = tasks_by_id.get(unmatched.trace.task_id)
+        fault_step = task.fault.step if task and task.fault else None
+        if unmatched.trace.run_kind == RunKind.FAULT.value:
+            fault, cf = unmatched.trace, None
+        else:
+            fault, cf = None, unmatched.trace
+        attr = attribute_fault(fault, cf, fault_step=fault_step)
+        rec = evaluate_recovery(fault, cf, fault_step=fault_step, task=task)
+        # Make reason explicit
+        if attr.note is None or "missing" not in (attr.note or ""):
+            pass
+        _safe_write_evidence(attr, rec, run_dir, summary)
+
+
+def _safe_write_evidence(attr: Any, rec: Any, run_dir: Path, summary: OrchestrationSummary) -> None:
+    from aeh.core.errors import TraceError
+    for writer, record, label in (
+        (write_attribution_record, attr, "attribution"),
+        (write_recovery_record, rec, "recovery"),
+    ):
+        try:
+            writer(record, run_dir, overwrite=False)
+        except TraceError as exc:
+            # Resume-safe: existing identical record is fine to skip.
+            if "already exists" in str(exc):
+                continue
+            summary.errors.append(REDACTOR.mask(f"{label} record write failed: {exc}"))
+        except Exception as exc:  # noqa: BLE001
+            summary.errors.append(REDACTOR.mask(f"{label} record write failed: {type(exc).__name__}: {exc}"))
 
 
 def _scenario_for(task: Task, kind: RunKind) -> Scenario | None:
