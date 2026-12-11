@@ -120,9 +120,9 @@ Pilot defaults: 20 task instances, 3 repeated runs, temperature 0, seed 42, 512 
 
 Later: a terminal UI, plus more backends (CUDA, ROCm, SYCL, Apple Silicon).
 
-## Install (once V1 ships)
+## Install
 
-Supports Ubuntu 22.04+ and Windows 11, Python 3.11+. Minimum 16 GB RAM for CPU inference; any Vulkan GPU helps.
+Requires Python 3.11+.
 
 ```bash
 git clone https://github.com/AnishAchutha05/EVAN-agent-evaluation-harness.git
@@ -130,6 +130,16 @@ cd EVAN-agent-evaluation-harness
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e .
 ```
+
+Set the API key for the provider you use (keys stay in env/memory only; never in traces/logs/URLs):
+
+```bash
+export OPENAI_API_KEY=...
+export ANTHROPIC_API_KEY=...
+export GEMINI_API_KEY=...
+```
+
+For local models, run [Lumina Edge](Lumina-Edge/README.md) separately and point AEH at `http://127.0.0.1:8090/v1` (`provider: lumina_edge`, legacy alias `llama_cpp`). See [docs/installation.md](docs/installation.md) for the full steps.
 
 ## Acknowledgements
 
