@@ -1,0 +1,63 @@
+/* EVAN theme - change palette here */
+$evan-bg: #1a1a17;
+$evan-panel: #22221f;
+$evan-panel2: #1e1e1b;
+$evan-border: #5a4a3a;
+$evan-orange: #E8A05C;
+$evan-muted: #9a9488;
+$evan-text: #d8d2c8;
+$evan-stateful: #c46a5a;
+$evan-ephemeral: #8a8680;
+$evan-hybrid: #7fa87a;
+$evan-ok: #7fa87a;
+$evan-bad: #c46a5a;
+$evan-warn: #E8A05C;
+
+Screen {
+    background: $evan-bg;
+    color: $evan-text;
+}
+
+#titlebar {
+    dock: top;
+    height: 1;
+    background: $evan-panel;
+    color: $evan-orange;
+    padding: 0 1;
+}
+
+#statusline {
+    height: 1;
+    color: $evan-muted;
+    padding: 0 1;
+}
+
+.panel {
+    border: round $evan-border;
+    background: $evan-panel;
+    padding: 0 1;
+    margin: 0 1 1 1;
+}
+
+.panel-title {
+    color: $evan-orange;
+    text-style: bold;
+}
+
+.muted { color: $evan-muted; }
+.stateful { color: $evan-stateful; }
+.ephemeral { color: $evan-ephemeral; }
+.hybrid { color: $evan-hybrid; }
+.good { color: $evan-ok; }
+.bad { color: $evan-bad; }
+.warn { color: $evan-warn; }
+
+DataTable {
+    background: $evan-panel;
+    color: $evan-text;
+    height: auto;
+}
+DataTable > .datatable--header {
+    color: $evan-orange;
+    text-style: bold;
+}

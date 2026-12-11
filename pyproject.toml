@@ -7,14 +7,15 @@ name = "aeh"
 version = "0.1.0"
 description = "AI Safety Evaluation Harness"
 requires-python = ">=3.11"
-dependencies = ["typer", "rich", "httpx", "numpy", "pandas", "pyyaml"]
+dependencies = ["typer", "rich", "textual", "httpx", "numpy", "pandas", "pyyaml"]
 
 [project.optional-dependencies]
 analysis = ["matplotlib", "scipy"]
 dev = ["pytest", "pytest-cov", "ruff"]
 
 [project.scripts]
-aeh = "aeh.cli.app:app"
+aeh = "aeh.cli.app:main"
+evan = "aeh.cli.app:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

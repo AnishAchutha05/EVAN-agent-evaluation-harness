@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -20,9 +22,49 @@ from aeh.runner.plan import DEFAULT_KINDS, build_plan
 from aeh.tasks.loader import load_tasks
 from aeh.trace.store import TraceStore
 
-app = typer.Typer(add_completion=False, help="AI Safety Evaluation Harness (AEH)")
+app = typer.Typer(add_completion=False, help="AI Safety Evaluation Harness (AEH)", invoke_without_command=True)
 console = Console()
 err_console = Console(stderr=True)
+
+
+def _should_open_ui() -> bool:
+    if os.environ.get("EVAN_NO_UI") == "1":
+        return False
+    return sys.stdout.isatty()
+
+
+def _launch_ui(*, config: str | None = None, session: str | None = None) -> None:
+    from aeh.cli.ui.app import EvanApp
+
+    EvanApp(config_path=config, session=session).run()
+
+
+@app.callback(invoke_without_command=True)
+def _root(ctx: typer.Context) -> None:
+    """Open the EVAN harness UI when no subcommand is given."""
+    if ctx.invoked_subcommand is None:
+        if _should_open_ui():
+            _launch_ui()
+        else:
+            console.print(ctx.get_help())
+            raise typer.Exit(code=0)
+
+
+@app.command()
+def ui(
+    config: Path | None = typer.Option(None, "--config", help="Config YAML to preload"),  # noqa: B008
+    session: str | None = typer.Option(None, "--session", help="Run/session id to open"),
+) -> None:
+    """Open the full-screen EVAN harness UI."""
+    if not _should_open_ui() and os.environ.get("EVAN_NO_UI") == "1":
+        console.print("UI disabled (EVAN_NO_UI=1). Use subcommands like `aeh run --dry-run`.")
+        raise typer.Exit(code=0)
+    _launch_ui(config=str(config) if config else None, session=session)
+
+
+def main() -> None:
+    """Console script entrypoint (aeh/evan)."""
+    app()
 
 
 def _load_port(target: str) -> Any:
