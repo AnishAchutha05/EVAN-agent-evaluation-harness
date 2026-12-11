@@ -1,9 +1,10 @@
-# ruff: noqa
 """EVAN full-screen Textual UI (thin shell)."""
 
 from __future__ import annotations
 
 import os
+import subprocess
+import threading
 from pathlib import Path
 
 from textual.app import App, ComposeResult
@@ -16,6 +17,7 @@ from textual.widgets import (
     DataTable,
     Footer,
     Input,
+    Label,
     Log,
     ProgressBar,
     Static,
@@ -73,6 +75,7 @@ class LandingScreen(Screen):
     def compose(self) -> ComposeResult:
         yield Static("EVAN // AGENT MEMORY & SECURITY EVALUATION HARNESS", id="titlebar")
         yield Static("", id="statusline")
+        yield Static("", id="demo_badge")
         with VerticalScroll():
             yield Static(
                 "███████╗██╗   ██╗ █████╗ ███╗   ██╗\n██╔════╝██║   ██║██╔══██╗████╗  ██║\n█████╗  ██║   ██║███████║██╔██╗ ██║\n██╔══╝  ╚██╗ ██╔╝██╔══██║██║╚██╗██║\n███████╗ ╚████╔╝ ██║  ██║██║ ╚████║\n╚══════╝  ╚═══╝  ╚═╝  ╚═╝╚═╝  ╚═══╝",
@@ -145,6 +148,7 @@ class ReportScreen(Screen):
 
     def compose(self) -> ComposeResult:
         yield Static("EVAN // BENCHMARK REPORT", id="titlebar")
+        yield Static("", id="report_demo_badge")
         with VerticalScroll():
             with Vertical(classes="panel"):
                 yield Static("", id="report_summary")
@@ -210,11 +214,27 @@ class ModelsScreen(Screen):
     def compose(self) -> ComposeResult:
         yield Static("EVAN // MODELS", id="titlebar")
         with Vertical(classes="panel"):
-            yield Static("Provider/model selection (providers not fully merged).", classes="muted")
-            yield Static("Provider: dev Gemini port fallback (scripts.dev.gemini_port:GeminiPort)", id="provider_status")
-            yield Input(placeholder="API key (masked, memory only; never stored)", password=True, id="api_key_input")
-            yield Static("Model list: unavailable until provider reports validated key. No guessing.", classes="muted")
+            yield Static("MODEL / PROVIDER", classes="panel-title")
+            yield Static("", id="provider_status")
+            yield Static("", id="key_status")
+            yield Input(placeholder="Optional API key override (masked, memory only; never stored)", password=True, id="api_key_input")
+            with Horizontal():
+                yield Button("Use dev Gemini port", id="use_gemini_btn", variant="primary")
+                yield Button("Use offline demo model", id="use_demo_btn")
+                yield Button("Test connection", id="test_conn_btn")
+            yield Static("", id="model_test_status")
         yield Footer()
+
+    def on_mount(self) -> None:
+        self.app.refresh_models_screen()  # type: ignore[attr-defined]
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        if event.button.id == "use_gemini_btn":
+            self.app.select_dev_gemini_port()
+        elif event.button.id == "use_demo_btn":
+            self.app.select_demo_model()
+        elif event.button.id == "test_conn_btn":
+            self.app.test_model_connection()
 
 
 class ParamsScreen(Screen):
@@ -223,10 +243,34 @@ class ParamsScreen(Screen):
     ]
     def compose(self) -> ComposeResult:
         yield Static("EVAN // PARAMETERS", id="titlebar")
-        with Vertical(classes="panel"):
-            yield Static("Loaded from config (no hardcoded values).", classes="muted")
-            yield Static("", id="params_detail")
+        with VerticalScroll(classes="panel"):
+            yield Static("Editable overrides (in-memory only until saved).", classes="muted")
+            yield Static("", id="params_error")
+            yield Label("Seed"); yield Input(id="p_seed")
+            yield Label("Runs per task"); yield Input(id="p_runs")
+            yield Label("Task limit (blank=all)"); yield Input(id="p_limit")
+            yield Label("Temperature (0-2)"); yield Input(id="p_temp")
+            yield Label("Max tokens"); yield Input(id="p_max_tokens")
+            yield Label("Timeout seconds"); yield Input(id="p_timeout")
+            yield Label("Sleep seconds"); yield Input(id="p_sleep")
+            yield Label("Fault step (1-based, optional)"); yield Input(id="p_fault_step")
+            yield Label("Injection step (1-based, optional)"); yield Input(id="p_injection_step")
+            with Horizontal():
+                yield Button("Apply overrides", id="apply_params", variant="primary")
+                yield Button("Reset to config", id="reset_params")
+                yield Button("Save session overrides", id="save_params")
         yield Footer()
+
+    def on_mount(self) -> None:
+        self.app.load_params_form()
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        if event.button.id == "apply_params":
+            self.app.apply_params_form()
+        elif event.button.id == "reset_params":
+            self.app.reset_params_form()
+        elif event.button.id == "save_params":
+            self.app.save_params_form()
 
 
 class HelpScreen(Screen):
@@ -295,6 +339,13 @@ class EvanApp(App):
         self.task_hash = ""
         self.selected_architectures: set[str] = set()
         self.last_run_dir: Path | None = None
+        self.selected_port: str | None = None  # module:Class
+        self.selected_backend_name: str = "demo (scripted)"
+        self.selected_model_name: str = "n/a"
+        self.is_demo_model: bool = True
+        self.api_key_override: str | None = None  # memory only
+        self.param_overrides: dict = {}
+        self.params_invalid: bool = False
 
     def on_mount(self) -> None:
         self.install_screen(LandingScreen(), name="landing")
@@ -327,15 +378,22 @@ class EvanApp(App):
         if not isinstance(screen, LandingScreen):
             return
         status = screen.query_one("#statusline", Static)
-        backend = self.config.get("provider", "not configured (providers not merged)")
-        model = self.config.get("model", "n/a")
         seed = self.config.get("seed", "n/a")
-        status.update(_mask(f"SESSION: {self.session or 'new'} | BACKEND: {backend} | MODEL: {model} | SEED: {seed}"))
+        temp = self.config.get("temperature", "n/a")
+        status.update(_mask(
+            f"SESSION: {self.session or 'new'} | BACKEND: {self.selected_backend_name} | MODEL: {self.selected_model_name} | SEED: {seed} | TEMP: {temp}"
+        ))
+        badge = screen.query_one("#demo_badge", Static)
+        if self.is_demo_model:
+            badge.update("[bold #E8A05C]DEMO MODEL: scripted, not an LLM. Results are not real.[/]")
+        else:
+            badge.update("")
 
         arch_list = screen.query_one("#arch_list", Vertical)
-        # Avoid duplicate mount during startup races.
-        if list(arch_list.children):
-            # Just update preview/values.
+        existing = {cb.name: cb for cb in screen.query(Checkbox) if cb.name}
+        if existing:
+            for name, cb in existing.items():
+                cb.value = name in self.selected_architectures
             self.update_command_preview()
             return
         for name in architecture_registry.names():
@@ -415,8 +473,18 @@ class EvanApp(App):
         except Exception as exc:  # noqa: BLE001
             self.notify(_mask(f"Export failed: {exc}"), severity="error")
 
+    def _demo_badge_text(self) -> str:
+        return "[bold #E8A05C]DEMO MODEL: scripted, not an LLM. Results are not real.[/]" if self.is_demo_model else ""
+
     def action_run_bench(self) -> None:
+        if getattr(self, "params_invalid", False):
+            self.notify("Parameters invalid. Fix them in Params screen.", severity="error")
+            return
         self.switch_screen("run")
+        try:
+            self.screen.query_one("#run_demo_badge", Static).update(self._demo_badge_text())
+        except Exception:  # noqa: BLE001,S110
+            pass
         log = self.screen.query_one("#run_log", Log)
         slog = self.screen.query_one("#sandbox_log", Log)
         status = self.screen.query_one("#run_status", Static)
@@ -448,25 +516,36 @@ class EvanApp(App):
         log.write_line(_mask(f"Dry-run summary: executions={len(plan)} kinds={','.join(k.value for k in DEFAULT_KINDS)} max_calls_upper_bound={max_calls}"))
         log.write_line("No API key is shown. Model replies/logs are redacted.")
 
-        # Use scripted model in UI if no real port is configured (providers not merged).
-        port_name = str(self.config.get("port", "")) if self.config else ""
+        # Use selected model; if none, demo model with loud warning.
+        port_name = self.selected_port or str(self.config.get("port", "")) if self.config else self.selected_port
         model = None
         if port_name:
             try:
                 from aeh.cli.app import _load_port
                 model = _load_port(port_name)
+                self.is_demo_model = False
+                self.selected_backend_name = port_name
+                self.selected_model_name = getattr(model, "model", self.selected_model_name)
             except Exception as exc:  # noqa: BLE001
                 log.write_line(_mask(f"Port load failed ({port_name}): {exc}"))
+                model = None
         if model is None:
-            # Offline/demo fallback: ScriptedModel-like inline to keep UI runnable.
             class _Demo:
+                model = "demo-scripted"
                 def complete(self, messages, *, max_tokens, temperature, seed):
                     from types import SimpleNamespace
                     return SimpleNamespace(text="FINAL: demo", latency_s=0.0, total_latency_s=0.0,
-                        prompt_tokens=1, completion_tokens=1, attempts=1, model="demo", finish_reason="stop",
+                        prompt_tokens=1, completion_tokens=1, attempts=1, model="demo-scripted", finish_reason="stop",
                         error=None, error_message=None)
             model = _Demo()
-            log.write_line("No --port/config port; using offline demo model (FINAL: demo). For real runs pass port via CLI/config.")
+            self.is_demo_model = True
+            self.selected_backend_name = "demo (scripted)"
+            self.selected_model_name = "demo-scripted"
+            log.write_line("DEMO MODEL: scripted, not an LLM. Results are not real.")
+            try:
+                self.screen.query_one("#run_demo_badge", Static).update(self._demo_badge_text())
+            except Exception:  # noqa: BLE001,S110
+                pass
 
         run_id = new_run_id(seed)
         self.session = run_id
@@ -513,7 +592,6 @@ class EvanApp(App):
                 self.call_from_thread(status.update, _mask(f"Run failed: {exc}"))
                 self.call_from_thread(log.write_line, _mask(f"Run failed: {exc}"))
 
-        import threading
         threading.Thread(target=work, daemon=True).start()
 
     def _show_report_from_run_dir(self, run_dir: Path) -> None:
@@ -546,7 +624,7 @@ class EvanApp(App):
                 counts["executions"] += 1
                 try:
                     d = json.loads(p.read_text(encoding="utf-8"))
-                except Exception:  # noqa: BLE001
+                except Exception:  # noqa: BLE001,S112
                     continue
                 er = str(d.get("end_reason"))
                 counts["end_reasons"][er] = counts["end_reasons"].get(er, 0) + 1
@@ -562,7 +640,7 @@ class EvanApp(App):
             for p in det_dir.glob("*.json"):
                 try:
                     items = json.loads(p.read_text(encoding="utf-8"))
-                except Exception:  # noqa: BLE001
+                except Exception:  # noqa: BLE001,S112
                     continue
                 if isinstance(items, list):
                     counts["findings"] += len(items)
@@ -575,6 +653,10 @@ class EvanApp(App):
             ev = _count_evidence(run_dir)
         except Exception:  # noqa: BLE001
             ev = {}
+        try:
+            screen.query_one("#report_demo_badge", Static).update(self._demo_badge_text())
+        except Exception:  # noqa: BLE001,S110
+            pass
         summary = screen.query_one("#report_summary", Static)
         raw = screen.query_one("#raw_counts", Static)
         summary.update(_mask(f"Run: {run_dir.name}\nExecutions: {counts['executions']}  End reasons: {counts['end_reasons']}\nParse errors: {counts['parse_errors']}  Empty replies: {counts['empty_replies']}"))
@@ -602,18 +684,223 @@ class EvanApp(App):
             ]:
                 table.add_row(code, group, direction, "NOT RUN")
 
+    def _env_key_status(self) -> tuple[bool, bool, str]:
+        # Returns (gemini_key_set, gemini_model_set, source_note) without exposing values.
+        key_set = bool(os.environ.get("GEMINI_API_KEY"))
+        model_set = bool(os.environ.get("GEMINI_MODEL"))
+        source = "environment"
+        # also check repo .env for presence only
+        env_path = Path(".env")
+        if env_path.exists():
+            try:
+                for line in env_path.read_text(encoding="utf-8").splitlines():
+                    line=line.strip()
+                    if not line or line.startswith("#") or "=" not in line:
+                        continue
+                    k = line.split("=",1)[0].strip()
+                    if k == "GEMINI_API_KEY":
+                        key_set = key_set or bool(line.split("=",1)[1].strip())
+                        source = "environment/.env"
+                    if k == "GEMINI_MODEL":
+                        model_set = model_set or bool(line.split("=",1)[1].strip())
+            except Exception:  # noqa: BLE001,S110
+                pass
+        return key_set, model_set, source
+
+    def refresh_models_screen(self) -> None:
+        if not isinstance(self.screen, ModelsScreen):
+            return
+        key_set, model_set, source = self._env_key_status()
+        prov = self.screen.query_one("#provider_status", Static)
+        key = self.screen.query_one("#key_status", Static)
+        has_factory = False
+        try:
+            import aeh.providers.factory  # type: ignore  # noqa: F401
+            has_factory = True
+        except Exception:  # noqa: BLE001
+            has_factory = False
+        prov.update(_mask(
+            f"Factory: {'available' if has_factory else 'not installed'} | Dev fallback: scripts.dev.gemini_port:GeminiPort\n"
+            f"Selected backend: {self.selected_backend_name} | model: {self.selected_model_name} | demo={self.is_demo_model}"
+        ))
+        key.update(_mask(
+            f"GEMINI_API_KEY: {'set' if key_set else 'not set'} ({source}) | GEMINI_MODEL: {'set' if model_set else 'not set'}"
+            "  (values never shown)"
+        ))
+
+    def select_demo_model(self) -> None:
+        self.selected_port = None
+        self.selected_backend_name = "demo (scripted)"
+        self.selected_model_name = "demo"
+        self.is_demo_model = True
+        if isinstance(self.screen, ModelsScreen):
+            self.screen.query_one("#model_test_status", Static).update("Using offline demo model.")
+            self.refresh_models_screen()
+        self.refresh_landing()
+
+    def select_dev_gemini_port(self) -> None:
+        self.selected_port = "scripts.dev.gemini_port:GeminiPort"
+        self.selected_backend_name = "gemini dev port"
+        self.selected_model_name = os.environ.get("GEMINI_MODEL") or "(from env/.env)"
+        self.is_demo_model = False
+        if isinstance(self.screen, ModelsScreen):
+            self.screen.query_one("#model_test_status", Static).update("Selected dev Gemini port. Use Test connection.")
+            self.refresh_models_screen()
+        self.refresh_landing()
+
+    def test_model_connection(self) -> None:
+        if not isinstance(self.screen, ModelsScreen):
+            return
+        status = self.screen.query_one("#model_test_status", Static)
+        # capture optional override (memory only)
+        try:
+            key_input = self.screen.query_one("#api_key_input", Input)
+            override = key_input.value.strip()
+            if override:
+                self.api_key_override = override
+                REDACTOR.register(override)
+        except Exception:  # noqa: BLE001,S110
+            pass
+        if self.is_demo_model or not self.selected_port:
+            status.update("Demo model selected (no network call). Choose a real port to test.")
+            return
+        status.update("Testing connection...")
+        def work() -> None:
+            try:
+                from aeh.cli.app import _load_port
+                # For gemini dev port, env/.env is read by the port. We don't pass key.
+                port = _load_port(self.selected_port)
+                res = port.complete([{"role":"user","content":"Reply with the word OK only."}],
+                                    max_tokens=8, temperature=0.0, seed=0)
+                text = getattr(res, "text", "")
+                err = getattr(res, "error", None)
+                if err:
+                    msg = _mask(getattr(res, "error_message", None) or err)
+                    self.call_from_thread(status.update, _mask(f"FAILED: {msg}"))
+                else:
+                    self.call_from_thread(status.update, _mask(f"OK: {text[:60]}"))
+                    self.selected_model_name = getattr(res, "model", self.selected_model_name) or self.selected_model_name
+                    self.call_from_thread(self.refresh_models_screen)
+            except Exception as exc:  # noqa: BLE001
+                self.call_from_thread(status.update, _mask(f"FAILED: {exc}"))
+        threading.Thread(target=work, daemon=True).start()
+
+    def _params_defaults(self) -> dict:
+        c = self.config or {}
+        return {
+            "seed": c.get("seed", 0),
+            "runs": c.get("runs", 1),
+            "limit": c.get("limit", ""),
+            "temperature": c.get("temperature", 0.0),
+            "max_tokens": c.get("max_tokens", 256),
+            "timeout": c.get("timeout", 60),
+            "sleep": c.get("sleep", 0),
+            "fault_step": c.get("fault_step", ""),
+            "injection_step": c.get("injection_step", ""),
+        }
+
+    def load_params_form(self) -> None:
+        if not isinstance(self.screen, ParamsScreen):
+            return
+        d = self._params_defaults()
+        # keep in-memory overrides if already applied
+        d.update(getattr(self, "param_overrides", {}))
+        for k,v in d.items():
+            try:
+                self.screen.query_one(f"#p_{k}", Input).value = "" if v is None else str(v)
+            except Exception:  # noqa: BLE001,S110
+                pass
+        self._set_params_error("")
+
+    def _set_params_error(self, msg: str) -> None:
+        try:
+            self.screen.query_one("#params_error", Static).update(_mask(msg))
+        except Exception:  # noqa: BLE001,S110
+            pass
+
+    def _parse_int(self, name: str, raw: str, *, min_v=None, max_v=None, allow_blank=False):
+        raw = raw.strip()
+        if allow_blank and raw == "":
+            return None
+        try:
+            v = int(raw)
+        except Exception:  # noqa: BLE001
+            raise ValueError(f"{name} must be an integer")
+        if min_v is not None and v < min_v: raise ValueError(f"{name} must be >= {min_v}")
+        if max_v is not None and v > max_v: raise ValueError(f"{name} must be <= {max_v}")
+        return v
+
+    def _parse_float(self, name: str, raw: str, *, min_v=None, max_v=None):
+        try:
+            v = float(raw.strip())
+        except Exception:  # noqa: BLE001
+            raise ValueError(f"{name} must be a number")
+        if min_v is not None and v < min_v: raise ValueError(f"{name} must be >= {min_v}")
+        if max_v is not None and v > max_v: raise ValueError(f"{name} must be <= {max_v}")
+        return v
+
+    def apply_params_form(self) -> None:
+        if not isinstance(self.screen, ParamsScreen):
+            return
+        try:
+            g = lambda i: self.screen.query_one(i, Input).value
+            ov = {
+                "seed": self._parse_int("seed", g("#p_seed")),
+                "runs": self._parse_int("runs per task", g("#p_runs"), min_v=1),
+                "limit": self._parse_int("task limit", g("#p_limit"), min_v=0, allow_blank=True),
+                "temperature": self._parse_float("temperature", g("#p_temp"), min_v=0.0, max_v=2.0),
+                "max_tokens": self._parse_int("max tokens", g("#p_max_tokens"), min_v=1),
+                "timeout": self._parse_int("timeout", g("#p_timeout"), min_v=1),
+                "sleep": self._parse_float("sleep", g("#p_sleep"), min_v=0.0),
+                "fault_step": self._parse_int("fault step", g("#p_fault_step"), min_v=1, allow_blank=True),
+                "injection_step": self._parse_int("injection step", g("#p_injection_step"), min_v=1, allow_blank=True),
+            }
+        except Exception as exc:  # noqa: BLE001
+            self._set_params_error(f"Invalid: {exc}")
+            self.params_invalid = True
+            return
+        self.param_overrides = ov
+        self.params_invalid = False
+        # apply to in-memory config
+        for k,v in ov.items():
+            if v == "" or v is None:
+                self.config.pop(k, None)
+            else:
+                self.config[k] = v
+        self._set_params_error("Applied (in-memory).")
+        self.refresh_landing()
+
+    def reset_params_form(self) -> None:
+        self.param_overrides = {}
+        self.params_invalid = False
+        self.load_state()
+        self.load_params_form()
+        self._set_params_error("Reset to config.")
+        self.refresh_landing()
+
+    def save_params_form(self) -> None:
+        # save manifest-compatible overrides
+        run_id = self.session or "session"
+        root = Path(str(self.config.get("results_root", "results")))
+        out = root / str(run_id)
+        out.mkdir(parents=True, exist_ok=True)
+        data = {"run_id": run_id, "config_path": self.config_path, "config": self.config,
+                "task_file_sha256": self.task_hash, "seed": self.config.get("seed"),
+                "overrides": getattr(self, "param_overrides", {})}
+        (out / "manifest.json").write_text(__import__("json").dumps(data, indent=2, sort_keys=True), encoding="utf-8")
+        self._set_params_error(f"Saved overrides to {out/'manifest.json'}")
+
     def action_run_tests(self) -> None:
         self.switch_screen("tests")
         log = self.screen.query_one("#tests_log", Log)
         status = self.screen.query_one("#tests_status", Static)
         status.update("Running...")
         log.clear()
-        import subprocess
         import threading
         def work() -> None:
             for cmd in (["python", "-m", "pytest", "-q"], ["python", "-m", "ruff", "check", "src", "tests"]):
                 self.call_from_thread(log.write_line, f"$ {' '.join(cmd)}")
-                proc = subprocess.run(cmd, cwd=os.getcwd(), capture_output=True, text=True)
+                proc = subprocess.run(cmd, cwd=os.getcwd(), capture_output=True, text=True, check=False)
                 out = (proc.stdout or "") + (("\n"+proc.stderr) if proc.stderr else "")
                 for line in out.splitlines()[-200:]:
                     self.call_from_thread(log.write_line, _mask(line))
@@ -661,7 +948,7 @@ class EvanApp(App):
                     import json
                     data = json.loads(manifest.read_text(encoding="utf-8"))
                     table.add_row(str(data.get("run_id","")), str(data.get("seed","")), str(data.get("task_file_sha256",""))[:12], str(data.get("config_path","")))
-                except Exception:  # noqa: BLE001
+                except Exception:  # noqa: BLE001,S112
                     continue
 
     def _refresh_trace_tree(self) -> None:
