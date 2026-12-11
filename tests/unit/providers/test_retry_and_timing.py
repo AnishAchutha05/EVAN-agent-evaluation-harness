@@ -67,8 +67,8 @@ def test_retry_success_measures_last_attempt_and_total_time() -> None:
     assert result.ok
     assert result.attempts == 3
     assert result.latency_s == pytest.approx(0.25)
-    assert result.total_latency_s == pytest.approx(2.25)
-    assert sleeps == [0.5, 1.0]
+    assert result.total_latency_s == pytest.approx(6.75)
+    assert sleeps == [2.0, 4.0]
     assert result.prompt_tokens == 2
     assert result.completion_tokens == len("response text") // 4
     assert result.finish_reason == "stop"

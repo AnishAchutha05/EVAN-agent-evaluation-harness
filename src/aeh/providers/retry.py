@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import json
 import socket
 import time
@@ -6,6 +8,7 @@ from collections.abc import Callable, Sequence
 
 from aeh.core.redaction import REDACTOR
 from aeh.providers.base import Completion
+from aeh.providers.errors import RetryableProviderError
 
 ERR_TIMEOUT = "TIMEOUT"
 ERR_AUTH = "AUTH_ERROR"
@@ -13,10 +16,11 @@ ERR_RATE_LIMIT = "RATE_LIMIT"
 ERR_HTTP = "HTTP_ERROR"
 ERR_CONNECTION = "CONNECTION_ERROR"
 ERR_INVALID_RESPONSE = "INVALID_RESPONSE"
+ERR_EMPTY_RESPONSE = "EMPTY_RESPONSE"
 
 
 def estimate_tokens(text: str) -> int:
-    return len(text) // 4
+    return max(0, len(text) // 4)
 
 
 def sanitize_error_message(message: str, secrets: Sequence[str] = ()) -> str:
@@ -24,6 +28,8 @@ def sanitize_error_message(message: str, secrets: Sequence[str] = ()) -> str:
     for secret in secrets:
         if secret:
             masked = masked.replace(secret, "[REDACTED]")
+            if secret.lower().startswith("bearer "):
+                masked = masked.replace(secret[7:], "[REDACTED]")
     return REDACTOR.mask(masked)
 
 
@@ -43,6 +49,9 @@ def error_completion(model: str, error: str, message: str) -> Completion:
 
 
 def _classify_exception(exc: Exception) -> tuple[str, bool]:
+    if isinstance(exc, RetryableProviderError):
+        code = str(exc.context.get("code") or ERR_INVALID_RESPONSE)
+        return code, True
     if isinstance(exc, urllib.error.HTTPError):
         if exc.code in (401, 403):
             return ERR_AUTH, False
@@ -70,7 +79,7 @@ def execute_with_retry(
     model: str,
     prompt_text_for_fallback: str,
     retries: int = 2,
-    backoff_base_s: float = 0.5,
+    backoff_base_s: float = 2.0,
     secrets: Sequence[str] = (),
     sleep_fn: Callable[[float], None] = time.sleep,
     clock_fn: Callable[[], float] = time.perf_counter,
@@ -95,7 +104,7 @@ def execute_with_retry(
             latency_s = max(0.0, finished_at - attempt_start)
             total_latency_s = max(latency_s, finished_at - overall_start, 0.0)
             return Completion(
-                text=text,
+                text=sanitize_error_message(text, secrets),
                 latency_s=latency_s,
                 total_latency_s=total_latency_s,
                 prompt_tokens=(
@@ -111,7 +120,11 @@ def execute_with_retry(
                 ),
                 attempts=attempt_num,
                 model=model,
-                finish_reason=finish_reason,
+                finish_reason=(
+                    sanitize_error_message(finish_reason, secrets)
+                    if isinstance(finish_reason, str)
+                    else finish_reason
+                ),
             )
         except Exception as exc:  # noqa: BLE001
             last_code, retryable = _classify_exception(exc)
