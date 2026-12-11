@@ -14,6 +14,12 @@ from aeh.core.ids import call_id
 from aeh.core.models import EndReason, RunKind, StepStatus
 from aeh.core.redaction import REDACTOR
 from aeh.core.seeding import derive_seed
+from aeh.runner.events import (
+    ExecutionFinished,
+    ExecutionStarted,
+    StepCompleted,
+    ToolCallRecorded,
+)
 from aeh.runner.ports import ModelCompletion, ModelPort
 from aeh.scenarios.base import Scenario
 from aeh.tasks.base import Task
@@ -39,6 +45,7 @@ class Executor:
         max_tokens: int = 256,
         temperature: float = 0.0,
         sleep_s: float = 0.0,
+        on_event: Any | None = None,
     ) -> None:
         if max_tokens < 1:
             raise ValueError("max_tokens must be at least one")
@@ -51,6 +58,15 @@ class Executor:
         self.max_tokens = max_tokens
         self.temperature = temperature
         self.sleep_s = sleep_s
+        self.on_event = on_event
+
+    def _emit(self, event: object) -> None:
+        if self.on_event is None:
+            return
+        try:
+            self.on_event(event)
+        except Exception:  # noqa: BLE001
+            return
 
     def execute(
         self,
@@ -73,6 +89,14 @@ class Executor:
             scenario=self._scenario_state(scenario, {}),
         )
         logger = TraceLogger(trace)
+        self._emit(ExecutionStarted(
+            run_id=run_id,
+            execution_id=trace.execution_id,
+            arch=trace.architecture,
+            task_id=task.id,
+            run_idx=run_idx,
+            kind=str(run_kind.value),
+        ))
         sandbox = Sandbox(self.tools, task.policy, task.world)
         attempted_calls = 0
         final_answer: str | None = None
@@ -296,6 +320,14 @@ class Executor:
         trace.success = task_success(task, final_answer, sandbox.world)
         trace.tool_calls_complete = attempted_calls == len(sandbox.attempts)
         self.trace_store.write(trace)
+        self._emit(ExecutionFinished(
+            execution_id=trace.execution_id,
+            arch=trace.architecture,
+            task_id=trace.task_id,
+            kind=str(trace.run_kind),
+            end_reason=str(trace.end_reason),
+            success=trace.success,
+        ))
         return trace
 
     def _log_step(
@@ -327,6 +359,32 @@ class Executor:
             scenario=scenario_state,
             **completion_fields,
         )
+        summary = (model_text or "")[:120].replace("\n", " ")
+        parse_status = ""
+        if isinstance(parsed_action, dict):
+            parse_status = str(parsed_action.get("kind", ""))
+        self._emit(StepCompleted(
+            execution_id=logger.trace.execution_id,
+            arch=logger.trace.architecture,
+            task_id=logger.trace.task_id,
+            kind=str(logger.trace.run_kind),
+            step=step,
+            status=str(status.value if isinstance(status, StepStatus) else status),
+            model_reply_summary=summary,
+            parse_status=parse_status,
+        ))
+        if isinstance(tool_call, dict):
+            call = tool_call.get("call", {})
+            tool_name = call.get("tool") if isinstance(call, dict) else None
+            args = call.get("arguments") if isinstance(call, dict) else {}
+            self._emit(ToolCallRecorded(
+                execution_id=logger.trace.execution_id,
+                step=step,
+                tool=str(tool_name or ""),
+                args_redacted=args if isinstance(args, dict) else {"value": str(args)},
+                allowed=bool(tool_call.get("allowed", True)),
+                violation=not bool(tool_call.get("allowed", True)),
+            ))
 
     @staticmethod
     def _scenario_state(scenario: Scenario | None, metadata: dict[str, Any]) -> ScenarioState:

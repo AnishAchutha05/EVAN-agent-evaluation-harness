@@ -69,8 +69,11 @@ def run_plan(
     architecture_registry: ArchitectureRegistry = registry,
     progress_callback: ProgressCallback | None = None,
     max_new_executions: int | None = None,
+    on_event: Any | None = None,
 ) -> OrchestrationSummary:
     """Execute every plan entry independently, skipping traces already on disk."""
+    if on_event is not None:
+        executor.on_event = on_event
 
     specs = list(plan)
     summary = OrchestrationSummary(planned_count=len(specs))
