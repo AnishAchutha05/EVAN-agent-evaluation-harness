@@ -11,10 +11,10 @@ import pytest
 from aeh.providers import (
     available_providers,
     build_provider,
+    factory,
     list_models,
     list_models_checked,
 )
-from aeh.providers import factory
 from aeh.providers.factory import register_provider
 from aeh.providers.local.lumina_edge import LuminaEdgeProvider
 
