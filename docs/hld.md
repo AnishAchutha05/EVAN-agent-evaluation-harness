@@ -30,11 +30,7 @@ aeh/
 │       ├── 0001-metric-tiers.md
 │       └── 0002-tool-sandbox.md
 ├── scripts/
-│   ├── install_ubuntu.sh
-│   ├── install_windows.ps1
-│   ├── setup_llamacpp.sh
-│   ├── check_vulkan.sh
-│   └── validate_install.sh
+│   └── dev/                             # local smoke-test helpers (not installers)
 ├── results/
 │   └── .gitkeep
 ├── src/aeh/
