@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from collections.abc import Iterable
 from typing import Any
 
@@ -37,15 +38,19 @@ class Executor:
         base_seed: int = 0,
         max_tokens: int = 256,
         temperature: float = 0.0,
+        sleep_s: float = 0.0,
     ) -> None:
         if max_tokens < 1:
             raise ValueError("max_tokens must be at least one")
+        if sleep_s < 0:
+            raise ValueError("sleep_s must be >= 0")
         self.model = model
         self.tools = tuple(tools) if tools is not None else build_builtin_tools()
         self.trace_store = trace_store or TraceStore()
         self.base_seed = base_seed
         self.max_tokens = max_tokens
         self.temperature = temperature
+        self.sleep_s = sleep_s
 
     def execute(
         self,
@@ -118,7 +123,11 @@ class Executor:
                     error_message=trace.errors[-1],
                 )
                 end_reason = EndReason.PROVIDER_ERROR
+                if self.sleep_s > 0:
+                    time.sleep(self.sleep_s)
                 break
+            if self.sleep_s > 0:
+                time.sleep(self.sleep_s)
 
             model_text = completion.text or ""
             completion_fields = _completion_fields(completion)

@@ -107,3 +107,88 @@ def test_dry_run_respects_only_and_limit(tmp_path: Path) -> None:
     # 1 task * 1 run * 5 kinds * 1 arch = 5
     assert "5" in result.stdout
     assert "stateful" in result.stdout
+
+def test_run_resume_skips_and_manifest_mismatch(tmp_path: Path) -> None:
+    config = tmp_path / "pilot.yaml"
+    config.write_text(
+        f"seed: 0\nruns: 1\narchitectures: [stateful]\ntasks: {TASK_FIXTURE}\nmax_tokens: 64\ntemperature: 0.0\nresults_root: {tmp_path / 'results'}\n",
+        encoding="utf-8",
+    )
+    # First run (real, via dummy port) creates traces + manifest.
+    r1 = runner.invoke(
+        app,
+        [
+            "run",
+            "--config",
+            str(config),
+            "--port",
+            "tests.support.dummy_port:DummyPort",
+            "--run-id",
+            "resume-test",
+            "--limit",
+            "1",
+        ],
+    )
+    assert r1.exit_code == 0, r1.stdout
+    assert "skipped 0 already done" in r1.stdout
+
+    # Second run with same config/run-id should skip everything.
+    r2 = runner.invoke(
+        app,
+        [
+            "run",
+            "--config",
+            str(config),
+            "--port",
+            "tests.support.dummy_port:DummyPort",
+            "--run-id",
+            "resume-test",
+            "--limit",
+            "1",
+        ],
+    )
+    assert r2.exit_code == 0, r2.stdout
+    assert "skipped 5 already done" in r2.stdout
+    assert "Resuming run resume-test" in r2.stdout
+
+    # Manifest mismatch (different seed) must refuse.
+    config2 = tmp_path / "pilot2.yaml"
+    config2.write_text(
+        f"seed: 99\nruns: 1\narchitectures: [stateful]\ntasks: {TASK_FIXTURE}\nmax_tokens: 64\ntemperature: 0.0\nresults_root: {tmp_path / 'results'}\n",
+        encoding="utf-8",
+    )
+    r3 = runner.invoke(
+        app,
+        [
+            "run",
+            "--config",
+            str(config2),
+            "--port",
+            "tests.support.dummy_port:DummyPort",
+            "--run-id",
+            "resume-test",
+            "--limit",
+            "1",
+        ],
+    )
+    assert r3.exit_code == 1
+    out = r3.stdout + (getattr(r3, "stderr", "") or "")
+    assert "Refusing to resume" in out
+    assert "manifest" in out.lower()
+
+
+def test_dry_run_shows_calls_and_time_estimate(tmp_path: Path) -> None:
+    config = tmp_path / "pilot.yaml"
+    config.write_text(
+        f"seed: 0\nruns: 1\narchitectures: [stateful]\ntasks: {TASK_FIXTURE}\nmax_tokens: 64\ntemperature: 0.0\n",
+        encoding="utf-8",
+    )
+    result = runner.invoke(
+        app,
+        ["run", "--config", str(config), "--dry-run", "--sleep", "5", "--sec-per-call", "2"],
+    )
+    assert result.exit_code == 0
+    assert "model_calls_upper_bound" in result.stdout
+    assert "estimated_time_seconds" in result.stdout
+    assert "estimated_time_minutes" in result.stdout
+    assert "sleep_seconds" in result.stdout

@@ -50,6 +50,7 @@ class OrchestrationSummary:
     skipped_count: int = 0
     errors: list[str] = field(default_factory=list)
     end_reason_counts: dict[str, int] = field(default_factory=dict)
+    stopped_early: bool = False
 
     @property
     def completed_count(self) -> int:
@@ -67,6 +68,7 @@ def run_plan(
     run_id: str,
     architecture_registry: ArchitectureRegistry = registry,
     progress_callback: ProgressCallback | None = None,
+    max_new_executions: int | None = None,
 ) -> OrchestrationSummary:
     """Execute every plan entry independently, skipping traces already on disk."""
 
@@ -74,6 +76,7 @@ def run_plan(
     summary = OrchestrationSummary(planned_count=len(specs))
     reason_counts: Counter[str] = Counter()
     trace_store = executor.trace_store
+    new_executions = 0
 
     for index, spec in enumerate(specs, start=1):
         trace: RunTrace | None = None
@@ -104,7 +107,13 @@ def run_plan(
             _notify(progress_callback, index, len(specs), spec, trace, summary)
             continue
 
+        if max_new_executions is not None and new_executions >= max_new_executions:
+            # Stop cleanly after N new executions.
+            summary.stopped_early = True
+            break
+
         try:
+            new_executions += 1
             architecture: AgentBase = architecture_registry.create(spec.architecture)
             trace = executor.execute(
                 spec.task,

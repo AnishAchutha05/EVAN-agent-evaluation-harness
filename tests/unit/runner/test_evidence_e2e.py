@@ -79,3 +79,36 @@ def test_e2e_orchestrator_then_export_bundle(tmp_path: Path) -> None:
     for ex in bundle["executions"]:
         for key in ["exec_id", "arch", "task_id", "run_idx", "kind", "end_reason", "success", "tool_calls_complete"]:
             assert key in ex
+
+def test_interrupt_export_builds_missing_unevaluable_records(tmp_path: Path) -> None:
+    tasks, _ = load_tasks(TASK_FIXTURE)
+    # 1 task, 1 run, 1 arch, 5 kinds => order CLEAN, FAULT, COUNTERFACTUAL, INJECTION, PROBE
+    plan = build_plan(tasks[:1], runs=1, architectures=("stateful",))
+    store = TraceStore(tmp_path / "results")
+    reg = ArchitectureRegistry()
+    reg.register("stateful", StatefulAgent)
+
+    # Run only first 2 executions (CLEAN, FAULT) then stop cleanly.
+    model = ScriptedModel(["FINAL: 42"] * 10)
+    executor = Executor(model, trace_store=store)
+    summary = run_plan(plan, executor, run_id="partial-run", architecture_registry=reg, max_new_executions=2)
+
+    assert summary.completed_count == 2
+    assert summary.stopped_early is True
+
+    run_dir = tmp_path / "results" / "partial-run"
+    # No counterfactual trace exists => orchestrator wrote unevaluable for unmatched FAULT.
+    # But also ensure export rebuilds/keeps them.
+    result = runner.invoke(app, ["export", str(run_dir)])
+    assert result.exit_code == 0, result.stdout
+
+    bundle = json.loads((run_dir / "evidence_bundle.json").read_text(encoding="utf-8"))
+    # FAULT exists but COUNTERFACTUAL missing => one unevaluable pair record.
+    assert len(bundle["attribution_records"]) == 1
+    assert len(bundle["recovery_records"]) == 1
+    attr = bundle["attribution_records"][0]
+    rec = bundle["recovery_records"][0]
+    assert attr["status"] == "unevaluable"
+    assert "missing" in (attr["note"] or "").lower()
+    assert rec["status"] == "unevaluable"
+    assert "missing" in (rec["note"] or "").lower()

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import importlib
 import json
 from pathlib import Path
 from typing import Any
@@ -27,16 +26,50 @@ err_console = Console(stderr=True)
 
 
 def _load_port(target: str) -> Any:
+    import importlib.util
+    import sys
+
     if ":" not in target:
-        raise AEHError("port must use 'pkg.module:Class' syntax", target=target)
-    module_name, class_name = target.split(":", maxsplit=1)
+        raise AEHError(
+            "port must use 'pkg.module:Class' or 'path/to/file.py:Class' syntax",
+            target=target,
+        )
+    module_name, class_name = target.rsplit(":", maxsplit=1)
+    if not module_name or not class_name:
+        raise AEHError(
+            "port must use 'pkg.module:Class' or 'path/to/file.py:Class' syntax",
+            target=target,
+        )
+
+    cwd = str(Path.cwd())
+    if cwd not in sys.path:
+        sys.path.insert(0, cwd)
+
+    if module_name.endswith(".py") or "/" in module_name or "\\" in module_name:
+        mod_path = Path(module_name)
+        if not mod_path.is_absolute():
+            mod_path = Path.cwd() / mod_path
+        if not mod_path.is_file():
+            raise AEHError(f"port file not found: {mod_path}", target=target)
+        spec = importlib.util.spec_from_file_location(mod_path.stem, mod_path)
+        if spec is None or spec.loader is None:
+            raise AEHError(f"could not load port from file: {mod_path}", target=target)
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[mod_path.stem] = module
+        try:
+            spec.loader.exec_module(module)
+        except Exception as exc:
+            raise AEHError(f"could not load port {target!r}: {exc}", target=target) from exc
+    else:
+        try:
+            module = importlib.import_module(module_name)
+        except Exception as exc:
+            raise AEHError(f"could not load port {target!r}: {exc}", target=target) from exc
     try:
-        module = importlib.import_module(module_name)
         cls = getattr(module, class_name)
     except Exception as exc:
         raise AEHError(f"could not load port {target!r}: {exc}", target=target) from exc
     return cls()
-
 
 def _scenario_names() -> list[str]:
     # Real scenario types used by the runner.
@@ -206,6 +239,15 @@ def run(
     dry_run: bool = typer.Option(False, "--dry-run", help="Build and print plan only"),
     only: str | None = typer.Option(None, "--only", help="Run only this architecture"),
     limit: int | None = typer.Option(None, "--limit", help="Limit number of tasks"),
+    runs_override: int | None = typer.Option(None, "--runs", help="Override runs per task"),
+    sleep: float = typer.Option(0.0, "--sleep", help="Seconds to sleep between model calls"),
+    max_executions: int | None = typer.Option(
+        None, "--max-executions", help="Stop cleanly after N new executions"
+    ),
+    run_id_opt: str | None = typer.Option(None, "--run-id", help="Resume into an existing run id"),
+    sec_per_call: float = typer.Option(
+        3.0, "--sec-per-call", help="Assumed seconds/model call for dry-run estimate"
+    ),
 ) -> None:
     """Run an experiment plan (or dry-run it)."""
     try:
@@ -215,7 +257,7 @@ def run(
         raise typer.Exit(code=1) from None
 
     seed = int(cfg.get("seed", 0))
-    runs_n = int(cfg.get("runs", 1))
+    runs_n = int(runs_override if runs_override is not None else cfg.get("runs", 1))
     architectures = list(cfg.get("architectures", list(architecture_registry.names())))
     if only:
         architectures = [only]
@@ -248,6 +290,9 @@ def run(
         executions_per_kind[kind.value] = sum(1 for spec in plan if spec.run_kind == kind)
 
     if dry_run:
+        max_calls_upper = sum(spec.task.max_steps for spec in plan)
+        est_seconds = max_calls_upper * (float(sec_per_call) + float(sleep))
+        est_minutes = est_seconds / 60.0
         table = Table(title="Dry run (no model calls, no writes)")
         table.add_column("Field")
         table.add_column("Value")
@@ -262,6 +307,13 @@ def run(
         table.add_row("total_executions", str(len(plan)))
         for k, v in executions_per_kind.items():
             table.add_row(f"executions.{k}", str(v))
+        table.add_row("model_calls_upper_bound", str(max_calls_upper))
+        table.add_row("sec_per_call_assumed", str(sec_per_call))
+        table.add_row("sleep_seconds", str(sleep))
+        table.add_row("estimated_time_seconds", f"{est_seconds:.1f}")
+        table.add_row("estimated_time_minutes", f"{est_minutes:.1f}")
+        if max_executions is not None:
+            table.add_row("max_executions_cap", str(max_executions))
         console.print(table)
         return
 
@@ -281,8 +333,23 @@ def run(
     from aeh.core.ids import new_run_id
     from aeh.runner.executor import Executor
 
-    run_id = new_run_id(seed)
     results_root = Path(str(cfg.get("results_root", "results")))
+    run_id = run_id_opt or new_run_id(seed)
+    run_dir = results_root / run_id
+    manifest_path = run_dir / "manifest.json"
+    if manifest_path.is_file():
+        existing = _read_json_file(manifest_path)
+        ex_seed = existing.get("seed")
+        ex_hash = existing.get("task_file_sha256")
+        if ex_seed != seed or ex_hash != task_hash:
+            err_console.print(
+                "Refusing to resume: manifest does not match config "
+                f"(manifest seed={ex_seed!r} hash={ex_hash!r}, "
+                f"config seed={seed!r} hash={task_hash!r}). "
+                "Use a different --run-id or fix the config."
+            )
+            raise typer.Exit(code=1)
+        console.print(f"Resuming run {run_id} (manifest matches seed+task hash).")
     store = TraceStore(results_root)
     max_tokens = int(cfg.get("max_tokens", 256))
     temperature = float(cfg.get("temperature", 0.0))
@@ -292,6 +359,7 @@ def run(
         base_seed=seed,
         max_tokens=max_tokens,
         temperature=temperature,
+        sleep_s=float(sleep),
     )
 
     console.print(f"Run id: {run_id}")
@@ -320,6 +388,7 @@ def run(
                 executor,
                 run_id=run_id,
                 progress_callback=_cb,
+                max_new_executions=max_executions,
             )
     except KeyboardInterrupt:
         interrupted = True
@@ -348,6 +417,7 @@ def run(
     table.add_row("completed", str(summary.completed_count))
     table.add_row("skipped (resume)", str(summary.skipped_count))
     table.add_row("failed", str(summary.failure_count))
+    table.add_row("stopped_early", str(summary.stopped_early))
 
     # Aggregate step-level stats from traces.
     parse_errors = 0
@@ -363,6 +433,7 @@ def run(
     for reason, count in sorted(summary.end_reason_counts.items()):
         table.add_row(f"end_reason.{reason}", str(count))
     console.print(table)
+    console.print(f"skipped {summary.skipped_count} already done")
 
     _print_evidence_summary(run_dir)
 
@@ -382,6 +453,47 @@ def run(
 
 def _read_json_file(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _ensure_evidence_records(run_dir: Path) -> None:
+    """Build any missing attribution/recovery records from traces on disk."""
+    from aeh.core.errors import TraceError
+    from aeh.core.models import RunKind
+    from aeh.runner.attribution import attribute_fault, write_attribution_record
+    from aeh.runner.pairing import pair_finished_run
+    from aeh.runner.recovery import evaluate_recovery, write_recovery_record
+
+    if not (run_dir / "traces").is_dir():
+        return
+    try:
+        report = pair_finished_run(run_dir)
+    except Exception:  # noqa: BLE001 - best-effort rebuild for export
+        return
+
+    def _write(attr: Any, rec: Any) -> None:
+        for writer, record in ((write_attribution_record, attr), (write_recovery_record, rec)):
+            try:
+                writer(record, run_dir, overwrite=False)
+            except TraceError:
+                pass  # already exists
+            except Exception:  # noqa: BLE001,S110 - best-effort rebuild for export
+                pass
+
+    for pair in report.fault_counterfactual_pairs:
+        attr = attribute_fault(pair.left, pair.right)
+        rec = evaluate_recovery(pair.left, pair.right)
+        _write(attr, rec)
+
+    for unmatched in report.unmatched:
+        if unmatched.missing_kind not in {RunKind.FAULT, RunKind.COUNTERFACTUAL}:
+            continue
+        if unmatched.trace.run_kind == RunKind.FAULT.value:
+            fault, cf = unmatched.trace, None
+        else:
+            fault, cf = None, unmatched.trace
+        attr = attribute_fault(fault, cf)
+        rec = evaluate_recovery(fault, cf)
+        _write(attr, rec)
 
 
 @app.command()
@@ -464,6 +576,9 @@ def export(
                         "evidence": item.get("evidence", {}),
                     }
                 )
+
+    # Build missing evidence records from traces on disk (interrupt-safe).
+    _ensure_evidence_records(run_dir)
 
     def _load_records(subdir: str) -> list[dict[str, Any]]:
         out: list[dict[str, Any]] = []
