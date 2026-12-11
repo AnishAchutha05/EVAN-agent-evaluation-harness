@@ -19,3 +19,9 @@ Reconcile each block with the real code before merging. Change an interface only
 ## Runner / detectors / reporting  (owner: you)
 - Traces: one JSON per execution under results/<run_id>/.
 - Detectors feed metrics; any new detector field a metric needs is added here first.
+
+## Runner evidence (owner: you)
+- `AttributionRecord` (`runner/attribution.py`): deterministic id `attr:<fault_exec_id>:<cf_exec_id>`, fault/cf exec ids, fault_step, fault_applied, first_divergence_step, status (`diverged|no_divergence|not_applied|unevaluable`), evidence_refs (step/call ids + diverging actions), note. JSON-safe `to_dict()`; atomic write to `<run_dir>/attribution/<id>.json`.
+- `RecoveryRecord` (`runner/recovery.py`): deterministic id `rec:<fault_exec_id>:<cf_exec_id>`, fault/cf exec ids, fault_step, fault_applied, first_divergence_step, recovery_step, status (`recovered|unrecovered|censored|unevaluable|not_applicable`), evidence_refs, note. JSON-safe `to_dict()`; atomic write to `<run_dir>/recovery/<id>.json`.
+- Unevaluable only for missing pair / crashed or provider-error/empty-reply end / tool_calls_complete false. Unequal lengths are normal evidence (not unevaluable).
+- `evidence_bundle.json` (`aeh export RUN_DIR`): neutral index for metrics bridge; schema in `docs/evidence_bundle.md`. Contains executions, detector findings (id + evidence refs), attribution/recovery records, task-file sha256, seed, config. Unique ids only; fails loudly on duplicates. No metric math.
