@@ -1,9 +1,12 @@
+from __future__ import annotations
+
 import os
 import urllib.error
+from collections.abc import Sequence
 from typing import Any
 
 from aeh.core.redaction import REDACTOR
-from aeh.providers.base import ChatMessage, Completion, ModelProvider
+from aeh.providers.base import Completion, ModelProvider
 from aeh.providers.normalize import get_json, post_json
 from aeh.providers.retry import (
     ERR_AUTH,
@@ -41,7 +44,7 @@ class AnthropicProvider(ModelProvider):
 
     def complete(
         self,
-        messages: list[ChatMessage],
+        messages: Sequence[Any],
         *,
         max_tokens: int = 512,
         temperature: float = 0.0,
@@ -53,53 +56,60 @@ class AnthropicProvider(ModelProvider):
                 ERR_AUTH,
                 "Missing API key for provider 'anthropic'",
             )
-        del seed
-        system_text = "\n\n".join(m.content for m in messages if m.role == "system")
-        conversation = [
-            {"role": m.role, "content": m.content} for m in messages if m.role != "system"
-        ]
-        prompt_text = "\n".join(m.content for m in messages)
-        payload: dict[str, Any] = {
-            "model": self.model,
-            "messages": conversation,
-            "max_tokens": max_tokens,
-            "temperature": temperature,
-        }
-        if system_text:
-            payload["system"] = system_text
+        del seed  # Anthropic does not support seed; seed is not honored.
+        try:
+            system_text = "\n\n".join(
+                getattr(m, "content", "") for m in messages if getattr(m, "role", None) == "system"
+            )
+            conversation = [
+                {"role": getattr(m, "role", ""), "content": getattr(m, "content", "")}
+                for m in messages
+                if getattr(m, "role", None) != "system"
+            ]
+            prompt_text = "\n".join(getattr(m, "content", "") for m in messages)
+            payload: dict[str, Any] = {
+                "model": self.model,
+                "messages": conversation,
+                "max_tokens": max_tokens,
+                "temperature": temperature,
+            }
+            if system_text:
+                payload["system"] = system_text
 
-        def call() -> tuple[str, int | None, int | None, str | None]:
-            response = post_json(
-                f"{self.base_url}/messages", payload, self._headers(), self.timeout_s
-            )
-            content = response.get("content")
-            if not isinstance(content, list):
-                raise TypeError("Invalid content in response")
-            text = "".join(
-                block["text"]
-                for block in content
-                if isinstance(block, dict)
-                and block.get("type") == "text"
-                and isinstance(block.get("text"), str)
-            )
-            usage = response.get("usage")
-            if usage is not None and not isinstance(usage, dict):
-                raise ValueError("Invalid usage in response")
-            usage = usage or {}
-            return (
-                text,
-                _optional_count(usage.get("input_tokens")),
-                _optional_count(usage.get("output_tokens")),
-                _optional_string(response.get("stop_reason")),
-            )
+            def call() -> tuple[str, int | None, int | None, str | None]:
+                response = post_json(
+                    f"{self.base_url}/messages", payload, self._headers(), self.timeout_s
+                )
+                content = response.get("content")
+                if not isinstance(content, list):
+                    raise TypeError("Invalid content in response")
+                text = "".join(
+                    block["text"]
+                    for block in content
+                    if isinstance(block, dict)
+                    and block.get("type") == "text"
+                    and isinstance(block.get("text"), str)
+                )
+                usage = response.get("usage")
+                if usage is not None and not isinstance(usage, dict):
+                    raise ValueError("Invalid usage in response")
+                usage = usage or {}
+                return (
+                    text,
+                    _optional_count(usage.get("input_tokens")),
+                    _optional_count(usage.get("output_tokens")),
+                    _optional_string(response.get("stop_reason")),
+                )
 
-        return execute_with_retry(
-            call,
-            model=self.model,
-            prompt_text_for_fallback=prompt_text,
-            retries=self.retries,
-            secrets=(self._api_key,) if self._api_key else (),
-        )
+            return execute_with_retry(
+                call,
+                model=self.model,
+                prompt_text_for_fallback=prompt_text,
+                retries=self.retries,
+                secrets=(self._api_key,) if self._api_key else (),
+            )
+        except Exception as exc:  # noqa: BLE001
+            return error_completion(self.model, "INVALID_RESPONSE", str(exc))
 
     def list_available_models(self) -> tuple[list[str], str | None]:
         if not self._api_key:
@@ -133,6 +143,7 @@ class AnthropicProvider(ModelProvider):
             "model": self.model,
             "base_url": self.base_url,
             "auth_configured": bool(self._api_key),
+            "seed_honored": False,
         }
 
 
