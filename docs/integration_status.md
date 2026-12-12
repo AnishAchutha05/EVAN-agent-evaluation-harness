@@ -20,7 +20,7 @@ records what is on `main`, what is still in flight, and what blocks the pilot.
 | Providers (Lumina Edge, OpenAI, Anthropic, Gemini, fake) | `src/aeh/providers/` | Parth | **Open PR #1** (`feat/providers`, `mergeable=false`, `dirty`) | Pass on branch | Branch is behind `main`; needs rebase before merge. `build_provider()` is not wired into `aeh run` yet. |
 | Metrics (14 metrics) | `src/aeh/metrics/` | Aditi | **Not merged** | **No tests** | All files empty. UI shows `NOT RUN`. |
 | Reporting (tables, CSV, plots) | `src/aeh/reporting/` | Aditi | **Not merged** | **No tests** | All files empty. |
-| Pilot task set (20 tasks) | `configs/tasks/pilot_tasks.json` | this workstream | **In progress** (`feat/tasks`) | Pending | Replaces the 3-task `tests/fixtures/tasks.json` for the pilot. |
+| Pilot task set (20 tasks) | `configs/tasks/pilot_tasks.json` | this workstream | **On `feat/tasks`**, PR pending review | **73 pass** | 6 tool-use / 6 memory / 4 injection / 4 canary. See `docs/pilot_tasks.md`. |
 | Benchmark data | `benchmarks/pilot_v1/` | Anish / this workstream | **Empty** | n/a | Six empty JSON files. |
 
 ## Verified on `3c0f301`
@@ -31,7 +31,7 @@ records what is on `main`, what is still in flight, and what blocks the pilot.
 | `ruff check src tests scripts` | Clean |
 | Coverage (`--cov=aeh`) | 78% overall; `cli/ui/app.py` 30%, `metrics/` 0 statements |
 | `aeh validate tests/fixtures/tasks.json` | OK, 3 tasks |
-| `aeh run --config configs/pilot.yaml --dry-run` | OK; 3 tasks × 3 runs × 3 archs × 5 kinds = **135** executions |
+| `aeh run --config configs/pilot.yaml --dry-run` | OK; now **20 tasks × 3 runs × 3 archs × 5 kinds = 900** executions |
 | Fake-model run (1 task, 1 run, 3 archs) | 15/15 completed, 0 parse errors, 0 empty replies |
 | `aeh export <run>` | `evidence_bundle.json` (15 executions, 3 attribution, 3 recovery) |
 | CI on `main` | Green |
@@ -81,3 +81,7 @@ records what is on `main`, what is still in flight, and what blocks the pilot.
   `main` is only updated via reviewed PRs. Fork `main` fast-forwarded to `3c0f301`.
 - **2026-12-12** — The integration status page lives in `docs/integration_status.md` and is
   updated after every merge.
+- **2026-12-12** — Pilot ids are `t01`–`t20`; the three original tasks were renumbered and
+  reviewed (see `docs/pilot_tasks.md`). `category` carries the primary label.
+- **2026-12-12** — `configs/pilot.yaml` now points at `configs/tasks/pilot_tasks.json`.
+  Seed/temperature are unchanged pending an owner decision (report says 42 / 0).
