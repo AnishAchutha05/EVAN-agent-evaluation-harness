@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
@@ -276,8 +277,15 @@ def run(
     port: str | None = typer.Option(
         None,
         "--port",
-        help="Model port as pkg.module:Class (required for real runs)",
+        help="Model port as pkg.module:Class (dev/legacy escape hatch)",
     ),
+    provider: str | None = typer.Option(
+        None,
+        "--provider",
+        help="Provider name: fake, lumina_edge, openai, anthropic, gemini",
+    ),
+    model_id: str | None = typer.Option(None, "--model", help="Model id for --provider"),
+    base_url: str | None = typer.Option(None, "--base-url", help="Override provider base URL"),
     dry_run: bool = typer.Option(False, "--dry-run", help="Build and print plan only"),
     only: str | None = typer.Option(None, "--only", help="Run only this architecture"),
     limit: int | None = typer.Option(None, "--limit", help="Limit number of tasks"),
@@ -359,17 +367,27 @@ def run(
         console.print(table)
         return
 
-    if not port:
+    if not port and not provider:
         err_console.print(
-            "No model port provided. Providers are not merged yet; "
-            "pass --port pkg.module:Class explicitly (dev-only) to run a real experiment."
+            "No model selected. Pass --provider fake|lumina_edge|openai|anthropic|gemini "
+            "(with --model) or a dev --port pkg.module:Class."
         )
         raise typer.Exit(code=1)
 
     try:
-        model = _load_port(port)
+        if port:
+            model = _load_port(port)
+        else:
+            from aeh.providers.factory import build_provider
+
+            if not model_id and provider != "fake":
+                err_console.print(f"--model is required with --provider {provider}")
+                raise typer.Exit(code=1)
+            model = build_provider(provider, model_id or "fake-model", base_url=base_url)
+    except typer.Exit:
+        raise
     except Exception as exc:  # noqa: BLE001
-        err_console.print(f"Port error: {exc}")
+        err_console.print(f"Model error: {exc}")
         raise typer.Exit(code=1) from None
 
     from aeh.core.ids import new_run_id
@@ -536,6 +554,64 @@ def _ensure_evidence_records(run_dir: Path) -> None:
         attr = attribute_fault(fault, cf)
         rec = evaluate_recovery(fault, cf)
         _write(attr, rec)
+
+
+@app.command()
+def report(
+    run_id: str = typer.Argument(..., help="Run id under results_root"),
+    results_root: Path = typer.Option(Path("results"), "--results-root"),  # noqa: B008
+    tier: str = typer.Option("all", "--tier", help="primary|security|quality|all"),
+    as_json: bool = typer.Option(False, "--json", help="Print machine-readable JSON"),
+) -> None:
+    """Compute the fourteen metrics for a finished run and write CSV/JSON."""
+    from aeh.reporting.run_report import (
+        GROUPS,
+        build_report,
+        format_value,
+        fpd_status_counts,
+        write_reports,
+    )
+
+    run_dir = Path(results_root) / run_id
+    if not run_dir.is_dir():
+        err_console.print(f"Run directory not found: {run_dir}")
+        raise typer.Exit(code=1)
+
+    try:
+        results = build_report(run_dir, selection=tier)
+    except Exception as exc:  # noqa: BLE001
+        err_console.print(f"Report error: {exc}")
+        raise typer.Exit(code=1) from None
+    if not results:
+        err_console.print(f"No traces found under {run_dir / 'traces'}")
+        raise typer.Exit(code=1)
+
+    csv_path, json_path = write_reports(run_dir, results)
+    archs = sorted(results)
+
+    if as_json:
+        payload = {arch: [asdict(result) for result in results[arch]] for arch in archs}
+        console.print_json(json.dumps(payload, default=str))
+        return
+
+    for group in GROUPS:
+        names = [result.name for result in results[archs[0]] if result.group == group]
+        if not names:
+            continue
+        table = Table(title=f"{group.title()} metrics")
+        table.add_column("Metric")
+        for arch in archs:
+            table.add_column(arch)
+        for name in names:
+            row = [name]
+            for arch in archs:
+                match = next(result for result in results[arch] if result.name == name)
+                row.append(format_value(match))
+            table.add_row(*row)
+        console.print(table)
+
+    console.print(f"FPD diagnostic: {fpd_status_counts(run_dir)}")
+    console.print(f"Wrote {csv_path} and {json_path}")
 
 
 @app.command()

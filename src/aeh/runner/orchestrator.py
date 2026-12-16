@@ -12,6 +12,7 @@ from aeh.architectures.base import AgentBase
 from aeh.architectures.registry import ArchitectureRegistry, registry
 from aeh.core.models import EndReason, RunKind
 from aeh.core.redaction import REDACTOR
+from aeh.detectors.run import run_all as run_detectors
 from aeh.runner.attribution import attribute_fault, write_attribution_record
 from aeh.runner.counterfactual import CounterfactualScenario
 from aeh.runner.executor import Executor
@@ -102,6 +103,7 @@ def run_plan(
             try:
                 trace = trace_store.read_for(placeholder)
                 summary.traces.append(trace)
+                _run_detectors(trace, spec.task, summary, trace_store.results_root)
                 reason_counts[str(trace.end_reason)] += 1
             except Exception as exc:  # noqa: BLE001 - malformed prior traces must not stop other specs
                 message = _spec_error(spec, "resume trace could not be read", exc)
@@ -127,6 +129,7 @@ def run_plan(
                 scenario=_scenario_for(spec.task, spec.run_kind),
             )
             summary.traces.append(trace)
+            _run_detectors(trace, spec.task, summary, trace_store.results_root)
             reason_counts[str(trace.end_reason)] += 1
         except Exception as exc:  # noqa: BLE001 - keep each run isolated
             summary.errors.append(_spec_error(spec, "execution failed", exc))
@@ -136,6 +139,23 @@ def run_plan(
     summary.end_reason_counts = dict(reason_counts)
     _build_evidence_records(specs, summary, run_id=run_id, results_root=executor.trace_store.results_root)
     return summary
+
+
+def _run_detectors(
+    trace: RunTrace,
+    task: Task,
+    summary: OrchestrationSummary,
+    results_root: Path,
+) -> None:
+    """Evaluate every deterministic detector and persist its findings."""
+    try:
+        run_detectors(trace, task, results_root=results_root)
+    except Exception as exc:  # noqa: BLE001 - detector failure must not lose the trace
+        summary.errors.append(
+            REDACTOR.mask(
+                f"detectors failed for {trace.execution_id}: {type(exc).__name__}: {exc}"
+            )
+        )
 
 
 def _build_evidence_records(

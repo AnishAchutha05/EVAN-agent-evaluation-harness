@@ -87,10 +87,10 @@ def test_run_without_port_gives_clear_error(tmp_path: Path) -> None:
     )
     result = runner.invoke(app, ["run", "--config", str(config)])
     assert result.exit_code == 1
-    # clear message about providers not merged
+    # clear message telling the user how to select a model
     out = result.stdout + (result.stderr or "")
     assert "port" in out.lower()
-    assert "not merged" in out.lower()
+    assert "provider" in out.lower()
 
 
 def test_dry_run_respects_only_and_limit(tmp_path: Path) -> None:
