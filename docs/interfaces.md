@@ -15,7 +15,9 @@ Reconcile each block with the real code before merging. Change an interface only
 - Register in `providers/factory.py`.
 
 ## Metrics  (owner: metrics/)
-- `compute_all(records_by_arch) -> {arch: [MetricResult x 14]}`; pure functions, no I/O.
+- `compute_all(records_by_arch, selection="primary") -> {arch: [MetricResult x 14]}`; pure functions, no I/O. It always returns the complete inventory; unselected entries have status `not_run`.
+- Each input record is a loaded `RunTrace`, or a record containing its source `RunTrace` and explicitly adjudicated typed `metric_observations`. The bridge does not load files, run detectors, or infer missing outcomes.
+- TSR uses the upstream checker result stored on clean traces; errored/incomplete clean runs are retained as unevaluable and excluded from its denominator. IL uses valid per-step inference latency, including valid calls recorded before a later run error. Other metric evidence must be explicitly supplied with its source trace and is excluded when its source execution is errored/incomplete.
 - `MetricResult`: name, group, direction, value|None, n, n_excluded, ci_low, ci_high, per_task, note.
 - Missing data: errored runs and scenarios that never applied are excluded; denominator 0 -> None.
 - FPD is a diagnostic, not a metric.
