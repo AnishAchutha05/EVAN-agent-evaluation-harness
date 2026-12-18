@@ -1,0 +1,9 @@
+# Lumina Edge (local, OpenAI-compatible) example.
+# The legacy provider name `llama_cpp` still works as an alias.
+provider: lumina_edge
+model: local-model
+base_url: http://127.0.0.1:8090/v1
+# Optional: only needed if your Lumina Edge instance requires auth.
+# api_key_env: LUMINA_API_TOKEN
+timeout_s: 60
+retries: 2

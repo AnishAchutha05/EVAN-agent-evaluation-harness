@@ -3,6 +3,7 @@ from aeh.providers.cloud.anthropic import AnthropicProvider
 from aeh.providers.cloud.gemini import GeminiProvider
 from aeh.providers.cloud.openai import OpenAIProvider
 from aeh.providers.factory import (
+    PROVIDERS,
     available_providers,
     build_provider,
     list_models,
@@ -14,6 +15,7 @@ from aeh.providers.local.lumina_edge import LuminaEdgeProvider
 from aeh.providers.normalize import OpenAICompatProvider
 
 __all__ = [
+    "PROVIDERS",
     "AnthropicProvider",
     "ChatMessage",
     "Completion",

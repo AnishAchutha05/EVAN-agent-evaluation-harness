@@ -1,4 +1,7 @@
+from __future__ import annotations
+
 from abc import ABC, abstractmethod
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 
@@ -33,12 +36,13 @@ class ModelProvider(ABC):
     @abstractmethod
     def complete(
         self,
-        messages: list[ChatMessage],
+        messages: Sequence[Any],
         *,
         max_tokens: int = 512,
         temperature: float = 0.0,
         seed: int | None = 42,
     ) -> Completion:
+        """Return a Completion. Must never raise to the caller."""
         raise NotImplementedError
 
     @abstractmethod

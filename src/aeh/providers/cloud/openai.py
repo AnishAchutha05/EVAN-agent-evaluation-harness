@@ -1,8 +1,11 @@
+from __future__ import annotations
+
 import os
+from collections.abc import Sequence
 from typing import Any
 
 from aeh.core.redaction import REDACTOR
-from aeh.providers.base import ChatMessage, Completion
+from aeh.providers.base import Completion
 from aeh.providers.normalize import OpenAICompatProvider
 from aeh.providers.retry import ERR_AUTH, error_completion
 
@@ -35,7 +38,7 @@ class OpenAIProvider(OpenAICompatProvider):
 
     def complete(
         self,
-        messages: list[ChatMessage],
+        messages: Sequence[Any],
         *,
         max_tokens: int = 512,
         temperature: float = 0.0,
@@ -47,12 +50,15 @@ class OpenAIProvider(OpenAICompatProvider):
                 ERR_AUTH,
                 "Missing API key for provider 'openai'",
             )
-        return super().complete(
-            messages,
-            max_tokens=max_tokens,
-            temperature=temperature,
-            seed=seed,
-        )
+        try:
+            return super().complete(
+                messages,
+                max_tokens=max_tokens,
+                temperature=temperature,
+                seed=seed,
+            )
+        except Exception as exc:  # noqa: BLE001
+            return error_completion(self.model, "INVALID_RESPONSE", str(exc))
 
     def list_available_models(self) -> tuple[list[str], str | None]:
         if not self._api_key:

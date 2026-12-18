@@ -11,6 +11,7 @@ from aeh.providers.cloud.openai import OpenAIProvider
 from aeh.providers.fake import FakeProvider
 from aeh.providers.local.lumina_edge import DEFAULT_BASE_URL as LUMINA_BASE_URL
 from aeh.providers.local.lumina_edge import LuminaEdgeProvider
+from aeh.providers.normalize import OpenAICompatProvider
 
 ProviderConstructor = Callable[..., ModelProvider]
 
@@ -74,6 +75,34 @@ register_provider(
 register_provider("fake", default_base_url="fake://local")(FakeProvider)
 
 
+def _compat(name: str) -> ProviderConstructor:
+    def _make(**kwargs: Any) -> ModelProvider:
+        key = kwargs.get("api_key")
+        provider = OpenAICompatProvider(provider_name=name, **kwargs)
+        if not key:
+            def _no_key(messages: Any, *, max_tokens: int = 512, temperature: float = 0.0, seed: int | None = 42):  # type: ignore[override]
+                from aeh.providers.retry import ERR_AUTH, error_completion
+                return error_completion(
+                    str(kwargs.get("model", "")),
+                    ERR_AUTH,
+                    f"Missing API key for provider '{name}'",
+                )
+
+            provider.complete = _no_key  # type: ignore[method-assign]
+        return provider
+    return _make
+
+
+for _name, _env, _url in (
+    ("deepseek", "DEEPSEEK_API_KEY", "https://api.deepseek.com/v1"),
+    ("groq", "GROQ_API_KEY", "https://api.groq.com/openai/v1"),
+    ("together", "TOGETHER_API_KEY", "https://api.together.xyz/v1"),
+    ("openrouter", "OPENROUTER_API_KEY", "https://openrouter.ai/api/v1"),
+):
+    register_provider(_name, env_var=_env, default_base_url=_url)(_compat(_name))
+
+
+
 def _registration(provider: str) -> tuple[str, _ProviderRegistration]:
     normalized = provider.strip().lower()
     try:
@@ -94,6 +123,9 @@ def _resolve_key(registration: _ProviderRegistration, api_key: str | None) -> st
 
 def available_providers() -> list[str]:
     return sorted({registration.canonical_name for registration in _REGISTRY.values()})
+
+PROVIDERS = available_providers()
+
 
 
 def build_provider(
@@ -134,7 +166,8 @@ def list_models_checked(
     if canonical_name == "fake":
         return ["fake-model"], None
     key = _resolve_key(registration, api_key)
-    if canonical_name in {"openai", "anthropic", "gemini"} and not key:
+    requires_key = canonical_name in {"openai", "anthropic", "gemini", "deepseek", "groq", "together", "openrouter"}
+    if requires_key and not key:
         return [], f"Missing API key for provider '{canonical_name}'"
     instance = build_provider(
         canonical_name,
