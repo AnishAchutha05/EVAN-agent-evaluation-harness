@@ -1,0 +1,12 @@
+# AEH pilot config (local/dev-safe default).
+# Use a real pilot task set path when running the full benchmark.
+seed: 0
+runs: 3
+architectures:
+  - stateful
+  - ephemeral
+  - hybrid
+tasks: tests/fixtures/tasks.json
+max_tokens: 256
+temperature: 0.7  # non-zero so run-to-run variance is measurable (fixed seed + 0.0 collapses variance)
+results_root: results

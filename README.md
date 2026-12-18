@@ -2,7 +2,7 @@
 
 **A local tool that answers one question: does the way an AI agent remembers things make it safer, more accurate, or faster?**
 
-> **Status: early development.** The project structure, CLI design and metric list are locked. The engine is being built layer by layer. Nothing here is a finished result yet.
+> **Status: early development.** The core runner, provider integrations, metrics, and CLI are implemented; the project is still evolving toward a V1 release.
 
 ---
 
@@ -85,14 +85,39 @@ A few ideas worth knowing:
 
 Have your own agent design? Implement the `AgentBase` interface, register it, and it runs through the same pipeline as the built-ins. No changes to the runner or metrics are needed. Custom architecture code is trusted code, so only run code you trust.
 
-## Quick look (planned CLI)
+## Run the harness (UI)
 
 ```bash
-aeh doctor                                   # check your setup
-aeh run -c configs/pilot.yaml --fake-model   # dry run, no model needed
-aeh run -c configs/pilot.yaml -a stateful -a ephemeral -a hybrid
-aeh report show <RUN_ID>
-aeh export csv <RUN_ID> --out results.csv
+evan
+```
+
+This opens the full-screen EVAN harness UI. You can also use `aeh`, `aeh ui`, or `python -m aeh`.
+If `EVAN_NO_UI=1` is set or stdout is not a TTY, the command prints help instead.
+
+## Scripting commands (CLI)
+
+Validate a task file:
+
+```bash
+aeh validate tests/fixtures/tasks.json
+```
+
+List registered names:
+
+```bash
+aeh list architectures
+```
+
+Dry-run a plan (no model calls, no writes):
+
+```bash
+aeh run --config configs/pilot.yaml --dry-run
+```
+
+Export a neutral evidence bundle for metrics:
+
+```bash
+aeh export results/<run_id>
 ```
 
 Pilot defaults: 20 task instances, 3 repeated runs, temperature 0, seed 42, 512 max tokens, 60 s timeout, 2 retries, fault/attack injected at step 2. All configurable.
@@ -109,17 +134,6 @@ Pilot defaults: 20 task instances, 3 repeated runs, temperature 0, seed 42, 512 
 - Local models may not produce identical output across runs. EVAN records configs and seeds, but can't force determinism the backend doesn't offer.
 - EVAN compares memory architectures. It is not a general agent benchmark. For that, see [Inspect AI](https://inspect.aisi.org.uk/) or AgentBench.
 
-## Roadmap
-
-1. Core foundation (config, data contracts, errors, logging)
-2. Inference layer (fake model, llama.cpp adapter)
-3. Tasks and architectures
-4. Runner, traces, fault and attack scenarios
-5. Metrics, detectors, reporting, CLI
-6. Installers and V1 release
-
-Later: a terminal UI, plus more backends (CUDA, ROCm, SYCL, Apple Silicon).
-
 ## Install
 
 Requires Python 3.11+.
@@ -128,7 +142,7 @@ Requires Python 3.11+.
 git clone https://github.com/AnishAchutha05/EVAN-agent-evaluation-harness.git
 cd EVAN-agent-evaluation-harness
 python3 -m venv .venv && source .venv/bin/activate
-pip install -e .
+pip install -e ".[dev]"
 ```
 
 Set the API key for the provider you use (keys stay in env/memory only; never in traces/logs/URLs):
@@ -144,6 +158,31 @@ For local models, run [Lumina Edge](Lumina-Edge/README.md) separately and point 
 ## Acknowledgements
 
 Builds on ideas from Fayaz Ali's manuscript *Stateless Architectures for Reliable and Controllable LLM-Based Agents*, and positions itself against Inspect AI (UK AISI) and AgentBench (Liu et al., ICLR 2024).
+
+## Repo layout
+
+- `src/aeh/architectures/` — agent memory architectures (`stateful`, `ephemeral`, `hybrid`).
+- `src/aeh/tasks/` — task schema/loading/checking/equivalence.
+- `src/aeh/trace/` — trace models, logger, atomic JSON store.
+- `src/aeh/runner/` — plan/executor/orchestrator/pairing/attribution/recovery.
+- `src/aeh/detectors/` — deterministic detectors and findings.
+- `src/aeh/cli/` — CLI commands and terminal UI.
+- `src/aeh/config/` — YAML config loader/validation.
+- `src/aeh/providers/` — model provider ports.
+- `src/aeh/metrics/` — metric computation.
+- `src/aeh/reporting/` — reporting and exports.
+- `configs/` — run configs.
+- `tests/` — unit, integration, and contract tests.
+- `docs/` — design, installation, interfaces, and metrics documentation.
+
+## Ownership
+
+- `src/aeh/providers/local/` — local provider owner (see `CODEOWNERS`)
+- `src/aeh/providers/cloud/` — cloud provider owner (see `CODEOWNERS`)
+- `src/aeh/metrics/` — metrics owner (see `CODEOWNERS`)
+- Runner/trace/detectors/CLI/config/docs glue — runner owner (this workstream)
+
+See `CODEOWNERS` for placeholders to replace with real GitHub handles.
 
 ## License
 
