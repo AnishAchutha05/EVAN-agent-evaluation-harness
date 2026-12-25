@@ -142,12 +142,14 @@ def get_metric_table(bundle: Any = None) -> list[dict[str, Any]]:
             state = "UNEVALUABLE"
         parts: list[str] = []
         by_arch: dict[str, Any] = {}
+        by_arch_display: dict[str, str] = {}
         notes: list[str] = []
         for arch, result in matches:
             status = str(getattr(result, "status", "") or "unknown")
             formatted = f"{_format_value(result)} ({status})"
             parts.append(formatted if len(matches) == 1 else f"{arch}: {formatted}")
             by_arch[arch] = getattr(result, "value", None)
+            by_arch_display[arch] = formatted
             note = getattr(result, "note", None)
             if note and note not in notes:
                 notes.append(str(note))
@@ -162,6 +164,7 @@ def get_metric_table(bundle: Any = None) -> list[dict[str, Any]]:
                 "note": "; ".join(notes),
                 "display": " | ".join(parts),
                 "by_architecture": by_arch,
+                "by_architecture_display": by_arch_display,
             }
         )
 

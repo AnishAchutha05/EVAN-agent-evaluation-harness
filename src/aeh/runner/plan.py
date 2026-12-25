@@ -52,6 +52,8 @@ def build_plan(
         raise ValueError("at least one task is required")
     if not architecture_names or any(not name for name in architecture_names):
         raise ValueError("at least one non-empty architecture name is required")
+    if len(architecture_names) > 3:
+        raise ValueError("at most 3 architectures can be selected (min 1, max 3)")
     if len(set(architecture_names)) != len(architecture_names):
         raise ValueError("architecture names must be unique")
     if len({task.id for task in task_list}) != len(task_list):

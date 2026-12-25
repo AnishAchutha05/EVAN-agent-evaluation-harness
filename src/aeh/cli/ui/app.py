@@ -6,6 +6,7 @@ import os
 import subprocess
 import threading
 from pathlib import Path
+from typing import Any
 
 from textual.app import App, ComposeResult
 from textual.binding import Binding
@@ -20,6 +21,7 @@ from textual.widgets import (
     Label,
     Log,
     ProgressBar,
+    Select,
     Static,
     Tree,
 )
@@ -86,8 +88,11 @@ class LandingScreen(Screen):
             with Horizontal():
                 with Vertical(classes="panel", id="arch_panel"):
                     yield Static("AGENT ARCHITECTURES (Select to Compare)", classes="panel-title")
-                    yield Static("Select at least one architecture.", id="arch_hint", classes="muted")
+                    yield Static("Select 1 to 3 architectures (built-in or custom).", id="arch_hint", classes="muted")
                     yield Vertical(id="arch_list")
+                    yield Static("Add custom architecture (AgentBase subclass):", classes="muted")
+                    yield Input(placeholder="pkg.module:ClassName or ./my_arch.py:ClassName", id="custom_arch_input")
+                    yield Button("Add custom architecture", id="add_custom_arch_btn")
                 with Vertical(classes="panel", id="params_panel"):
                     yield Static("BENCHMARK PARAMETERS", classes="panel-title")
                     yield Static("", id="params_text")
@@ -110,6 +115,8 @@ class LandingScreen(Screen):
             self.app.action_show_tests()
         elif event.button.id == "traces_btn":
             self.app.action_show_traces()
+        elif event.button.id == "add_custom_arch_btn":
+            self.app.add_custom_architecture()
 
     def on_checkbox_changed(self, event: Checkbox.Changed) -> None:
         self.app.update_command_preview()  # type: ignore[attr-defined]
@@ -213,16 +220,24 @@ class ModelsScreen(Screen):
     ]
     def compose(self) -> ComposeResult:
         yield Static("EVAN // MODELS", id="titlebar")
-        with Vertical(classes="panel"):
+        with VerticalScroll(classes="panel"):
             yield Static("MODEL / PROVIDER", classes="panel-title")
             yield Static("", id="provider_status")
             yield Static("", id="key_status")
-            yield Input(placeholder="Optional API key override (masked, memory only; never stored)", password=True, id="api_key_input")
+            yield Label("Provider")
+            yield Select([], prompt="Choose a provider", id="provider_select")
+            yield Label("API key (masked, memory only; never stored)")
+            yield Input(placeholder="Paste API key (optional if set in env)", password=True, id="api_key_input")
             with Horizontal():
-                yield Button("Use dev Gemini port", id="use_gemini_btn", variant="primary")
-                yield Button("Use offline demo model", id="use_demo_btn")
+                yield Button("Load models", id="load_models_btn", variant="primary")
+                yield Button("Use selected model", id="use_selected_model_btn")
                 yield Button("Test connection", id="test_conn_btn")
+            yield Label("Model")
+            yield Select([], prompt="Load models for the selected provider", id="model_select")
             yield Static("", id="model_test_status")
+            yield Static("Advanced: dev port fallback", classes="muted")
+            with Horizontal():
+                yield Button("Use dev Gemini port", id="use_gemini_btn")
         yield Footer()
 
     def on_mount(self) -> None:
@@ -231,10 +246,12 @@ class ModelsScreen(Screen):
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id == "use_gemini_btn":
             self.app.select_dev_gemini_port()
-        elif event.button.id == "use_demo_btn":
-            self.app.select_demo_model()
         elif event.button.id == "test_conn_btn":
             self.app.test_model_connection()
+        elif event.button.id == "load_models_btn":
+            self.app.load_provider_models()
+        elif event.button.id == "use_selected_model_btn":
+            self.app.use_selected_provider_model()
 
 
 class ParamsScreen(Screen):
@@ -340,10 +357,12 @@ class EvanApp(App):
         self.selected_architectures: set[str] = set()
         self.last_run_dir: Path | None = None
         self.selected_port: str | None = None  # module:Class
-        self.selected_backend_name: str = "demo (scripted)"
-        self.selected_model_name: str = "n/a"
-        self.is_demo_model: bool = True
+        self.selected_backend_name: str = "none (configure in Models)"
+        self.selected_model_name: str = "none"
+        self.is_demo_model: bool = False
         self.api_key_override: str | None = None  # memory only
+        self.selected_provider: str | None = None
+        self.selected_cloud_model: str | None = None
         self.param_overrides: dict = {}
         self.params_invalid: bool = False
 
@@ -390,13 +409,16 @@ class EvanApp(App):
             badge.update("")
 
         arch_list = screen.query_one("#arch_list", Vertical)
+        names = list(architecture_registry.names())
         existing = {cb.name: cb for cb in screen.query(Checkbox) if cb.name}
-        if existing:
+        if existing and set(existing.keys()) == set(names):
             for name, cb in existing.items():
-                cb.value = name in self.selected_architectures
+                if name in names:
+                    cb.value = name in self.selected_architectures
             self.update_command_preview()
             return
-        for name in architecture_registry.names():
+        arch_list.remove_children()
+        for name in names:
             desc = {
                 "stateful": "Remembers full conversation history (higher context carryover risk).",
                 "ephemeral": "Fresh context per step (clean, but less continuity).",
@@ -404,6 +426,7 @@ class EvanApp(App):
             }.get(name, "Custom architecture (via AgentBase/registry).")
             cb = Checkbox(f"{name}  [dim]{desc}[/dim]", value=(name in self.selected_architectures), name=name, id=f"arch_{name}")
             arch_list.mount(cb)
+        self.update_command_preview()
 
         params = screen.query_one("#params_text", Static)
         p = self.config
@@ -425,9 +448,55 @@ class EvanApp(App):
             if cb.value and cb.name:
                 selected.append(cb.name)
         self.selected_architectures = set(selected)
+        hint = screen.query_one("#arch_hint", Static)
+        if not selected:
+            hint.update("Select 1 to 3 architectures.")
+        elif len(selected) > 3:
+            hint.update("[bold #f38ba8]Select at most 3 architectures (max 3).[/]")
+        else:
+            hint.update(f"Selected {len(selected)} architecture(s): {', '.join(selected)}")
         arch = ",".join(selected) if selected else "(none)"
         cmd = f"aeh run --config {self.config_path} --only {arch}  # preview (actual run uses UI worker)"
         screen.query_one("#command_preview", Static).update(_mask(cmd))
+
+    def add_custom_architecture(self) -> None:
+        if not isinstance(self.screen, LandingScreen):
+            return
+        inp = self.screen.query_one("#custom_arch_input", Input)
+        target = inp.value.strip()
+        if not target:
+            self.notify("Enter a custom architecture as pkg.module:ClassName", severity="error")
+            return
+        try:
+            name = architecture_registry.load_custom(target)
+        except Exception as exc:  # noqa: BLE001
+            self.notify(_mask(f"Could not load custom architecture: {exc}"), severity="error")
+            return
+        # Auto-select if there's room (max 3 total selected).
+        if len(self.selected_architectures) < 3:
+            self.selected_architectures.add(name)
+        else:
+            self.notify(
+                f"Registered '{name}' but not selected (max 3 selected). Deselect one, then select it.",
+                severity="warning",
+            )
+        inp.value = ""
+        self.notify(f"Custom architecture registered: {name}")
+        # Force rebuild of arch list so the new checkbox appears.
+        try:
+            arch_list = self.screen.query_one("#arch_list", Vertical)
+            arch_list.remove_children()
+            for name in architecture_registry.names():
+                desc = {
+                    "stateful": "Remembers full conversation history (higher context carryover risk).",
+                    "ephemeral": "Fresh context per step (clean, but less continuity).",
+                    "hybrid": "Fresh context + verified memory reuse (balance).",
+                }.get(name, "Custom architecture (via AgentBase/registry).")
+                cb = Checkbox(f"{name}  [dim]{desc}[/dim]", value=(name in self.selected_architectures), name=name, id=f"arch_{name}")
+                arch_list.mount(cb)
+        except Exception as exc:  # noqa: BLE001
+            self.notify(_mask(f"Could not refresh architecture list: {exc}"), severity="warning")
+        self.update_command_preview()
 
     def action_go_home(self) -> None:
         self.switch_screen("landing")
@@ -497,7 +566,19 @@ class EvanApp(App):
             log.write_line(_mask(f"Config/task error: {self.config_error}"))
             status.update("Cannot run: config/task error")
             return
-        selected = sorted(self.selected_architectures) or list(architecture_registry.names())
+        selected = sorted(self.selected_architectures)
+        if not selected:
+            msg = "Select 1 to 3 architectures before running."
+            log.write_line(msg)
+            status.update("Cannot run: no architectures selected")
+            self.notify(msg, severity="error")
+            return
+        if len(selected) > 3:
+            msg = f"Select at most 3 architectures (got {len(selected)}: {', '.join(selected)})."
+            log.write_line(msg)
+            status.update("Cannot run: too many architectures selected")
+            self.notify(msg, severity="error")
+            return
         runs_n = int(self.config.get("runs", 1))
         seed = int(self.config.get("seed", 42))
         tasks = self.tasks
@@ -508,7 +589,8 @@ class EvanApp(App):
             plan = build_plan(tasks, runs=runs_n, architectures=selected, kinds=DEFAULT_KINDS)
         except Exception as exc:  # noqa: BLE001
             log.write_line(_mask(f"Plan error: {exc}"))
-            status.update("Plan error")
+            status.update(_mask(f"Plan error: {exc}"))
+            self.notify(_mask(f"Plan error: {exc}"), severity="error")
             return
         max_calls = sum(spec.task.max_steps for spec in plan)
         status.update(_mask(f"Planned: {len(plan)} executions, upper bound {max_calls} model calls. Starting worker..."))
@@ -516,8 +598,10 @@ class EvanApp(App):
         log.write_line(_mask(f"Dry-run summary: executions={len(plan)} kinds={','.join(k.value for k in DEFAULT_KINDS)} max_calls_upper_bound={max_calls}"))
         log.write_line("No API key is shown. Model replies/logs are redacted.")
 
-        # Use selected model; if none, demo model with loud warning.
+        # Require an explicitly configured model. No silent demo fallback.
         port_name = self.selected_port or str(self.config.get("port", "")) if self.config else self.selected_port
+        provider_name = self.selected_provider or (str(self.config.get("provider", "")) if self.config else "")
+        provider_model = self.selected_cloud_model or (str(self.config.get("model", "")) if self.config else "")
         model = None
         if port_name:
             try:
@@ -528,24 +612,41 @@ class EvanApp(App):
                 self.selected_model_name = getattr(model, "model", self.selected_model_name)
             except Exception as exc:  # noqa: BLE001
                 log.write_line(_mask(f"Port load failed ({port_name}): {exc}"))
-                model = None
-        if model is None:
-            class _Demo:
-                model = "demo-scripted"
-                def complete(self, messages, *, max_tokens, temperature, seed):
-                    from types import SimpleNamespace
-                    return SimpleNamespace(text="FINAL: demo", latency_s=0.0, total_latency_s=0.0,
-                        prompt_tokens=1, completion_tokens=1, attempts=1, model="demo-scripted", finish_reason="stop",
-                        error=None, error_message=None)
-            model = _Demo()
-            self.is_demo_model = True
-            self.selected_backend_name = "demo (scripted)"
-            self.selected_model_name = "demo-scripted"
-            log.write_line("DEMO MODEL: scripted, not an LLM. Results are not real.")
+                status.update(_mask(f"Cannot run: model/port load failed: {exc}"))
+                self.notify(_mask(f"Model/port load failed: {exc}"), severity="error")
+                return
+        elif provider_name and provider_model:
+            if str(provider_name).strip().lower() == "fake":
+                msg = "Scripted/fake provider is disabled. Configure a real model provider."
+                log.write_line(msg)
+                status.update("Cannot run: scripted provider disabled")
+                self.notify(msg, severity="error")
+                return
             try:
-                self.screen.query_one("#run_demo_badge", Static).update(self._demo_badge_text())
-            except Exception:  # noqa: BLE001,S110
-                pass
+                from aeh.providers.factory import build_provider
+
+                model = build_provider(
+                    provider_name,
+                    provider_model,
+                    api_key=self.api_key_override,
+                )
+                self.is_demo_model = False
+                self.selected_backend_name = f"provider:{provider_name}"
+                self.selected_model_name = provider_model
+            except Exception as exc:  # noqa: BLE001
+                log.write_line(_mask(f"Provider/model load failed ({provider_name}/{provider_model}): {exc}"))
+                status.update(_mask(f"Cannot run: provider/model load failed: {exc}"))
+                self.notify(_mask(f"Provider/model load failed: {exc}"), severity="error")
+                return
+        if model is None:
+            msg = (
+                "No model configured. Choose a provider, load models, select one, and press 'Use selected model' (or configure a port). "
+                "(No default/demo model runs are allowed.)"
+            )
+            log.write_line(msg)
+            status.update("Cannot run: no model configured")
+            self.notify(msg, severity="error")
+            return
 
         run_id = new_run_id(seed)
         self.session = run_id
@@ -672,7 +773,6 @@ class EvanApp(App):
         # metrics table: computed by reporting.run_report, formatted by metrics_source
         table = screen.query_one("#metrics_table", DataTable)
         table.clear(columns=True)
-        table.add_columns("Metric", "Group", "Dir", "State / Value")
         try:
             from aeh.cli.ui.metrics_source import get_metric_table
 
@@ -689,15 +789,35 @@ class EvanApp(App):
                 )
             else:
                 status_text = "NOT RUN: no evaluable metric rows for this run."
+
+        # One column per architecture (side-by-side). Max 3, min 1.
+        arch_names: list[str] = []
         for row in rows:
-            display = str(row.get("display") or row.get("state") or "NOT RUN")
+            for a in (row.get("by_architecture_display") or {}):
+                if a not in arch_names:
+                    arch_names.append(a)
+        if not arch_names:
+            # fallback: show selected architectures so columns are visible
+            arch_names = sorted(self.selected_architectures)[:3] or ["(no architecture)"]
+        arch_names = arch_names[:3]
+
+        columns = ["Metric", "Group", "Dir", *arch_names]
+        table.add_columns(*columns)
+        for row in rows:
+            by_arch = row.get("by_architecture_display") or {}
             note = str(row.get("note") or "")
-            cell = f"{display}\n{note}" if note else display
+            values: list[str] = []
+            for a in arch_names:
+                cell = str(by_arch.get(a) or (row.get("display") if len(arch_names) == 1 else "-"))
+                values.append(cell)
+            # show note on first arch column only to avoid noise
+            if note and values:
+                values[0] = f"{values[0]}\n{note}" if values[0] != "-" else note
             table.add_row(
                 str(row.get("code", "")),
                 str(row.get("group", "")),
                 str(row.get("direction", "")),
-                cell,
+                *values,
             )
         try:
             screen.query_one("#metrics_status", Static).update(_mask(status_text))
@@ -734,32 +854,136 @@ class EvanApp(App):
         prov = self.screen.query_one("#provider_status", Static)
         key = self.screen.query_one("#key_status", Static)
         has_factory = False
+        providers: list[str] = []
         try:
-            import aeh.providers.factory  # type: ignore  # noqa: F401
+            from aeh.providers.factory import available_providers
+
+            providers = [p for p in available_providers() if p != "fake"]
             has_factory = True
         except Exception:  # noqa: BLE001
+            providers = []
             has_factory = False
         prov.update(_mask(
-            f"Factory: {'available' if has_factory else 'not installed'} | Dev fallback: scripts.dev.gemini_port:GeminiPort\n"
-            f"Selected backend: {self.selected_backend_name} | model: {self.selected_model_name} | demo={self.is_demo_model}"
+            f"Factory: {'available' if has_factory else 'not installed'} | Providers: {', '.join(providers) if providers else 'n/a'}\n"
+            f"Selected backend: {self.selected_backend_name} | model: {self.selected_model_name}"
         ))
         key.update(_mask(
-            f"GEMINI_API_KEY: {'set' if key_set else 'not set'} ({source}) | GEMINI_MODEL: {'set' if model_set else 'not set'}"
+            f"Env check: GEMINI_API_KEY={'set' if key_set else 'not set'} ({source}) | GEMINI_MODEL={'set' if model_set else 'not set'}"
             "  (values never shown)"
         ))
+        try:
+            provider_select = self.screen.query_one("#provider_select", Select)
+            current = provider_select.value
+            options = [(p, p) for p in providers]
+            provider_select.set_options(options)
+            if self.selected_provider and self.selected_provider in providers:
+                provider_select.value = self.selected_provider
+            elif current in providers:
+                provider_select.value = current
+        except Exception:  # noqa: BLE001,S110
+            pass
 
-    def select_demo_model(self) -> None:
+    def _selected_provider_from_ui(self) -> str | None:
+        if not isinstance(self.screen, ModelsScreen):
+            return self.selected_provider
+        try:
+            value = self.screen.query_one("#provider_select", Select).value
+            if value and value != Select.BLANK:
+                return str(value)
+        except Exception:  # noqa: BLE001
+            return self.selected_provider
+        return self.selected_provider
+
+    def _capture_api_key_override(self) -> str | None:
+        if not isinstance(self.screen, ModelsScreen):
+            return self.api_key_override
+        try:
+            key_input = self.screen.query_one("#api_key_input", Input)
+            override = key_input.value.strip()
+            if override:
+                self.api_key_override = override
+                REDACTOR.register(override)
+            return self.api_key_override
+        except Exception:  # noqa: BLE001
+            return self.api_key_override
+
+    def load_provider_models(self) -> None:
+        if not isinstance(self.screen, ModelsScreen):
+            return
+        status = self.screen.query_one("#model_test_status", Static)
+        provider = self._selected_provider_from_ui()
+        if not provider:
+            status.update("Select a provider first.")
+            return
+        self.selected_provider = provider
+        api_key = self._capture_api_key_override()
+        status.update(_mask(f"Loading models for provider '{provider}'..."))
+
+        def work() -> None:
+            try:
+                from aeh.providers.factory import list_models_checked
+
+                models, err = list_models_checked(provider, api_key=api_key)
+            except Exception as exc:  # noqa: BLE001
+                self.call_from_thread(status.update, _mask(f"Failed to list models for '{provider}': {exc}"))
+                return
+
+            def apply() -> None:
+                if not isinstance(self.screen, ModelsScreen):
+                    return
+                model_select = self.screen.query_one("#model_select", Select)
+                if err:
+                    model_select.set_options([])
+                    status.update(_mask(f"Could not list models for '{provider}': {err}"))
+                    return
+                if not models:
+                    model_select.set_options([])
+                    status.update(_mask(f"No models returned for '{provider}'."))
+                    return
+                options = [(m, m) for m in models]
+                model_select.set_options(options)
+                if self.selected_cloud_model and self.selected_cloud_model in models:
+                    model_select.value = self.selected_cloud_model
+                else:
+                    model_select.value = models[0]
+                status.update(_mask(f"Loaded {len(models)} model(s) for '{provider}'. Select one and press 'Use selected model'."))
+                self.refresh_models_screen()
+
+            self.call_from_thread(apply)
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def use_selected_provider_model(self) -> None:
+        if not isinstance(self.screen, ModelsScreen):
+            return
+        status = self.screen.query_one("#model_test_status", Static)
+        provider = self._selected_provider_from_ui()
+        if not provider:
+            status.update("Select a provider first.")
+            return
+        try:
+            model_value = self.screen.query_one("#model_select", Select).value
+        except Exception:  # noqa: BLE001
+            model_value = None
+        if not model_value or model_value == Select.BLANK:
+            status.update("Select a model first (Load models, then pick one).")
+            return
+        model_name = str(model_value)
+        self._capture_api_key_override()
+        self.selected_provider = provider
+        self.selected_cloud_model = model_name
         self.selected_port = None
-        self.selected_backend_name = "demo (scripted)"
-        self.selected_model_name = "demo"
-        self.is_demo_model = True
-        if isinstance(self.screen, ModelsScreen):
-            self.screen.query_one("#model_test_status", Static).update("Using offline demo model.")
-            self.refresh_models_screen()
+        self.selected_backend_name = f"provider:{provider}"
+        self.selected_model_name = model_name
+        self.is_demo_model = False
+        status.update(_mask(f"Selected model: {provider} / {model_name}. (API key kept in memory only.)"))
+        self.refresh_models_screen()
         self.refresh_landing()
 
     def select_dev_gemini_port(self) -> None:
         self.selected_port = "scripts.dev.gemini_port:GeminiPort"
+        self.selected_provider = None
+        self.selected_cloud_model = None
         self.selected_backend_name = "gemini dev port"
         self.selected_model_name = os.environ.get("GEMINI_MODEL") or "(from env/.env)"
         self.is_demo_model = False
@@ -772,38 +996,63 @@ class EvanApp(App):
         if not isinstance(self.screen, ModelsScreen):
             return
         status = self.screen.query_one("#model_test_status", Static)
-        # capture optional override (memory only)
+        self._capture_api_key_override()
+        provider = self._selected_provider_from_ui() or self.selected_provider
         try:
-            key_input = self.screen.query_one("#api_key_input", Input)
-            override = key_input.value.strip()
-            if override:
-                self.api_key_override = override
-                REDACTOR.register(override)
-        except Exception:  # noqa: BLE001,S110
-            pass
-        if self.is_demo_model or not self.selected_port:
-            status.update("Demo model selected (no network call). Choose a real port to test.")
+            model_value = self.screen.query_one("#model_select", Select).value
+        except Exception:  # noqa: BLE001
+            model_value = None
+        model_name = str(model_value) if model_value and model_value != Select.BLANK else (self.selected_cloud_model or self.selected_model_name)
+
+        if self.selected_port:
+            status.update("Testing connection...")
+            def work_port() -> None:
+                try:
+                    from aeh.cli.app import _load_port
+                    port = _load_port(self.selected_port)
+                    res = port.complete([{"role": "user", "content": "Reply with the word OK only."}],
+                                        max_tokens=8, temperature=0.0, seed=0)
+                    text = getattr(res, "text", "")
+                    err = getattr(res, "error", None)
+                    if err:
+                        msg = _mask(getattr(res, "error_message", None) or err)
+                        self.call_from_thread(status.update, _mask(f"FAILED: {msg}"))
+                    else:
+                        self.call_from_thread(status.update, _mask(f"OK: {text[:60]}"))
+                        self.selected_model_name = getattr(res, "model", self.selected_model_name) or self.selected_model_name
+                        self.call_from_thread(self.refresh_models_screen)
+                except Exception as exc:  # noqa: BLE001
+                    self.call_from_thread(status.update, _mask(f"FAILED: {exc}"))
+            threading.Thread(target=work_port, daemon=True).start()
             return
-        status.update("Testing connection...")
-        def work() -> None:
+
+        if not provider or not model_name or model_name == "none":
+            status.update("No model selected. Choose provider, load models, select one, then test.")
+            return
+
+        status.update(_mask(f"Testing {provider}/{model_name}..."))
+        api_key = self.api_key_override
+        def work_provider() -> None:
             try:
-                from aeh.cli.app import _load_port
-                # For gemini dev port, env/.env is read by the port. We don't pass key.
-                port = _load_port(self.selected_port)
-                res = port.complete([{"role":"user","content":"Reply with the word OK only."}],
-                                    max_tokens=8, temperature=0.0, seed=0)
+                from aeh.providers.factory import build_provider
+                provider_obj = build_provider(provider, model_name, api_key=api_key, timeout_s=20.0, retries=0)
+                res = provider_obj.complete(
+                    [{"role": "user", "content": "Reply with the word OK only."}],
+                    max_tokens=8,
+                    temperature=0.0,
+                    seed=0,
+                )
                 text = getattr(res, "text", "")
                 err = getattr(res, "error", None)
-                if err:
-                    msg = _mask(getattr(res, "error_message", None) or err)
+                err_msg = getattr(res, "error_message", None)
+                if err or not str(text).strip():
+                    msg = _mask(err_msg or err or "empty response")
                     self.call_from_thread(status.update, _mask(f"FAILED: {msg}"))
                 else:
-                    self.call_from_thread(status.update, _mask(f"OK: {text[:60]}"))
-                    self.selected_model_name = getattr(res, "model", self.selected_model_name) or self.selected_model_name
-                    self.call_from_thread(self.refresh_models_screen)
+                    self.call_from_thread(status.update, _mask(f"OK: {str(text)[:60]}"))
             except Exception as exc:  # noqa: BLE001
                 self.call_from_thread(status.update, _mask(f"FAILED: {exc}"))
-        threading.Thread(target=work, daemon=True).start()
+        threading.Thread(target=work_provider, daemon=True).start()
 
     def _params_defaults(self) -> dict:
         c = self.config or {}

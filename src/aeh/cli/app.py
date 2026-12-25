@@ -292,7 +292,10 @@ def run(
     model_id: str | None = typer.Option(None, "--model", help="Model id for --provider"),
     base_url: str | None = typer.Option(None, "--base-url", help="Override provider base URL"),
     dry_run: bool = typer.Option(False, "--dry-run", help="Build and print plan only"),
-    only: str | None = typer.Option(None, "--only", help="Run only this architecture"),
+    custom_arch: list[str] | None = typer.Option(  # noqa: B008
+        None, "--custom-arch", help="Load/register custom architecture as pkg.module:Class (repeatable)"
+    ),
+    only: str | None = typer.Option(None, "--only", help="Run only these architectures (comma-separated names)"),
     limit: int | None = typer.Option(None, "--limit", help="Limit number of tasks"),
     runs_override: int | None = typer.Option(None, "--runs", help="Override runs per task"),
     sleep: float = typer.Option(0.0, "--sleep", help="Seconds to sleep between model calls"),
@@ -305,6 +308,7 @@ def run(
     ),
 ) -> None:
     """Run an experiment plan (or dry-run it)."""
+    custom_arch = list(custom_arch or [])
     try:
         cfg = load_config(config)
     except Exception as exc:  # noqa: BLE001
@@ -316,9 +320,26 @@ def run(
     provider = provider or cfg.get("provider")
     model_id = model_id or cfg.get("model")
     base_url = base_url or cfg.get("base_url")
+    if str(provider or "").strip().lower() == "fake" and os.environ.get("AEH_ALLOW_SCRIPTED_PROVIDER") != "1":
+        err_console.print("Scripted/fake provider is disabled. Configure a real model provider.")
+        raise typer.Exit(code=1)
+    # Load any custom architectures (pkg.module:Class) before resolving names.
+    loaded_custom_names: list[str] = []
+    for target in custom_arch:
+        try:
+            name = architecture_registry.load_custom(target)
+            loaded_custom_names.append(name)
+            console.print(f"Loaded custom architecture: {name} ({target})")
+        except Exception as exc:  # noqa: BLE001
+            err_console.print(f"Custom architecture error: {exc}")
+            raise typer.Exit(code=1) from None
+
     architectures = list(cfg.get("architectures", list(architecture_registry.names())))
     if only:
-        architectures = [only]
+        architectures = [a.strip() for a in only.split(",") if a.strip()]
+    elif loaded_custom_names:
+        # If custom arches were loaded explicitly, run them (plus keep config arches if room allows is user's choice via --only).
+        architectures = loaded_custom_names
     tasks_path = Path(str(cfg.get("tasks", "")))
     if not str(tasks_path):
         err_console.print("Config error: 'tasks' path is required")
@@ -486,11 +507,12 @@ def run(
         base_url=None if port else base_url,
     )
 
-    # Summary table
-    table = Table(title="Run summary")
+    # Summary table (overall)
+    table = Table(title=f"Run summary ({run_id})")
     table.add_column("Metric")
     table.add_column("Value")
     table.add_row("run_id", run_id)
+    table.add_row("architectures", ", ".join(architectures))
     table.add_row("planned", str(summary.planned_count))
     table.add_row("completed", str(summary.completed_count))
     table.add_row("skipped (resume)", str(summary.skipped_count))
@@ -511,6 +533,57 @@ def run(
     for reason, count in sorted(summary.end_reason_counts.items()):
         table.add_row(f"end_reason.{reason}", str(count))
     console.print(table)
+
+    # Per-architecture breakdown (one column per selected architecture).
+    arch_names = [a for a in architectures if a]
+    if not arch_names:
+        arch_names = sorted({str(tr.architecture) for tr in summary.traces})
+    # keep stable order, unique
+    seen: set[str] = set()
+    arch_names = [a for a in arch_names if not (a in seen or seen.add(a))]
+    per: dict[str, dict[str, Any]] = {a: {
+        "planned": 0, "completed": 0, "missing": 0,
+        "parse_errors": 0, "empty_replies": 0, "end_reasons": {},
+    } for a in arch_names}
+    for spec in plan:
+        if spec.architecture in per:
+            per[spec.architecture]["planned"] += 1
+    for tr in summary.traces:
+        a = str(tr.architecture)
+        if a not in per:
+            per[a] = {"planned": 0, "completed": 0, "missing": 0,
+                      "parse_errors": 0, "empty_replies": 0, "end_reasons": {}}
+            arch_names.append(a)
+        d = per[a]
+        d["completed"] += 1
+        reason = str(tr.end_reason)
+        d["end_reasons"][reason] = d["end_reasons"].get(reason, 0) + 1
+        for step in tr.steps:
+            if str(step.status) == "parse_error":
+                d["parse_errors"] += 1
+            if step.model_text is not None and not str(step.model_text).strip():
+                d["empty_replies"] += 1
+    for a in arch_names:
+        per[a]["missing"] = max(0, per[a]["planned"] - per[a]["completed"])
+
+    arch_table = Table(title="Per-architecture results (side-by-side)")
+    arch_table.add_column("Metric")
+    for a in arch_names:
+        arch_table.add_column(a)
+    def _row(label: str, key: str) -> None:
+        arch_table.add_row(label, *[str(per[a].get(key, 0)) for a in arch_names])
+    _row("planned", "planned")
+    _row("completed", "completed")
+    _row("missing (failed/not-run)", "missing")
+    _row("parse_errors (steps)", "parse_errors")
+    _row("empty_replies (steps)", "empty_replies")
+    all_reasons = sorted({r for a in arch_names for r in per[a].get("end_reasons", {})})
+    for reason in all_reasons:
+        arch_table.add_row(
+            f"end_reason.{reason}",
+            *[str(per[a].get("end_reasons", {}).get(reason, 0)) for a in arch_names],
+        )
+    console.print(arch_table)
     console.print(f"skipped {summary.skipped_count} already done")
 
     _print_evidence_summary(run_dir)

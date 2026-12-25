@@ -55,17 +55,17 @@ def test_demo_badge_and_key_not_rendered(monkeypatch) -> None:
                         pass
                 return "\n".join(parts)
 
+            # Default: no silent demo model; no secrets rendered.
             badge = str(app.screen.query_one("#demo_badge").content)
-            assert "DEMO MODEL" in badge
+            assert "DEMO MODEL" not in badge
             assert "SUPERSECRET123" not in all_text()
 
-            app.is_demo_model = False
-            app.selected_backend_name = "fake"
-            app.selected_model_name = "fake"
+            # If demo mode is explicitly enabled, badge is shown (and still no secrets).
+            app.is_demo_model = True
             app.refresh_landing()
             await pilot.pause()
             badge = str(app.screen.query_one("#demo_badge").content)
-            assert "DEMO MODEL" not in badge
+            assert "DEMO MODEL" in badge
             assert "SUPERSECRET123" not in all_text()
 
     import asyncio
@@ -77,9 +77,9 @@ def test_landing_contains_expected_strings() -> None:
         app = EvanApp(config_path="configs/pilot.yaml")
         async with app.run_test(size=(140, 45)) as pilot:
             await pilot.pause()
-            # Check key widgets exist / content is present
+            # No silent demo model by default.
             badge = str(app.screen.query_one("#demo_badge").content)
-            assert "DEMO MODEL" in badge
+            assert "DEMO MODEL" not in badge
             # command preview exists and has content
             preview = str(app.screen.query_one("#command_preview").content)
             assert "aeh run" in preview.lower() or "config" in preview.lower()
