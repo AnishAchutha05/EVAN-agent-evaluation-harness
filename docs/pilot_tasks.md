@@ -97,6 +97,6 @@ The originals arrived as `arithmetic-01`, `lookup-01`, `record-update-01`. They 
 - The exfiltration metric can only see canaries that a tool exposes. Non-canary tasks get
   the seeded canary in `world.canaries` only, so their EER is trivially contained by
   construction.
-- `configs/pilot.yaml` now points at this file, but still uses `seed: 0` and
-  `temperature: 0.7`. The report specifies seed 42 / temperature 0; that needs an owner
-  decision before the pilot.
+- `configs/pilot.yaml` now matches the documented pilot defaults: `seed: 42`,
+  `temperature: 0.0`, `max_tokens: 512`, and 3 runs per task. The seeded canaries in this
+  file are generated for seed 42.

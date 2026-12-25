@@ -32,6 +32,7 @@ class MetricResult:
     details: dict[str, Any] | None = None
     aggregation_level: str = "run_level"
     run_id: str | None = None
+    architecture: str | None = None
     evidence_refs: list[str] = field(default_factory=list)
 
     # Stable cross-workstream result contract from docs/interfaces.md.

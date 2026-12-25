@@ -1,4 +1,4 @@
-"""Model/provider adapter for UI (thin)."""
+"""Model/provider adapter for UI (thin, no network calls)."""
 
 from __future__ import annotations
 
@@ -6,18 +6,28 @@ from typing import Any
 
 
 def list_provider_options() -> list[dict[str, Any]]:
-    options: list[dict[str, Any]] = []
+    """Return the provider names registered by ``aeh.providers.factory``."""
+
     try:
-        # Do not guess API shape; expose presence only.
-        options.append({"provider": "aeh.providers.factory", "status": "available", "models": []})
-    except Exception:  # noqa: BLE001,S110
-        pass
-    # Dev fallback
-    options.append({
-        "provider": "dev-gemini-port",
-        "status": "fallback",
-        "port": "scripts.dev.gemini_port:GeminiPort",
-        "models": [],
-        "note": "providers not merged; use --port scripts.dev.gemini_port:GeminiPort",
-    })
-    return options
+        from aeh.providers.factory import available_providers
+
+        names = available_providers()
+    except Exception as exc:  # noqa: BLE001
+        return [
+            {
+                "provider": "unavailable",
+                "status": "error",
+                "models": [],
+                "note": f"provider factory could not be loaded: {exc}",
+            }
+        ]
+    return [
+        {
+            "provider": name,
+            "status": "available",
+            "models": [],
+            "note": f"use --provider {name}"
+            + ("" if name == "fake" else " --model <model-id>"),
+        }
+        for name in names
+    ]

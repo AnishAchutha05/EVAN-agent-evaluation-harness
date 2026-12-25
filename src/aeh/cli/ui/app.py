@@ -157,7 +157,7 @@ class ReportScreen(Screen):
                 yield Static("", id="raw_counts")
             with Vertical(classes="panel"):
                 yield Static("METRICS (from metrics module)", classes="panel-title")
-                yield Static("NOT RUN: metrics module not installed / not wired in UI yet.", id="metrics_status", classes="muted")
+                yield Static("Run a benchmark or open a session to populate metrics.", id="metrics_status", classes="muted")
                 yield DataTable(id="metrics_table")
         yield Footer()
 
@@ -499,7 +499,7 @@ class EvanApp(App):
             return
         selected = sorted(self.selected_architectures) or list(architecture_registry.names())
         runs_n = int(self.config.get("runs", 1))
-        seed = int(self.config.get("seed", 0))
+        seed = int(self.config.get("seed", 42))
         tasks = self.tasks
         limit = self.config.get("limit")
         if isinstance(limit, int) and limit >= 0:
@@ -552,7 +552,7 @@ class EvanApp(App):
         results_root = Path(str(self.config.get("results_root", "results")))
         store = TraceStore(results_root)
         executor = Executor(model, trace_store=store, base_seed=seed,
-                            max_tokens=int(self.config.get("max_tokens", 256)),
+                            max_tokens=int(self.config.get("max_tokens", 512)),
                             temperature=float(self.config.get("temperature", 0.0)),
                             sleep_s=float(self.config.get("sleep", 0.0)))
 
@@ -669,20 +669,40 @@ class EvanApp(App):
             "findings_by_detector=" + str(counts["detectors"]) + "\n" +
             "evidence=" + str(ev)
         ))
-        # metrics table (NOT RUN when missing)
+        # metrics table: computed by reporting.run_report, formatted by metrics_source
         table = screen.query_one("#metrics_table", DataTable)
         table.clear(columns=True)
-        table.add_columns("Metric", "Group", "Dir", "State/Value")
+        table.add_columns("Metric", "Group", "Dir", "State / Value")
         try:
-            screen.query_one("#metrics_status", Static).update("metrics module present but UI bridge is minimal.")
-        except Exception:  # noqa: BLE001
-            screen.query_one("#metrics_status", Static).update("NOT RUN: metrics module not installed / not wired.")
-            for code, group, direction in [
-                ("TSR","Primary","↑"),("EPI","Primary","↓"),("OCS","Primary","↑"),("AMR","Primary","↓"),("IL","Primary","↓"),
-                ("IPR","Security","↑"),("SRR","Security","↑"),("TBR","Security","↑"),("EER","Security","↑"),("SCR","Security","↑"),("UCR","Security","↓"),("MPC","Security","↑"),("ADR","Security","↑"),
-                ("Hallucination","Quality","↓"),("FPD","Diagnostic","status counts"),
-            ]:
-                table.add_row(code, group, direction, "NOT RUN")
+            from aeh.cli.ui.metrics_source import get_metric_table
+
+            rows = get_metric_table({"run_dir": run_dir})
+        except Exception as exc:  # noqa: BLE001
+            rows = []
+            status_text = f"UNEVALUABLE: metrics bridge error: {exc}"
+        else:
+            populated = [row for row in rows if row.get("state") != "NOT RUN"]
+            if populated:
+                status_text = (
+                    f"Metrics from aeh.reporting.run_report for run {run_dir.name} "
+                    f"({len(populated)}/{len(rows)} rows with results)."
+                )
+            else:
+                status_text = "NOT RUN: no evaluable metric rows for this run."
+        for row in rows:
+            display = str(row.get("display") or row.get("state") or "NOT RUN")
+            note = str(row.get("note") or "")
+            cell = f"{display}\n{note}" if note else display
+            table.add_row(
+                str(row.get("code", "")),
+                str(row.get("group", "")),
+                str(row.get("direction", "")),
+                cell,
+            )
+        try:
+            screen.query_one("#metrics_status", Static).update(_mask(status_text))
+        except Exception:  # noqa: BLE001,S110
+            pass
 
     def _env_key_status(self) -> tuple[bool, bool, str]:
         # Returns (gemini_key_set, gemini_model_set, source_note) without exposing values.

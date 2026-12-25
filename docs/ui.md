@@ -19,11 +19,15 @@ Non-TTY / scripting: if stdout is not a TTY or `EVAN_NO_UI=1` is set, `evan`/`ae
 
 - **Landing**: EVAN banner, architecture selection (from real registry), benchmark parameters from config, live command preview, run button.
 - **Run**: dry-run summary in log, in-process worker run (orchestrator/executor), live step log, sandbox/finding log, progress bar.
-- **Report**: raw counts from traces/evidence (not metrics) and a metrics table showing NOT RUN when `aeh.metrics` is absent.
+- **Report**: raw counts from traces/evidence (not metrics) plus the fourteen metric rows
+  (and the FPD diagnostic row) sourced from `reporting.run_report.build_report` through
+  `cli/ui/metrics_source.py`. The UI formats results but never computes metric math.
 - **Traces**: tree of result traces; select a trace to view redacted step/action/tool details.
 - **Tests/Doctor**: runs `python -m pytest -q` and `ruff check src tests` in a subprocess and streams output.
 - **Sessions**: lists `results/*/manifest.json`.
-- **Models**: provider/model selection placeholder (providers not merged; dev Gemini port fallback).
+- **Models**: lists provider names registered by `aeh.providers.factory`; selection and
+  CLI options are passed through to `aeh run --provider ... --model ...` (with the dev
+  `--port` escape hatch still available).
 - **Params**: shows loaded config values.
 - **Help**: key map and metric group summary.
 
@@ -49,4 +53,5 @@ Terminal compatibility (observed/expected): Ctrl+H often arrives as backspace; C
 
 - UI is a thin shell: no metric math, no detector logic. It calls existing loader/plan/orchestrator/executor/export code.
 - All displayed model/trace text is passed through `REDACTOR.mask`.
-- Metrics show `NOT RUN` until `aeh.metrics` is installed/wired.
+- The metrics table shows computed architectures and states (`EVALUATED`, `N/A`,
+  `UNEVALUABLE`, `NOT RUN`). Rows are `NOT RUN` only when no finished run is selected.

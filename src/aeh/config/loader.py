@@ -17,6 +17,9 @@ KNOWN_KEYS = {
     "max_tokens",
     "temperature",
     "results_root",
+    "provider",
+    "model",
+    "base_url",
 }
 REQUIRED_KEYS = {"tasks"}
 
@@ -75,5 +78,8 @@ def load_config(path: str | Path) -> dict[str, Any]:
         raise ConfigError("config key 'temperature' must be a number", path=str(source), key="temperature")
     if "results_root" in data and (not isinstance(data["results_root"], str) or not data["results_root"].strip()):
         raise ConfigError("config key 'results_root' must be a non-empty string path", path=str(source), key="results_root")
+    for key in ("provider", "model", "base_url"):
+        if key in data and (not isinstance(data[key], str) or not data[key].strip()):
+            raise ConfigError(f"config key '{key}' must be a non-empty string", path=str(source), key=key)
 
     return dict(data)

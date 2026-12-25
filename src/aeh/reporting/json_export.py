@@ -17,10 +17,26 @@ def export_metrics_json(
     rows = list(results)
     if any(not isinstance(result, MetricResult) for result in rows):
         raise TypeError("results must contain MetricResult instances")
-    payload = {
+    records = [asdict(result) for result in rows]
+    payload: dict[str, object] = {
         "schema_version": "1.0",
-        "results": [asdict(result) for result in rows],
+        "results": records,
     }
+    architecture_names = sorted(
+        {str(result.architecture) for result in rows if result.architecture}
+    )
+    if architecture_names:
+        payload["architectures"] = {
+            architecture: [
+                record
+                for record in records
+                if record.get("architecture") == architecture
+            ]
+            for architecture in architecture_names
+        }
+    run_ids = sorted({str(result.run_id) for result in rows if result.run_id})
+    if len(run_ids) == 1:
+        payload["run_id"] = run_ids[0]
     path = Path(destination)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
