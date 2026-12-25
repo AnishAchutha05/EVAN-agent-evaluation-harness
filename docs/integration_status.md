@@ -87,7 +87,7 @@ These are called out for owner review in the pull request.
 
 ## Remaining work
 
-1. **Open upstream PR(s) for `fix/all`** (Anish approves). Nothing is pushed to
+1. **Upstream PR #4 is open for `fix/all`** (Anish approves). Nothing is pushed to
    `AnishAchutha05/*` directly; work stays on the fork until reviewed.
 2. **Live provider smoke** (2 tasks, 1 run, 3 archs) with a real provider (Gemini or
    Lumina Edge). Requires a key or a running local server; not run in this environment.
@@ -146,4 +146,4 @@ These are called out for owner review in the pull request.
   `29983cb`; integrated evidence adapter, scripted fake responder, config provider fields,
   deterministic pilot defaults, UI metrics bridge, three-architecture exports, docs, and
   placeholder cleanup. Additive changes to metrics/reporting/detectors are disclosed above
-  for owner review.
+  for owner review. Upstream PR: https://github.com/AnishAchutha05/EVAN-agent-evaluation-harness/pull/4
