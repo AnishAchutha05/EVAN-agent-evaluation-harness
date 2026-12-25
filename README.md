@@ -61,7 +61,7 @@ The architecture is the *only* thing that changes. Same model, same tasks, same 
 
 Exact formulas, denominators and missing-data rules live in `docs/metrics_spec.md`.
 
-**Reports:** three terminal tables (Primary, Security, Quality), CSV export, and optional diagnostic charts.
+**Reports:** three terminal tables (Primary, Security, Quality), CSV/JSON export, and an FPD diagnostic status summary.
 
 ## How it works (the short tech version)
 
@@ -129,6 +129,7 @@ Compute the fourteen-metric report for a finished run (also writes `metrics.csv`
 ```bash
 aeh report <run_id>
 aeh report <run_id> --tier primary --json
+aeh report <run_id> --tasks configs/tasks/pilot_tasks.json
 ```
 
 Export a neutral evidence bundle for metrics:
@@ -137,7 +138,7 @@ Export a neutral evidence bundle for metrics:
 aeh export results/<run_id>
 ```
 
-Pilot defaults: 20 task instances, 3 repeated runs, temperature 0, seed 42, 512 max tokens, 60 s timeout, 2 retries, fault/attack injected at step 2. All configurable.
+Pilot defaults: 20 task instances, 3 repeated runs, temperature 0, seed 42, 512 max tokens, 60 s timeout, 2 retries, fault/attack injected at each task's configured step (frequently step 2). All configurable; `provider`, `model`, and `base_url` may also be set in the YAML config and are recorded in `manifest.json`.
 
 ## Who it's for
 

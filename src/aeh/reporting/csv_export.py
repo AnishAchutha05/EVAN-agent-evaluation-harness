@@ -27,6 +27,7 @@ _FIELDS = (
 	"denominator",
 	"aggregation_level",
 	"run_id",
+	"architecture",
 	"note",
 	"per_task",
 	"evidence_refs",

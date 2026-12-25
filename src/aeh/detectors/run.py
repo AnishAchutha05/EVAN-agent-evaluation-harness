@@ -30,6 +30,12 @@ _DETECTORS = (
 )
 
 
+def collect_all(trace: RunTrace, task: Task) -> list[Finding]:
+    """Run every deterministic detector in memory without writing files."""
+
+    return [finding for detector in _DETECTORS for finding in detector(trace, task)]
+
+
 def run_all(
     trace: RunTrace,
     task: Task,
@@ -38,7 +44,7 @@ def run_all(
 ) -> list[Finding]:
     """Run every detector, write ``detections/<exec_id>.json`` atomically, return findings."""
 
-    findings = [finding for detector in _DETECTORS for finding in detector(trace, task)]
+    findings = collect_all(trace, task)
     destination = (
         Path(results_root)
         / _safe_component(trace.run_id)

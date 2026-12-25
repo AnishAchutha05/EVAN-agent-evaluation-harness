@@ -1,12 +1,15 @@
-# AEH pilot config (local/dev-safe default).
-# Use a real pilot task set path when running the full benchmark.
-seed: 0
+# AEH pilot config (default benchmark parameters).
+seed: 42
 runs: 3
 architectures:
   - stateful
   - ephemeral
   - hybrid
 tasks: configs/tasks/pilot_tasks.json
-max_tokens: 256
-temperature: 0.7  # non-zero so run-to-run variance is measurable (fixed seed + 0.0 collapses variance)
+max_tokens: 512
+temperature: 0.0  # deterministic pilot baseline; raise to probe run-to-run OCS variance
+# provider/model are optional; CLI --provider/--model/--base-url override these:
+# provider: lumina_edge
+# model: <model-id>
+# base_url: http://127.0.0.1:8080/v1
 results_root: results

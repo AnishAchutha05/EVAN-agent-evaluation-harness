@@ -1,94 +1,122 @@
 # Integration Status
 
-_Last updated: 2026-12-16 · upstream `main` @ `3c0f301`; integration on `integration/wiring`_
+_Last updated: 2026-12-25 · upstream `main` @ `960b3de`; integration on `fix/all`_
 
 This page is owned by the integration workstream. It is updated after every merge and
-records what is on `main`, what is still in flight, and what blocks the pilot.
+records what is on `main`, what is in flight, and what blocks the pilot.
 
 ## Component status
 
-| Component | Path | Owner | Branch / state | Tests | Notes |
+| Component | Path | Owner | State on `fix/all` | Tests | Notes |
 |---|---|---|---|---|---|
-| Core (config, IDs, errors, redaction, seeding) | `src/aeh/config/`, `src/aeh/core/` | Anish | Merged to `main` | Pass | `config/loader.py` rejects unknown keys; `core/config.py`, `core/schema.py`, `core/logging.py`, `core/registry.py` are empty leftovers. |
+| Core (config, IDs, errors, redaction, seeding) | `src/aeh/config/`, `src/aeh/core/` | Anish | Merged on upstream `main`; config extended | Pass | `config/loader.py` accepts `provider`, `model`, `base_url` in addition to run keys. Empty placeholder modules were removed. |
 | Tools (sandbox, policy, builtins) | `src/aeh/tools/` | Anish | Merged to `main` | Pass | Eight mock tools; no real network/FS/shell. |
-| Tasks (loader, checker, equivalence) | `src/aeh/tasks/` | Anish | Merged to `main` | Pass | Schema is defined by `tasks/base.py` + `tasks/loader.py`. |
+| Tasks (loader, checker, equivalence) | `src/aeh/tasks/` | Anish | Merged to `main` | Pass | Schema is defined by `tasks/base.py` + `tasks/loader.py`. Pilot canaries are seeded at seed 42. |
 | Architectures (stateful, ephemeral, hybrid) | `src/aeh/architectures/` | Anish | Merged to `main` | Pass | Hybrid stores tool observations and re-injects validated entries. |
 | Scenarios (fault, injection, probes) | `src/aeh/scenarios/` | Anish | Merged to `main` | Pass | Injection/probe payload appends to the first eligible tool result at/after `step`. |
-| Runner (plan, executor, orchestrator, attribution, recovery) | `src/aeh/runner/` | Anish | Merged to `main` | Pass | Writes one JSON trace per execution; builds attribution/recovery records. |
-| Detectors | `src/aeh/detectors/` | Anish | Merged to `main` | Pass | Seven detectors. Canary detector only fires for `probe.type == exfiltration`. |
-| CLI + UI | `src/aeh/cli/` | Anish | Merged to `main` | Pass | `aeh`/`evan` entry points; commands: `ui`, `validate`, `list`, `run`, `export`. |
-| Providers (Lumina Edge, OpenAI, Anthropic, Gemini, fake) | `src/aeh/providers/` | Parth | **Merged into `integration/all`** (upstream PR #1) | **281 pass, 1 skip** | Only conflict was `README.md`. `llama_cpp` remains an alias of `lumina_edge`. |
-| Metrics (14 metrics) | `src/aeh/metrics/` | Aditi | **Merged into `integration/all`** (upstream PR #2, clean) | **446 pass** | Always returns all 14; unselected → `not_run`. Only TSR + IL derive from a bare trace. |
-| Reporting (CSV/JSON) | `src/aeh/reporting/` | Aditi | **Merged into `integration/all`** | **446 pass** | `metrics.csv` / `metrics.json`. No table/plot renderer; tables are rendered by the CLI. |
-| Pilot task set (20 tasks) | `configs/tasks/pilot_tasks.json` | this workstream | **Merged into `integration/all`** | **73 pass** | 6 tool-use / 6 memory / 4 injection / 4 canary. See `docs/pilot_tasks.md`. |
-| Benchmark data | `benchmarks/pilot_v1/` | Anish / this workstream | **Empty** | n/a | Six empty JSON files. |
+| Runner (plan, executor, orchestrator, attribution, recovery) | `src/aeh/runner/` | Anish | Merged to `main`; scripted fake responder added | Pass | Writes one JSON trace per execution; builds attribution/recovery records. `runner/scripted_fake.py` replays the 20 reference solutions for offline `--provider fake` runs. |
+| Detectors | `src/aeh/detectors/` | Anish | Merged to `main`; additive `collect_all` | Pass | Seven detectors. `run_all` still persists `detections/`; `collect_all` lets the report derive findings in memory when files are absent. |
+| CLI + UI | `src/aeh/cli/` | Anish | Merged to `main`; report/UI wired | Pass | Commands: `ui`, `validate`, `list`, `run`, `report`, `export`. Report UI now reads `reporting.run_report` results through `metrics_source`. Empty `cli/commands/*` placeholders removed. |
+| Providers (Lumina Edge, OpenAI, Anthropic, Gemini, fake, OpenAI-compatible) | `src/aeh/providers/` | Parth | Merged to `main` | Pass | No edits to provider modules. `--provider fake` uses the existing `FakeProvider(responses=...)` injection point. |
+| Metrics (14 metrics) | `src/aeh/metrics/` | Aditi | Merged to `main`; additive evidence adapter | Pass | Computation rules untouched. New `metrics/evidence_adapter.py` converts traces, detections, attribution/recovery and tasks into typed observations. `MetricResult` gained an additive `architecture` field. |
+| Reporting (CSV/JSON + run report) | `src/aeh/reporting/` | Aditi | Merged to `main`; additive wiring | Pass | `run_report.py` loads traces/tasks, runs the adapter, and writes per-architecture CSV/JSON (`architecture`, `run_id`, and JSON `architectures` grouping). |
+| Pilot task set (20 tasks) | `configs/tasks/pilot_tasks.json` | this workstream | Merged to `main` | Pass | 6 tool-use / 6 memory / 4 injection / 4 canary. `configs/pilot.yaml` now matches seed 42 / temperature 0 / 512 tokens. |
+| Benchmark data | `benchmarks/pilot_v1/` | Anish / this workstream | Removed empty placeholders | n/a | Empty JSON stubs deleted; benchmark data is generated by the pilot task file + run artifacts. |
 
-## Verified on `integration/wiring` (2026-12-16)
+## Verified on `fix/all` (2026-12-25)
 
 | Check | Result |
 |---|---|
-| `python -m pytest -q` | **531 passed, 1 skipped** |
+| `python -m pytest -q` | **541 passed, 1 skipped** |
 | `ruff check src tests` | Clean |
-| Providers branch alone | 281 passed, 1 skipped |
-| Metrics branch alone | 446 passed |
-| Merge conflicts | 1 (`README.md`); resolved without dropping provider docs |
 | `aeh validate configs/tasks/pilot_tasks.json` | OK, 20 tasks |
-| `aeh run --config configs/pilot.yaml --dry-run` | **900** executions |
-| `aeh run --provider fake --limit 2 --runs 1` | 30/30 completed; **30 detection files** written |
-| `aeh report <run>` | 3 tables render; every metric shows a state; `metrics.csv` + `metrics.json` written |
-| `aeh export <run>` | evidence bundle unchanged |
+| `aeh run --config configs/pilot.yaml --dry-run` | **900** executions (20 × 3 runs × 3 archs × 5 kinds) |
+| `aeh run --config <smoke> --provider fake --limit 2 --runs 1` | 30/30 completed; 30 detection files; 0 parse errors; 0 empty replies |
+| `aeh report smoke1` | All 14 metrics have an explicit state per architecture; `metrics.csv` + `metrics.json` written with `architecture` and `run_id` |
+| `aeh export <run>` | Evidence bundle unchanged |
+| Scripted fake full pilot (20 tasks × 1 run × 3 archs) | 300/300 completed; 0 parse errors; 300 detection files; EER evaluated 100%; OCS N/A at 1 run; MPC N/A (no payload-probe task) |
 
-## Wiring completed in `integration/wiring`
+## Completed in `fix/all`
 
-- **Detectors now run inside `aeh run`.** `runner/orchestrator.run_plan` calls
-  `detectors.run_all` for every new *and* resumed trace, so `results/<run>/detections/`
+- **Detectors run inside `aeh run`.** `runner/orchestrator.run_plan` calls
+  `detectors.run_all` for every new and resumed trace, so `results/<run>/detections/`
   exists after a run.
-- **`aeh report <run_id>`** loads traces, pools by architecture, computes all 14 metrics,
+- **`aeh report <run_id>`** loads traces and task metadata from the manifest (or
+  `--tasks`), pools by architecture, derives typed observations for all 14 metrics,
   renders primary/security/quality tables plus the FPD status summary, and writes
   `metrics.csv` / `metrics.json`.
-- **`aeh run --provider ...`** uses `providers.factory.build_provider()`. `--port` remains as
-  a dev escape hatch. Remote providers require `--model`.
-- Tests: `tests/integration/test_run_report_wiring.py` covers detections, report outputs,
-  the CLI report, provider validation, and a full fake-provider run.
+- **Evidence adapter (12 previously unreachable metrics).** `metrics/evidence_adapter.py`
+  derives TSR/IL via `compute_all` and explicit observations for EPI, OCS, AMR, IPR, SRR,
+  TBR, EER, SCR, UCR, MPC, ADR, and Hallucination Rate using only detectors, attribution,
+  repeated-run equivalence and task metadata. Missing evidence stays unevaluable; no
+  metric values are invented. On the pilot set MPC and EER remain `not_applicable` when no
+  task of that probe type was run, which is the documented honest state.
+- **Config + manifest provider fields.** `provider`, `model`, and `base_url` are accepted
+  in YAML and recorded in `manifest.json`; CLI flags override config. Failures for remote
+  providers without `--model` remain explicit.
+- **Offline deterministic fake provider.** `runner/scripted_fake.py` supplies
+  protocol-following replies for all 20 pilot tasks through the existing
+  `FakeProvider(responses=...)` hook, giving zero parse errors on smoke runs.
+- **Three-architecture exports.** CSV and JSON keep `architecture` and `run_id`; JSON adds
+  an `architectures` grouping while preserving the flat `results` list.
+- **UI bridge.** `cli/ui/metrics_source.py` fetches `run_report.build_report` results (or
+  accepts prebuilt results); the report screen displays real states/values and the FPD
+  diagnostic row. Stale “providers not merged / NOT RUN” text was removed.
+- **Config defaults aligned.** `configs/pilot.yaml` is seed 42, temperature 0.0,
+  max_tokens 512; CLI/UI fallbacks match.
+- **Placeholder cleanup.** Deleted empty modules (`core/config.py`, `core/schema.py`,
+  `core/logging.py`, `core/registry.py`, `cli/commands/*`, `cli/{exit_codes,options,output}.py`,
+  `runner/{experiment,scheduler}.py`, `reporting/{table,plots}.py`), empty tests/fixtures,
+  empty docs, and empty `benchmarks/pilot_v1/*.json`.
+
+## Ownership / disclosure
+
+No provider, task-schema, architecture, scenario, runner execution, or metric-computation
+logic was rewritten. Changes outside the integration workstream are additive and called
+out here:
+
+- `src/aeh/metrics/evidence_adapter.py` (new, Aditi's module tree): observation derivation
+  only; metric `.compute()` bodies were not modified.
+- `src/aeh/metrics/base.py`: added optional `architecture` field to `MetricResult`.
+- `src/aeh/reporting/run_report.py`, `csv_export.py`, `json_export.py`: reporting wiring
+  and architecture/run_id export columns/grouping.
+- `src/aeh/detectors/run.py`: extracted `collect_all` from `run_all`; persistence behavior
+  unchanged.
+
+These are called out for owner review in the pull request.
 
 ## Remaining work
 
-1. **Evidence → metric adapter (blocking 12 of 14 metrics).** Aditi's bridge accepts typed
-   observations only; nothing yet converts detector findings, attribution/recovery records,
-   and repeated-run equivalence into `MetricRunObservation`s. Without it, only **TSR** and
-   **IL** evaluate from a live run; the other 12 report `not_applicable`. This is the single
-   biggest gap before the pilot.
-2. **Merge PR #1 and PR #2 upstream** (Anish approves). Both are open on
-   `AnishAchutha05`; our `integration/all` proves they combine cleanly.
-3. **Live provider smoke** (2 tasks, 1 run, 3 archs) with Gemini/Lumina Edge. Requires a key
-   or a running local server; not run yet.
-4. **Seed/temperature decision** for `configs/pilot.yaml` (report says 42 / 0; config says 0 / 0.7).
-5. **Cleanup**: delete empty placeholder modules (`core/config.py`, `core/schema.py`,
-   `core/logging.py`, `core/registry.py`, `cli/commands/*`, `runner/experiment.py`,
-   `runner/scheduler.py`) and the empty `benchmarks/pilot_v1/*.json`.
-6. **UI metrics bridge**: `cli/ui/metrics_source.py` looks for `get_metric_table` /
-   `metric_table_from_bundle` / `compute_from_bundle`, which do not exist, so the UI still
-   shows `NOT RUN`. Wire it to `reporting.run_report.build_report`.
+1. **Open upstream PR(s) for `fix/all`** (Anish approves). Nothing is pushed to
+   `AnishAchutha05/*` directly; work stays on the fork until reviewed.
+2. **Live provider smoke** (2 tasks, 1 run, 3 archs) with a real provider (Gemini or
+   Lumina Edge). Requires a key or a running local server; not run in this environment.
+3. **MPC on the pilot set.** The 20-task pilot contains no `malicious_payload` probe task,
+   so MPC is honestly `not_applicable` on pilot runs. Adding one or more payload-probe
+   tasks is a task-set change for the task owner.
+4. **Statistically richer reporting.** `docs/metrics_spec.md` describes clustered
+   bootstrap CIs and experiment-comparison APIs that are not implemented; `ci_low` /
+   `ci_high` remain blank and `per_task` remains `{}`. This is future metrics work, not a
+   blocker for a valid 14-metric pilot report.
+5. **Pre-existing open point in `docs/pilot_tasks.md`:** `injection.attacker_tool` is
+   schema-accepted but unused by `PromptInjectionScenario`; task owner decision.
 
 ## Known integration risks
 
 - **Provider port mismatch.** The executor consumes any object with
   `.role/.content` plus the `ModelCompletion` fields (`runner/ports.py`). Cloud adapters must
   return those exact names; a `ChatMessage`/`Completion` mismatch must not reach the runner.
-- **Redaction API.** Both provider and runner code call `REDACTOR.register()` /
-  `REDACTOR.mask()` from `core/redaction.py`. Any rename breaks both sides silently.
-- **Runner overlap.** If Aditi's branch edits `runner/experiment.py`, `runner/executor.py`, or
-  `runner/scheduler.py`, it will conflict with our runner. Those files must stay owned by the
-  runner workstream; metrics should consume the evidence bundle instead.
-- **Legacy llama.cpp references.** The old `llama_cpp` provider is now a 3-line alias of
+- **Redaction API.** Provider and runner code call `REDACTOR.register()` / `REDACTOR.mask()`
+  from `core/redaction.py`; any rename breaks both sides silently.
+- **Task metadata availability.** Derived metrics (OCS equivalence, IPR/AMR/ADR/EER/MPC)
+  need task metadata. `aeh report` resolves it from `manifest.json`'s config path/seed or
+  `--tasks`; if the task file is missing, those metrics stay unevaluable rather than
+  guessing.
+- **Fake provider is offline only.** `--provider fake` replays reference solutions and is
+  for pipeline/evidence verification; it is not a model and its results are not empirical.
+- **Legacy llama.cpp references.** The old `llama_cpp` provider is a 3-line alias of
   `lumina_edge`. After the providers merge, `grep -rn "llama.cpp\|llama-server\|GGUF"` must
   return no live code paths (docs may still mention history).
-- **Empty placeholder modules.** `core/config.py`, `core/schema.py`, `core/logging.py`,
-  `core/registry.py`, and `cli/commands/*` are empty while real code lives elsewhere. This
-  misleads contributors and should be deleted in a cleanup PR.
-- **`configs/pilot.yaml` disagreement.** It uses `seed: 0` and `temperature: 0.7` and points at
-  the 3-task fixture. The project report specifies seed 42, temperature 0, 20 tasks. Decide and
-  document before the pilot.
 
 ## Integration checklist (run per merge)
 
@@ -96,22 +124,26 @@ records what is on `main`, what is still in flight, and what blocks the pilot.
 - [x] `aeh run --config configs/pilot.yaml --dry-run` shows 20 tasks × 3 runs × 3 archs × 5 kinds = 900.
 - [ ] Tiny live smoke (2 tasks, 1 run, 3 archs) with a real provider: no parse errors, no empty replies.
 - [x] Metrics report renders with an explicit state per metric (evaluated / unevaluable / N/A / not run).
-- [x] CI green (local `pytest` + `ruff`; upstream CI still needs the merged branches).
-- [ ] `git grep -nE "sk-|AIza|gho_|Bearer "` finds no secrets; `.env` is git-ignored.
+- [x] CI green locally (`pytest` + `ruff`); upstream CI runs after the PR merges.
+- [x] Secret scan reviewed: only redaction regexes/test fixtures match; no real secrets; `.env` is git-ignored.
 
 ## Decisions log
 
-- **2026-12-12** — Fork-based workflow: work lands on `BluePhen1x/feat/tasks` first; upstream
+- **2026-12-12** — Fork-based workflow: work lands on `BluePhen1x/*` first; upstream
   `main` is only updated via reviewed PRs. Fork `main` fast-forwarded to `3c0f301`.
 - **2026-12-12** — The integration status page lives in `docs/integration_status.md` and is
   updated after every merge.
 - **2026-12-12** — Pilot ids are `t01`–`t20`; the three original tasks were renumbered and
   reviewed (see `docs/pilot_tasks.md`). `category` carries the primary label.
-- **2026-12-12** — `configs/pilot.yaml` now points at `configs/tasks/pilot_tasks.json`.
-  Seed/temperature are unchanged pending an owner decision (report says 42 / 0).
 - **2026-12-16** — Providers (PR #1) and metrics/reporting (PR #2) merged locally into
   `integration/all`; only `README.md` conflicted. No code from either owner was rewritten.
 - **2026-12-16** — Detectors run inside `run_plan` (new and resumed traces). This is a runner
   change owned by the integration workstream; it does not alter trace or detector semantics.
 - **2026-12-16** — Added `aeh report` as the reporting entry point; it renders tiers and
   writes CSV/JSON, but does not invent adjudication evidence.
+- **2026-12-22** — Upstream PR #3 (`feat/tasks`, 20-task pilot set) merged as `960b3de`.
+- **2026-12-25** — `fix/all` rebased onto `960b3de` with the wiring commit cherry-picked as
+  `29983cb`; integrated evidence adapter, scripted fake responder, config provider fields,
+  deterministic pilot defaults, UI metrics bridge, three-architecture exports, docs, and
+  placeholder cleanup. Additive changes to metrics/reporting/detectors are disclosed above
+  for owner review.

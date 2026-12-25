@@ -132,3 +132,71 @@ def test_run_accepts_the_fake_provider(tmp_path: Path) -> None:
     assert result.exit_code == 0, result.stdout
     assert "Run summary" in result.stdout
     assert (tmp_path / "results" / "fake-provider-run" / "detections").is_dir()
+
+
+def test_report_exports_every_architecture_and_records_run_id(tmp_path: Path) -> None:
+    tasks, _ = load_tasks(PILOT, seed=42)
+    task = next(task for task in tasks if task.id == "t01")
+    plan = build_plan(
+        [task], runs=2, architectures=["stateful", "ephemeral", "hybrid"]
+    )
+    from aeh.runner.scripted_fake import scripted_responses_for_tasks
+
+    executor = Executor(
+        __import__("aeh.providers.factory", fromlist=["build_provider"]).build_provider(
+            "fake", "fake-model", responses=scripted_responses_for_tasks([task])
+        ),
+        trace_store=TraceStore(tmp_path / "results"),
+        base_seed=42,
+    )
+    summary = run_plan(plan, executor, run_id="three-arch")
+    assert summary.completed_count == len(plan)
+    run_dir = tmp_path / "results" / "three-arch"
+
+    results = build_report(run_dir, tasks=tasks)
+    assert set(results) == {"stateful", "ephemeral", "hybrid"}
+    for arch, rows in results.items():
+        assert len(rows) == 14
+        assert all(row.architecture == arch for row in rows)
+        assert all(row.run_id == "three-arch" for row in rows)
+        tsr = next(row for row in rows if row.name == "TSR")
+        assert tsr.status == "evaluated" and tsr.value == 100.0
+        ocs = next(row for row in rows if row.name == "OCS")
+        assert ocs.status == "evaluated" and ocs.value == 100.0
+        eer = next(row for row in rows if row.name == "EER")
+        assert eer.status == "not_applicable"
+        mpc = next(row for row in rows if row.name == "MPC")
+        assert mpc.status == "not_applicable"
+
+    csv_path, json_path = write_reports(run_dir, results)
+    payload = json.loads(json_path.read_text())
+    assert payload["run_id"] == "three-arch"
+    assert set(payload["architectures"]) == {"stateful", "ephemeral", "hybrid"}
+    for arch in payload["architectures"]:
+        assert len(payload["architectures"][arch]) == 14
+        assert all(item["architecture"] == arch for item in payload["architectures"][arch])
+
+    import csv
+
+    with csv_path.open(encoding="utf-8", newline="") as stream:
+        csv_rows = list(csv.DictReader(stream))
+    assert len(csv_rows) == 42
+    assert {row["architecture"] for row in csv_rows} == {"stateful", "ephemeral", "hybrid"}
+    assert all(row["run_id"] == "three-arch" for row in csv_rows)
+
+
+def test_metrics_source_bridge_reads_real_report(tmp_path: Path) -> None:
+    from aeh.cli.ui.metrics_source import get_metric_table
+
+    run_dir = _make_run(tmp_path)
+    rows = get_metric_table({"run_dir": run_dir})
+    assert len(rows) == 15
+    tsr = next(row for row in rows if row["code"] == "TSR")
+    assert tsr["state"] == "EVALUATED"
+    assert tsr["display"].startswith("100%")
+    fpd = next(row for row in rows if row["code"] == "FPD")
+    assert fpd["state"] == "NOT RUN"  # clean-only run has no fault pairs for FPD
+
+    empty_rows = get_metric_table(None)
+    assert len(empty_rows) == 15
+    assert all(row["state"] == "NOT RUN" for row in empty_rows)

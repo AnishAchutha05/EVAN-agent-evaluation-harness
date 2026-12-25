@@ -212,13 +212,18 @@ def list_cmd(
 
 
 def _write_manifest(run_dir: Path, *, run_id: str, config: dict[str, Any], config_path: str,
-                    task_file_sha256: str, seed: int) -> None:
+                    task_file_sha256: str, seed: int,
+                    provider: str | None = None, model: str | None = None,
+                    base_url: str | None = None) -> None:
     manifest = {
         "run_id": run_id,
         "seed": seed,
         "task_file_sha256": task_file_sha256,
         "config_path": config_path,
         "config": config,
+        "provider": provider,
+        "model": model,
+        "base_url": base_url,
     }
     run_dir.mkdir(parents=True, exist_ok=True)
     (run_dir / "manifest.json").write_text(
@@ -306,8 +311,11 @@ def run(
         err_console.print(f"Config error: {exc}")
         raise typer.Exit(code=1) from None
 
-    seed = int(cfg.get("seed", 0))
+    seed = int(cfg.get("seed", 42))
     runs_n = int(runs_override if runs_override is not None else cfg.get("runs", 1))
+    provider = provider or cfg.get("provider")
+    model_id = model_id or cfg.get("model")
+    base_url = base_url or cfg.get("base_url")
     architectures = list(cfg.get("architectures", list(architecture_registry.names())))
     if only:
         architectures = [only]
@@ -370,7 +378,7 @@ def run(
     if not port and not provider:
         err_console.print(
             "No model selected. Pass --provider fake|lumina_edge|openai|anthropic|gemini "
-            "(with --model) or a dev --port pkg.module:Class."
+            "(with --model), set provider/model in the config, or pass a dev --port pkg.module:Class."
         )
         raise typer.Exit(code=1)
 
@@ -383,7 +391,14 @@ def run(
             if not model_id and provider != "fake":
                 err_console.print(f"--model is required with --provider {provider}")
                 raise typer.Exit(code=1)
-            model = build_provider(provider, model_id or "fake-model", base_url=base_url)
+            extra: dict[str, Any] = {}
+            if provider == "fake":
+                from aeh.runner.scripted_fake import scripted_responses_for_tasks
+
+                extra["responses"] = scripted_responses_for_tasks(tasks)
+            model = build_provider(
+                provider, model_id or "fake-model", base_url=base_url, **extra
+            )
     except typer.Exit:
         raise
     except Exception as exc:  # noqa: BLE001
@@ -411,7 +426,7 @@ def run(
             raise typer.Exit(code=1)
         console.print(f"Resuming run {run_id} (manifest matches seed+task hash).")
     store = TraceStore(results_root)
-    max_tokens = int(cfg.get("max_tokens", 256))
+    max_tokens = int(cfg.get("max_tokens", 512))
     temperature = float(cfg.get("temperature", 0.0))
     executor = Executor(
         model,
@@ -466,6 +481,9 @@ def run(
         config_path=str(config),
         task_file_sha256=task_hash,
         seed=seed,
+        provider=None if port else provider,
+        model=None if port else model_id,
+        base_url=None if port else base_url,
     )
 
     # Summary table
@@ -561,6 +579,9 @@ def report(
     run_id: str = typer.Argument(..., help="Run id under results_root"),
     results_root: Path = typer.Option(Path("results"), "--results-root"),  # noqa: B008
     tier: str = typer.Option("all", "--tier", help="primary|security|quality|all"),
+    tasks_path: Path | None = typer.Option(  # noqa: B008
+        None, "--tasks", help="Override task file used for metric evidence"
+    ),
     as_json: bool = typer.Option(False, "--json", help="Print machine-readable JSON"),
 ) -> None:
     """Compute the fourteen metrics for a finished run and write CSV/JSON."""
@@ -576,9 +597,10 @@ def report(
     if not run_dir.is_dir():
         err_console.print(f"Run directory not found: {run_dir}")
         raise typer.Exit(code=1)
+    _ensure_evidence_records(run_dir)
 
     try:
-        results = build_report(run_dir, selection=tier)
+        results = build_report(run_dir, selection=tier, tasks_path=tasks_path)
     except Exception as exc:  # noqa: BLE001
         err_console.print(f"Report error: {exc}")
         raise typer.Exit(code=1) from None

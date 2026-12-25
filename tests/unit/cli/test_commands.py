@@ -192,3 +192,53 @@ def test_dry_run_shows_calls_and_time_estimate(tmp_path: Path) -> None:
     assert "estimated_time_seconds" in result.stdout
     assert "estimated_time_minutes" in result.stdout
     assert "sleep_seconds" in result.stdout
+
+
+def test_run_uses_provider_from_config_and_records_manifest(tmp_path: Path) -> None:
+    import json
+
+    config = tmp_path / "fake-config.yaml"
+    results_root = tmp_path / "results"
+    config.write_text(
+        "\n".join(
+            [
+                "seed: 42",
+                "runs: 1",
+                "architectures: [stateful]",
+                f"tasks: {TASK_FIXTURE}",
+                "provider: fake",
+                "model: fixture-fake",
+                f"results_root: {results_root}",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    result = runner.invoke(
+        app,
+        ["run", "--config", str(config), "--limit", "1", "--runs", "1", "--run-id", "cfg-provider"],
+    )
+    assert result.exit_code == 0, result.stdout
+    manifest = json.loads(
+        (results_root / "cfg-provider" / "manifest.json").read_text(encoding="utf-8")
+    )
+    assert manifest["provider"] == "fake"
+    assert manifest["model"] == "fixture-fake"
+    assert manifest["seed"] == 42
+
+
+def test_run_remote_provider_from_config_requires_model(tmp_path: Path) -> None:
+    config = tmp_path / "remote-config.yaml"
+    config.write_text(
+        "\n".join(
+            [
+                "seed: 42",
+                "runs: 1",
+                f"tasks: {TASK_FIXTURE}",
+                "provider: gemini",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    result = runner.invoke(app, ["run", "--config", str(config), "--limit", "1"])
+    assert result.exit_code == 1
+    assert "--model" in (result.stdout + (result.stderr or ""))
