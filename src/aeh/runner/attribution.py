@@ -288,8 +288,8 @@ def _pair_refs(fault: RunTrace | None, counterfactual: RunTrace | None) -> dict[
 
 
 def _safe_name(value: str) -> str:
-    # Execution ids contain colons; make filename safe but deterministic.
-    return "".join(ch if ch.isalnum() or ch in {"-", "_", ".", ":"} else "_" for ch in value)
+    # Execution ids contain colons; make filename safe but deterministic (Windows-safe).
+    return "".join(ch if ch.isalnum() or ch in {"-", "_", "."} else "_" for ch in value)
 
 
 def _json_safe(value: Any) -> Any:

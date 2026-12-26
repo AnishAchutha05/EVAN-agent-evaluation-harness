@@ -81,7 +81,10 @@ def run_all(
     return findings
 
 
+_WINDOWS_UNSAFE = str.maketrans({":": "_", "<": "_", ">": "_", '"': "_", "|": "_", "?": "_", "*": "_"})
+
+
 def _safe_component(value: str) -> str:
     if not value or value in {".", ".."} or "/" in value or "\\" in value:
         raise ValueError(f"unsafe trace path component: {value!r}")
-    return value
+    return value.translate(_WINDOWS_UNSAFE)

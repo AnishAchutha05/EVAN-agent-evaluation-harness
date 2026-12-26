@@ -323,22 +323,36 @@ def run(
     if str(provider or "").strip().lower() == "fake" and os.environ.get("AEH_ALLOW_SCRIPTED_PROVIDER") != "1":
         err_console.print("Scripted/fake provider is disabled. Configure a real model provider.")
         raise typer.Exit(code=1)
-    # Load any custom architectures (pkg.module:Class) before resolving names.
+    # Load custom architectures from manifests (static discovery; NO host import of untrusted code).
+    from aeh.sandbox.manifest import load_manifest
+    from aeh.sandbox.manager import SandboxManager
+
+    manifest_by_id = {}
     loaded_custom_names: list[str] = []
     for target in custom_arch:
+        if ':' in target and not target.lower().endswith(('.yaml', '.yml', '.json')) and not Path(target).is_dir():
+            err_console.print(
+                "Custom architecture error: in-process loading is disabled for security. Provide an architecture manifest (aeh.architecture.yaml/json) or a directory containing one."
+            )
+            raise typer.Exit(code=2)
         try:
-            name = architecture_registry.load_custom(target)
-            loaded_custom_names.append(name)
-            console.print(f"Loaded custom architecture: {name} ({target})")
-        except Exception as exc:  # noqa: BLE001
+            manifest = load_manifest(target)
+            if manifest.architecture_id in manifest_by_id:
+                err_console.print(f"Custom architecture error: duplicate architecture_id: {manifest.architecture_id}")
+                raise typer.Exit(code=2)
+            manifest_by_id[manifest.architecture_id] = manifest
+            loaded_custom_names.append(manifest.architecture_id)
+            console.print(f"Discovered custom architecture manifest: {manifest.architecture_id} ({manifest.manifest_path})")
+        except typer.Exit:
+            raise
+        except Exception as exc:
             err_console.print(f"Custom architecture error: {exc}")
-            raise typer.Exit(code=1) from None
+            raise typer.Exit(code=2)
 
     architectures = list(cfg.get("architectures", list(architecture_registry.names())))
     if only:
         architectures = [a.strip() for a in only.split(",") if a.strip()]
     elif loaded_custom_names:
-        # If custom arches were loaded explicitly, run them (plus keep config arches if room allows is user's choice via --only).
         architectures = loaded_custom_names
     tasks_path = Path(str(cfg.get("tasks", "")))
     if not str(tasks_path):
@@ -431,6 +445,21 @@ def run(
 
     results_root = Path(str(cfg.get("results_root", "results")))
     run_id = run_id_opt or new_run_id(seed)
+
+    # Create one independent sandbox per selected architecture.
+    sandbox_manager = SandboxManager(root=str(results_root / '_sandboxes' / run_id))
+    try:
+        sandbox_manager.validate_selection(architectures, known_builtins=set(architecture_registry.names()), known_custom=set(manifest_by_id.keys()))
+        for arch_id in architectures:
+            if arch_id in manifest_by_id:
+                sandbox_manager.create_custom_sandbox(manifest_by_id[arch_id])
+                console.print(f"Started sandboxed custom worker: {arch_id}")
+            else:
+                sandbox_manager.create_builtin_sandbox(arch_id)
+    except Exception as exc:
+        sandbox_manager.terminate_all()
+        err_console.print(f"Sandbox error: {exc}")
+        raise typer.Exit(code=2)
     run_dir = results_root / run_id
     manifest_path = run_dir / "manifest.json"
     if manifest_path.is_file():
@@ -485,10 +514,14 @@ def run(
                 run_id=run_id,
                 progress_callback=_cb,
                 max_new_executions=max_executions,
+                agent_factory=sandbox_manager.get_agent,
             )
     except KeyboardInterrupt:
         interrupted = True
         err_console.print("\nInterrupted. Traces already written are kept on disk.")
+    finally:
+        if 'sandbox_manager' in locals() and sandbox_manager is not None:
+            sandbox_manager.terminate_all()
 
     if summary is None:
         # Interrupted before run_plan returned; report what we can.
