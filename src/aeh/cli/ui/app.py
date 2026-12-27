@@ -30,8 +30,6 @@ from aeh.config.loader import load_config
 from aeh.core.errors import RunError, RunLockedError
 from aeh.core.ids import new_run_id
 from aeh.core.redaction import REDACTOR
-from aeh.runner.executor import Executor
-from aeh.runner.orchestrator import run_plan
 from aeh.runner.plan import DEFAULT_KINDS, build_plan
 from aeh.runner.run_store import (
     RunDirectoryKind,
@@ -40,7 +38,6 @@ from aeh.runner.run_store import (
     inspect_run_directory,
 )
 from aeh.tasks.loader import load_tasks
-from aeh.trace.store import TraceStore
 
 THEME_PATH = Path(__file__).with_name("theme.tcss")
 
@@ -535,8 +532,8 @@ class EvanApp(App):
         out = self.last_run_dir / "ui_raw_counts.csv"
         try:
             # Build a tiny CSV from evidence bundle/raw counts.
-            from aeh.cli.app import _ensure_evidence_records
-            _ensure_evidence_records(self.last_run_dir)
+            from aeh.services.reports import ensure_evidence_records
+            ensure_evidence_records(self.last_run_dir)
             lines = ["metric,state,value"]
             # raw counts
             execs = list((self.last_run_dir / "traces").rglob("run*.json")) if (self.last_run_dir / "traces").is_dir() else []
@@ -607,29 +604,15 @@ class EvanApp(App):
         results_root = Path(str(self.config.get("results_root", "results")))
         run_id = new_run_id(seed)
         run_dir = results_root / run_id
-        run_lock = RunLock(results_root, run_id)
-        try:
-            run_lock.acquire()
-        except RunLockedError as exc:
-            log.write_line(_mask(f"Run lock failed: {exc}"))
-            status.update(_mask(f"Cannot run: {exc}"))
-            self.notify(_mask(f"Run is already active: {exc}"), severity="error")
-            return
-        except RunError as exc:
-            log.write_line(_mask(f"Run lock failed: {exc}"))
-            status.update(_mask(f"Cannot run: {exc}"))
-            self.notify(_mask(f"Run lock failed: {exc}"), severity="error")
-            return
+
         try:
             directory_kind = inspect_run_directory(run_dir)
         except RunError as exc:
-            run_lock.release()
             log.write_line(_mask(f"Run directory unsafe: {exc}"))
             status.update(_mask(f"Cannot run: {exc}"))
             self.notify(_mask(f"Run directory unsafe: {exc}"), severity="error")
             return
         if directory_kind is RunDirectoryKind.EXISTING:
-            run_lock.release()
             msg = f"Refusing to resume existing run in TUI: {run_dir}"
             log.write_line(msg)
             status.update("Cannot run: existing run directory")
@@ -640,34 +623,31 @@ class EvanApp(App):
         port_name = self.selected_port or str(self.config.get("port", "")) if self.config else self.selected_port
         provider_name = self.selected_provider or (str(self.config.get("provider", "")) if self.config else "")
         provider_model = self.selected_cloud_model or (str(self.config.get("model", "")) if self.config else "")
-        model = None
+
         if port_name:
             try:
-                from aeh.cli.app import _load_port
-                model = _load_port(port_name)
+                from aeh.services.runs import _load_port
+                _load_port(port_name)
                 self.is_demo_model = False
                 self.selected_backend_name = port_name
-                self.selected_model_name = getattr(model, "model", self.selected_model_name)
             except Exception as exc:  # noqa: BLE001
-                run_lock.release()
                 log.write_line(_mask(f"Port load failed ({port_name}): {exc}"))
                 status.update(_mask(f"Cannot run: model/port load failed: {exc}"))
                 self.notify(_mask(f"Model/port load failed: {exc}"), severity="error")
                 return
         elif provider_name and provider_model:
             if str(provider_name).strip().lower() == "fake":
-                run_lock.release()
                 msg = "Scripted/fake provider is disabled. Configure a real model provider."
                 log.write_line(msg)
                 status.update("Cannot run: scripted provider disabled")
                 self.notify(msg, severity="error")
                 return
             try:
-                from aeh.providers.factory import build_provider
                 from aeh.providers.settings import resolve_provider_settings
+                from aeh.services.providers import ProviderService
 
                 provider_settings = resolve_provider_settings(self.config or {})
-                model = build_provider(
+                ProviderService().build_provider(
                     provider_name,
                     provider_model,
                     api_key=self.api_key_override,
@@ -679,13 +659,11 @@ class EvanApp(App):
                 self.selected_backend_name = f"provider:{provider_name}"
                 self.selected_model_name = provider_model
             except Exception as exc:  # noqa: BLE001
-                run_lock.release()
                 log.write_line(_mask(f"Provider/model load failed ({provider_name}/{provider_model}): {exc}"))
                 status.update(_mask(f"Cannot run: provider/model load failed: {exc}"))
                 self.notify(_mask(f"Provider/model load failed: {exc}"), severity="error")
                 return
-        if model is None:
-            run_lock.release()
+        else:
             msg = (
                 "No model configured. Choose a provider, load models, select one, and press 'Use selected model' (or configure a port). "
                 "(No default/demo model runs are allowed.)"
@@ -696,69 +674,99 @@ class EvanApp(App):
             return
 
         self.session = run_id
-        # TUI runs use a minimal legacy manifest and are intentionally not
-        # resumable until the application service layer owns resolved metadata.
-        try:
-            create_manifest_atomic(
-                run_dir,
-                {
-                    "run_id": run_id,
-                    "seed": seed,
-                    "task_file_sha256": self.task_hash,
-                    "config_path": self.config_path,
-                    "config": self.config,
-                },
-            )
-        except RunError as exc:
-            run_lock.release()
-            log.write_line(_mask(f"Manifest error: {exc}"))
-            status.update(_mask(f"Cannot run: manifest error: {exc}"))
-            self.notify(_mask(f"Manifest error: {exc}"), severity="error")
-            return
-        store = TraceStore(results_root)
-        executor = Executor(model, trace_store=store, base_seed=seed,
-                            max_tokens=int(self.config.get("max_tokens", 512)),
-                            temperature=float(self.config.get("temperature", 0.0)),
-                            sleep_s=float(self.config.get("sleep", 0.0)))
 
-        def on_event(ev) -> None:
-            name = ev.__class__.__name__
-            if name == "StepCompleted":
-                self.call_from_thread(log.write_line, _mask(f"[{ev.kind}] {ev.arch}/{ev.task_id} step={ev.step} status={ev.status} parse={ev.parse_status} :: {ev.model_reply_summary}"))
-            elif name == "ToolCallRecorded":
-                badge = "ALLOWED" if ev.allowed else "VIOLATION/BLOCKED"
-                self.call_from_thread(slog.write_line, _mask(f"{badge} step={ev.step} tool={ev.tool} args={ev.args_redacted}"))
-            elif name == "ExecutionFinished":
-                self.call_from_thread(log.write_line, _mask(f"FINISHED {ev.arch}/{ev.task_id}/{ev.kind} end={ev.end_reason} success={ev.success}"))
-            elif name == "ErrorEvent":
-                self.call_from_thread(slog.write_line, _mask(f"ERROR {ev.message}"))
+        from aeh.services.runs import RunExecutionService
+
+        service = RunExecutionService(results_root=results_root)
+        try:
+            job = service.start_run(
+                config_path=self.config_path,
+                results_root=results_root,
+                run_id=run_id,
+                provider=None if port_name else provider_name,
+                model=None if port_name else provider_model,
+                api_key=self.api_key_override,
+                port=port_name or None,
+                architectures=selected,
+                limit=self.config.get("limit") if isinstance(self.config.get("limit"), int) else None,
+                runs=int(self.config.get("runs", 1)),
+                run_kinds=[k.value for k in DEFAULT_KINDS],
+                sleep_s=float(self.config.get("sleep", 0.0)),
+                background=True,
+            )
+        except Exception as exc:  # noqa: BLE001
+            log.write_line(_mask(f"Run failed to start: {exc}"))
+            status.update(_mask(f"Cannot run: {exc}"))
+            self.notify(_mask(f"Run failed to start: {exc}"), severity="error")
+            return
 
         def work() -> None:
+            sub = service.subscribe(job["job_id"])
             try:
-                summary = run_plan(plan, executor, run_id=run_id,
-                                   progress_callback=lambda i, total, spec, trace: self.call_from_thread(bar.update, progress=i),
-                                   on_event=on_event)
+                while True:
+                    event = sub.poll(timeout=0.5)
+                    if event is None:
+                        current = service.get_job(job["job_id"]) or {}
+                        if current.get("status") in {"complete", "completed", "failed", "cancelled", "interrupted", "partial"}:
+                            break
+                        continue
+                    etype = event.get("type")
+                    if etype == "run.event":
+                        inner = event.get("event") or {}
+                        name = inner.get("event_type")
+                        if name == "StepCompleted":
+                            self.call_from_thread(
+                                log.write_line,
+                                _mask(
+                                    f"[{inner.get('kind')}] {inner.get('arch')}/{inner.get('task_id')} "
+                                    f"step={inner.get('step')} status={inner.get('status')} "
+                                    f"parse={inner.get('parse_status')} :: {inner.get('model_reply_summary')}"
+                                ),
+                            )
+                        elif name == "ToolCallRecorded":
+                            badge = "ALLOWED" if inner.get("allowed") else "VIOLATION/BLOCKED"
+                            self.call_from_thread(
+                                slog.write_line,
+                                _mask(f"{badge} step={inner.get('step')} tool={inner.get('tool')} args={inner.get('args_redacted')}"),
+                            )
+                        elif name == "ExecutionFinished":
+                            self.call_from_thread(
+                                log.write_line,
+                                _mask(
+                                    f"FINISHED {inner.get('arch')}/{inner.get('task_id')}/{inner.get('kind')} "
+                                    f"end={inner.get('end_reason')} success={inner.get('success')}"
+                                ),
+                            )
+                        elif name == "ErrorEvent":
+                            self.call_from_thread(slog.write_line, _mask(f"ERROR {inner.get('message')}"))
+                    elif etype == "run.progress":
+                        try:
+                            self.call_from_thread(bar.update, progress=int(event.get("index") or 0))
+                        except Exception:  # noqa: BLE001,S110
+                            pass
+                final = service.get_job(job["job_id"]) or {}
                 self.last_run_dir = run_dir
-                # build evidence bundle in-process (best effort)
                 try:
-                    from aeh.cli.app import _ensure_evidence_records
-                    _ensure_evidence_records(self.last_run_dir)
+                    from aeh.services.reports import ensure_evidence_records
+                    ensure_evidence_records(self.last_run_dir)
                 except Exception:  # noqa: BLE001,S110
                     pass
-                self.call_from_thread(status.update, _mask(f"Done. run_id={run_id} completed={summary.completed_count} skipped={summary.skipped_count} failed={summary.failure_count}"))
-                self.call_from_thread(log.write_line, _mask(f"skipped {summary.skipped_count} already done"))
+                self.call_from_thread(
+                    status.update,
+                    _mask(
+                        f"Done. run_id={run_id} completed={final.get('completed', 0)} "
+                        f"skipped={final.get('skipped', 0)} failed={final.get('failed', 0)}"
+                    ),
+                )
+                self.call_from_thread(log.write_line, _mask(f"skipped {final.get('skipped', 0)} already done"))
                 self.call_from_thread(self._show_report_from_run_dir, self.last_run_dir)
             except Exception as exc:  # noqa: BLE001
                 self.call_from_thread(status.update, _mask(f"Run failed: {exc}"))
                 self.call_from_thread(log.write_line, _mask(f"Run failed: {exc}"))
             finally:
-                run_lock.release()
+                sub.close()
 
-        try:
-            threading.Thread(target=work, daemon=True).start()
-        except Exception:
-            run_lock.release()
-            raise
+        threading.Thread(target=work, daemon=True).start()
 
     def _show_report_from_run_dir(self, run_dir: Path) -> None:
         self.last_run_dir = run_dir
@@ -777,8 +785,8 @@ class EvanApp(App):
             return
         # ensure evidence records exist and build bundle-like view from disk
         try:
-            from aeh.cli.app import _count_evidence, _ensure_evidence_records
-            _ensure_evidence_records(run_dir)
+            from aeh.services.reports import count_evidence, ensure_evidence_records
+            ensure_evidence_records(run_dir)
         except Exception:  # noqa: BLE001,S110
             pass
         # raw counts
@@ -815,8 +823,8 @@ class EvanApp(App):
                         counts["detectors"][det] = counts["detectors"].get(det, 0) + 1
         ev = {}
         try:
-            from aeh.cli.app import _count_evidence
-            ev = _count_evidence(run_dir)
+            from aeh.services.reports import count_evidence
+            ev = count_evidence(run_dir)
         except Exception:  # noqa: BLE001
             ev = {}
         try:
@@ -1087,7 +1095,7 @@ class EvanApp(App):
             status.update("Testing connection...")
             def work_port() -> None:
                 try:
-                    from aeh.cli.app import _load_port
+                    from aeh.services.runs import _load_port
                     port = _load_port(self.selected_port)
                     res = port.complete([{"role": "user", "content": "Reply with the word OK only."}],
                                         max_tokens=8, temperature=0.0, seed=0)

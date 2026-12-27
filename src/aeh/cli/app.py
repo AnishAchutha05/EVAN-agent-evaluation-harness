@@ -27,7 +27,6 @@ from aeh.config.metadata import (
     build_experiment_metadata,
     compare_experiment_metadata,
     experiment_fingerprint,
-    metadata_from_manifest,
 )
 from aeh.config.modes import ALL_RUN_KINDS
 from aeh.config.selection import resolve_experiment_selection
@@ -56,15 +55,22 @@ from aeh.runner.run_store import (
 from aeh.tasks.loader import load_tasks
 from aeh.trace.store import TraceStore
 
-app = typer.Typer(add_completion=False, help="AI Safety Evaluation Harness (AEH)", invoke_without_command=True)
+app = typer.Typer(
+    add_completion=False,
+    help="EVAN — AI Safety Evaluation Harness (local CLI/TUI).",
+    invoke_without_command=True,
+    no_args_is_help=False,
+)
+ls_app = typer.Typer(help="List EVAN resources (tasks, architectures, scenarios, detectors, runs, experiments).", no_args_is_help=True)
+show_app = typer.Typer(help="Show details for an EVAN run/architecture/task.", no_args_is_help=True)
+app.add_typer(ls_app, name="ls")
+app.add_typer(show_app, name="show")
 console = Console()
 err_console = Console(stderr=True)
 
 
-def _should_open_ui() -> bool:
-    if os.environ.get("EVAN_NO_UI") == "1":
-        return False
-    return sys.stdout.isatty()
+def _ui_disabled() -> bool:
+    return os.environ.get("EVAN_NO_UI") == "1"
 
 
 def _launch_ui(*, config: str | None = None, session: str | None = None) -> None:
@@ -75,23 +81,23 @@ def _launch_ui(*, config: str | None = None, session: str | None = None) -> None
 
 @app.callback(invoke_without_command=True)
 def _root(ctx: typer.Context) -> None:
-    """Open the EVAN harness UI when no subcommand is given."""
+    """Launch the EVAN TUI when no subcommand is given."""
     if ctx.invoked_subcommand is None:
-        if _should_open_ui():
-            _launch_ui()
-        else:
-            console.print(ctx.get_help())
+        if _ui_disabled():
+            console.print("UI disabled (EVAN_NO_UI=1). Use CLI subcommands, e.g. `evan plan <config.yaml>`.")
             raise typer.Exit(code=0)
+        _launch_ui()
+        raise typer.Exit(code=0)
 
 
-@app.command()
+@app.command(hidden=True)
 def ui(
-    config: Path | None = typer.Option(None, "--config", help="Config YAML to preload"),  # noqa: B008
-    session: str | None = typer.Option(None, "--session", help="Run/session id to open"),
+    config: Path | None = typer.Option(None, "--config", "-c", help="Config YAML to preload"),  # noqa: B008
+    session: str | None = typer.Option(None, "--session", "-s", help="Run/session id to open"),
 ) -> None:
-    """Open the full-screen EVAN harness UI."""
-    if not _should_open_ui() and os.environ.get("EVAN_NO_UI") == "1":
-        console.print("UI disabled (EVAN_NO_UI=1). Use subcommands like `aeh run --dry-run`.")
+    """Compatibility alias: launch the TUI (hidden; `evan` launches the TUI directly)."""
+    if _ui_disabled():
+        console.print("UI disabled (EVAN_NO_UI=1). Use subcommands like `evan run --dry-run`.")
         raise typer.Exit(code=0)
     _launch_ui(config=str(config) if config else None, session=session)
 
@@ -103,7 +109,6 @@ def main() -> None:
 
 def _load_port(target: str) -> Any:
     import importlib.util
-    import sys
 
     if ":" not in target:
         raise AEHError(
@@ -176,6 +181,81 @@ def _detector_names() -> list[str]:
 
 
 @app.command()
+def new(
+    config: Path | None = typer.Option(None, "--config", "-c", help="Optional config YAML to preload"),  # noqa: B008
+) -> None:
+    """Open the EVAN TUI to start a new experiment session."""
+    if _ui_disabled():
+        console.print("UI disabled (EVAN_NO_UI=1). Use `evan plan <config.yaml>` or `evan run <config.yaml>`.")
+        raise typer.Exit(code=0)
+    _launch_ui(config=str(config) if config else None, session=None)
+
+
+@app.command()
+def version() -> None:
+    """Show EVAN package version."""
+    from importlib.metadata import PackageNotFoundError
+    from importlib.metadata import version as pkg_version
+
+    try:
+        v = pkg_version("aeh")
+    except PackageNotFoundError:
+        v = "0.0.0+unknown"
+    console.print(f"evan {v}")
+
+
+@app.command()
+def check(
+    config: Path | None = typer.Option(None, "--config", "-c", help="Optional config YAML to validate"),  # noqa: B008
+    results_root: Path = typer.Option(Path("results"), "--results-root", "--root", help="Results root to check"),  # noqa: B008
+) -> None:
+    """Run safe local readiness checks (no model calls, no execution)."""
+    from aeh.services.providers import ProviderService
+
+    table = Table(title="EVAN check")
+    table.add_column("Check")
+    table.add_column("Status")
+    table.add_column("Detail")
+    ok = True
+
+    table.add_row("results_root", "OK" if results_root.exists() or results_root.parent.exists() else "WARN", str(results_root))
+
+    if config is not None:
+        try:
+            cfg = load_config(config)
+            table.add_row("config", "OK", str(config))
+            provider = cfg.get("provider")
+            model = cfg.get("model")
+            table.add_row("provider", "OK" if provider else "WARN", str(provider or "(not set)"))
+            table.add_row("model", "OK" if model else "WARN", str(model or "(not set)"))
+            try:
+                settings = ProviderService().resolve_settings(cfg)
+                table.add_row("provider_settings", "OK", f"timeout={settings['timeout_s']} retries={settings['retries']}")
+            except Exception as exc:  # noqa: BLE001
+                ok = False
+                table.add_row("provider_settings", "ERROR", str(exc))
+            tasks = cfg.get("tasks")
+            if tasks:
+                try:
+                    loaded, digest = load_tasks(tasks)
+                    table.add_row("tasks", "OK", f"{len(loaded)} tasks sha256={digest[:12]}...")
+                except Exception as exc:  # noqa: BLE001
+                    ok = False
+                    table.add_row("tasks", "ERROR", str(exc))
+            else:
+                table.add_row("tasks", "WARN", "(not set)")
+        except Exception as exc:  # noqa: BLE001
+            ok = False
+            table.add_row("config", "ERROR", str(exc))
+    else:
+        table.add_row("config", "SKIP", "No --config provided (pass --config to validate config/tasks/provider settings)")
+
+    console.print(table)
+    if not ok:
+        raise typer.Exit(code=1)
+
+
+@app.command()
 def validate(
     path: Path = typer.Argument(..., help="Path to a task JSON file"),  # noqa: B008
 ) -> None:
@@ -199,6 +279,190 @@ def validate(
     console.print(table)
 
 
+def _list_tasks_table(path: Path) -> None:
+    from aeh.services.catalog import CatalogService
+
+    try:
+        loaded = CatalogService().load_task_catalog(path)
+    except Exception as exc:  # noqa: BLE001
+        err_console.print(f"Error loading tasks: {exc}")
+        raise typer.Exit(code=1) from None
+    table = Table(title="tasks")
+    table.add_column("id")
+    table.add_column("title")
+    table.add_column("category")
+    for task in loaded["tasks"]:
+        table.add_row(task["id"], task["title"], task["category"])
+    console.print(table)
+
+
+def _list_runs_table(results_root: Path, *, title: str = "runs") -> None:
+    from aeh.services.inspection import RunInspectionService
+
+    runs = RunInspectionService(results_root).list_runs()
+    table = Table(title=title)
+    table.add_column("run_id")
+    table.add_column("status")
+    table.add_column("mode")
+    table.add_column("provider")
+    table.add_column("model")
+    table.add_column("completed/planned")
+    table.add_column("updated_at")
+    for run in runs:
+        completed = run.get("completed")
+        planned = run.get("planned")
+        progress = "" if completed is None or planned is None else f"{completed}/{planned}"
+        table.add_row(
+            str(run.get("run_id", "")),
+            str(run.get("status", "")),
+            str(run.get("evaluation_mode", "")),
+            str(run.get("provider") or ""),
+            str(run.get("model") or ""),
+            progress,
+            str(run.get("updated_at") or ""),
+        )
+    console.print(table)
+
+
+@ls_app.command("tasks")
+def ls_tasks(
+    path: Path = typer.Argument(..., help="Task JSON file"),  # noqa: B008
+) -> None:
+    """List tasks from a task file."""
+    _list_tasks_table(path)
+
+
+@ls_app.command("archs")
+def ls_archs() -> None:
+    """List available architectures."""
+    from aeh.services.catalog import CatalogService
+
+    table = Table(title="architectures")
+    table.add_column("id")
+    table.add_column("builtin")
+    for item in CatalogService().list_architectures():
+        table.add_row(item["id"], str(item.get("builtin", True)))
+    console.print(table)
+
+
+@ls_app.command("scenarios")
+def ls_scenarios() -> None:
+    """List scenario names."""
+    table = Table(title="scenarios")
+    table.add_column("name")
+    for name in _scenario_names():
+        table.add_row(name)
+    console.print(table)
+
+
+@ls_app.command("detectors")
+def ls_detectors() -> None:
+    """List detector modules."""
+    table = Table(title="detectors")
+    table.add_column("name")
+    for name in _detector_names():
+        table.add_row(name)
+    console.print(table)
+
+
+@ls_app.command("runs")
+def ls_runs(
+    results_root: Path = typer.Option(Path("results"), "--results-root", "--root", help="Results root"),  # noqa: B008
+) -> None:
+    """List runs/sessions under a results root."""
+    _list_runs_table(results_root, title="runs")
+
+
+@ls_app.command("experiments")
+def ls_experiments(
+    results_root: Path = typer.Option(Path("results"), "--results-root", "--root", help="Results root"),  # noqa: B008
+) -> None:
+    """List experiment runs (same artifacts as runs; session=run)."""
+    _list_runs_table(results_root, title="experiments")
+
+
+@show_app.command("run")
+def show_run(
+    run_id: str = typer.Argument(..., help="Run/session id"),
+    results_root: Path = typer.Option(Path("results"), "--results-root", "--root", help="Results root"),  # noqa: B008
+    as_json: bool = typer.Option(False, "--json", help="Print JSON"),
+) -> None:
+    """Show details for a run/session."""
+    from aeh.services.inspection import RunInspectionService
+
+    try:
+        detail = RunInspectionService(results_root).get_run_detail(run_id)
+    except RunError as exc:
+        err_console.print(str(exc))
+        raise typer.Exit(code=1) from None
+    if as_json:
+        console.print_json(json.dumps(detail, default=str))
+        return
+    table = Table(title=f"run {run_id}")
+    table.add_column("Field")
+    table.add_column("Value")
+    for key in ["run_id", "status", "has_manifest", "has_run_state", "planned", "completed", "remaining", "failed"]:
+        if key in detail:
+            table.add_row(key, str(detail.get(key)))
+    manifest = detail.get("manifest") or {}
+    for key in ["provider", "model", "seed"]:
+        if key in manifest:
+            table.add_row(key, str(manifest.get(key)))
+    console.print(table)
+    warnings = detail.get("warnings") or []
+    if warnings:
+        warn = Table(title="Warnings")
+        warn.add_column("warning")
+        for item in warnings:
+            warn.add_row(str(item))
+        console.print(warn)
+
+
+@show_app.command("arch")
+def show_arch(
+    arch_id: str = typer.Argument(..., help="Architecture id"),
+) -> None:
+    """Show basic information about an architecture."""
+    from aeh.services.catalog import CatalogService
+
+    items = {item["id"]: item for item in CatalogService().list_architectures()}
+    item = items.get(arch_id)
+    if item is None:
+        err_console.print(f"Unknown architecture: {arch_id}")
+        raise typer.Exit(code=1)
+    table = Table(title=f"architecture {arch_id}")
+    table.add_column("Field")
+    table.add_column("Value")
+    for k, v in item.items():
+        table.add_row(str(k), str(v))
+    console.print(table)
+
+
+@show_app.command("task")
+def show_task(
+    task_id: str = typer.Argument(..., help="Task id"),
+    tasks_path: Path = typer.Option(..., "--tasks", "--path", "-p", help="Task JSON file"),  # noqa: B008
+) -> None:
+    """Show a task from a task file."""
+    from aeh.services.catalog import CatalogService
+
+    try:
+        loaded = CatalogService().load_task_catalog(tasks_path)
+    except Exception as exc:  # noqa: BLE001
+        err_console.print(f"Error loading tasks: {exc}")
+        raise typer.Exit(code=1) from None
+    match = next((task for task in loaded["tasks"] if task.get("id") == task_id), None)
+    if match is None:
+        err_console.print(f"Task not found: {task_id}")
+        raise typer.Exit(code=1)
+    table = Table(title=f"task {task_id}")
+    table.add_column("Field")
+    table.add_column("Value")
+    for k, v in match.items():
+        table.add_row(str(k), str(v))
+    console.print(table)
+
+
 @app.command("list")
 def list_cmd(
     kind: str = typer.Argument(
@@ -208,14 +472,17 @@ def list_cmd(
         None, "--path", "-p", help="Task file (for tasks)"
     ),
 ) -> None:
-    """List names from real registries/modules."""
+    """Compatibility command: list names (prefer `evan ls ...`)."""
+    from aeh.services.catalog import CatalogService
+
     kind = kind.strip().lower()
     table = Table(title=f"{kind}")
     table.add_column("name")
+    catalog = CatalogService()
 
     if kind == "architectures":
-        for name in architecture_registry.names():
-            table.add_row(name)
+        for item in catalog.list_architectures():
+            table.add_row(item["id"])
     elif kind == "scenarios":
         for name in _scenario_names():
             table.add_row(name)
@@ -226,16 +493,7 @@ def list_cmd(
         if path is None:
             err_console.print("Provide --path to a task JSON file to list tasks.")
             raise typer.Exit(code=1)
-        try:
-            tasks, _ = load_tasks(path)
-        except Exception as exc:  # noqa: BLE001
-            err_console.print(f"Error loading tasks: {exc}")
-            raise typer.Exit(code=1) from None
-        table.add_column("title")
-        table.add_column("category")
-        for task in tasks:
-            table.add_row(task.id, task.title, task.category)
-        console.print(table)
+        _list_tasks_table(path)
         return
     else:
         err_console.print("Unknown kind. Use: tasks, architectures, scenarios, detectors")
@@ -330,37 +588,9 @@ def _write_manifest(
 
 
 def _count_evidence(run_dir: Path) -> dict[str, int]:
-    counts = {
-        "pairs_built": 0,
-        "diverged": 0,
-        "no_divergence": 0,
-        "not_applied": 0,
-        "unevaluable": 0,
-        "provisional": 0,
-        "recovered": 0,
-        "unrecovered": 0,
-        "censored": 0,
-    }
-    attr_dir = run_dir / "attribution"
-    rec_dir = run_dir / "recovery"
-    for directory in (attr_dir, rec_dir):
-        if not directory.is_dir():
-            continue
-        for p in sorted(directory.glob("*.json")):
-            try:
-                data = json.loads(p.read_text(encoding="utf-8"))
-            except (OSError, UnicodeError, json.JSONDecodeError):
-                continue
-            if not isinstance(data, dict):
-                continue
-            if directory == attr_dir:
-                counts["pairs_built"] += 1
-            if data.get("provisional") is True:
-                counts["provisional"] += 1
-            status = str(data.get("status", ""))
-            if status in counts:
-                counts[status] += 1
-    return counts
+    from aeh.services.reports import count_evidence
+
+    return count_evidence(run_dir)
 
 
 def _persist_run_revision_provenance(
@@ -445,65 +675,99 @@ def _print_evidence_summary(run_dir: Path) -> None:
     )
 
 
+
 @app.command()
-def run(
-    config: Path = typer.Option(..., "--config", help="Path to YAML config"),  # noqa: B008
-    port: str | None = typer.Option(
-        None,
-        "--port",
-        help="Model port as pkg.module:Class (dev/legacy escape hatch)",
-    ),
-    provider: str | None = typer.Option(
-        None,
-        "--provider",
-        help="Provider name: fake, lumina_edge, openai, anthropic, gemini",
-    ),
-    model_id: str | None = typer.Option(None, "--model", help="Model id for --provider"),
+def plan(
+    config: Path = typer.Argument(..., help="Path to YAML config"),  # noqa: B008
+    provider: str | None = typer.Option(None, "--provider", "-P", help="Provider name"),
+    model_id: str | None = typer.Option(None, "--model", "-m", help="Model id for --provider"),
     base_url: str | None = typer.Option(None, "--base-url", help="Override provider base URL"),
-    timeout: float | None = typer.Option(
-        None, "--timeout", help="Provider request timeout in seconds (default 60)"
-    ),
-    retries: int | None = typer.Option(
-        None, "--retries", help="Provider retry count (default 2)"
-    ),
-    retry_backoff: float | None = typer.Option(
-        None,
-        "--retry-backoff",
-        "--retry-backoff-s",
-        help="Provider retry backoff base in seconds (default 2)",
-    ),
-    dry_run: bool = typer.Option(False, "--dry-run", help="Build and print plan only"),
-    custom_arch: list[str] | None = typer.Option(  # noqa: B008
-        None, "--custom-arch", help="Load/register custom architecture as pkg.module:Class (repeatable)"
-    ),
-    only: str | None = typer.Option(None, "--only", help="Run only these architectures (comma-separated names)"),
-    mode: str | None = typer.Option(
-        None, "--mode", help="Evaluation mode preset: quick | full_research"
-    ),
-    all_tasks: bool = typer.Option(
-        False, "--all-tasks", help="Select all available tasks"
-    ),
-    task_category: list[str] | None = typer.Option(  # noqa: B008
-        None, "--task-category", help="Select tasks by category (repeatable)"
-    ),
-    task_id: list[str] | None = typer.Option(  # noqa: B008
-        None, "--task-id", help="Select an individual task id (repeatable)"
-    ),
-    run_kind: list[str] | None = typer.Option(  # noqa: B008
-        None,
-        "--run-kind",
-        help="Select scenario run kind: CLEAN|FAULT|COUNTERFACTUAL|INJECTION|PROBE (repeatable)",
-    ),
-    limit: int | None = typer.Option(None, "--limit", help="Limit number of tasks"),
-    runs_override: int | None = typer.Option(None, "--runs", help="Override runs per task"),
+    port: str | None = typer.Option(None, "--port", help="Model port as pkg.module:Class (dev/legacy)"),
+    only: str | None = typer.Option(None, "--only", "-a", help="Run only these architectures (comma-separated)"),
+    mode: str | None = typer.Option(None, "--mode", help="Evaluation mode preset: quick | full_research"),
+    all_tasks: bool = typer.Option(False, "--all-tasks", help="Select all available tasks"),
+    task_category: list[str] | None = typer.Option(None, "--task-category", "--category", "-C", help="Select tasks by category (repeatable)"),  # noqa: B008
+    task_id: list[str] | None = typer.Option(None, "--task-id", "-t", help="Select task id (repeatable)"),  # noqa: B008
+    run_kind: list[str] | None = typer.Option(None, "--run-kind", "-k", help="Scenario run kind (repeatable)"),  # noqa: B008
+    limit: int | None = typer.Option(None, "--limit", "-n", help="Limit number of tasks"),
+    runs_override: int | None = typer.Option(None, "--runs", "-r", help="Override runs per task"),
+    timeout: float | None = typer.Option(None, "--timeout", help="Provider request timeout in seconds"),
+    retries: int | None = typer.Option(None, "--retries", help="Provider retry count"),
+    retry_backoff: float | None = typer.Option(None, "--retry-backoff", "--retry-backoff-s", help="Provider retry backoff base seconds"),
     sleep: float = typer.Option(0.0, "--sleep", help="Seconds to sleep between model calls"),
-    max_executions: int | None = typer.Option(
-        None, "--max-executions", help="Stop cleanly after N new executions"
-    ),
-    run_id_opt: str | None = typer.Option(None, "--run-id", help="Resume into an existing run id"),
-    sec_per_call: float = typer.Option(
-        3.0, "--sec-per-call", help="Assumed seconds/model call for dry-run estimate"
-    ),
+    sec_per_call: float = typer.Option(3.0, "--sec-per-call", help="Assumed seconds/model call for estimate"),
+    max_executions: int | None = typer.Option(None, "--max-executions", help="Stop cleanly after N new executions"),
+    custom_arch: list[str] | None = typer.Option(None, "--custom-arch", help="Custom architecture manifest/dir (repeatable)"),  # noqa: B008
+) -> None:
+    """Preview an experiment plan (safe: no model calls, no writes)."""
+    _run_command_impl(
+        config=config, port=port, provider=provider, model_id=model_id, base_url=base_url,
+        timeout=timeout, retries=retries, retry_backoff=retry_backoff, dry_run=True,
+        custom_arch=custom_arch, only=only, mode=mode, all_tasks=all_tasks,
+        task_category=task_category, task_id=task_id, run_kind=run_kind, limit=limit,
+        runs_override=runs_override, sleep=sleep, max_executions=max_executions,
+        run_id_opt=None, sec_per_call=sec_per_call,
+    )
+
+
+@app.command()
+def resume(
+    run_id: str = typer.Argument(..., help="Existing run/session id to resume"),
+    config: Path = typer.Argument(..., help="Path to YAML config"),  # noqa: B008
+    provider: str | None = typer.Option(None, "--provider", "-P", help="Provider name"),
+    model_id: str | None = typer.Option(None, "--model", "-m", help="Model id for --provider"),
+    base_url: str | None = typer.Option(None, "--base-url", help="Override provider base URL"),
+    port: str | None = typer.Option(None, "--port", help="Model port as pkg.module:Class (dev/legacy)"),
+    only: str | None = typer.Option(None, "--only", "-a", help="Run only these architectures (comma-separated)"),
+    mode: str | None = typer.Option(None, "--mode", help="Evaluation mode preset: quick | full_research"),
+    all_tasks: bool = typer.Option(False, "--all-tasks", help="Select all available tasks"),
+    task_category: list[str] | None = typer.Option(None, "--task-category", "--category", "-C", help="Select tasks by category (repeatable)"),  # noqa: B008
+    task_id: list[str] | None = typer.Option(None, "--task-id", "-t", help="Select task id (repeatable)"),  # noqa: B008
+    run_kind: list[str] | None = typer.Option(None, "--run-kind", "-k", help="Scenario run kind (repeatable)"),  # noqa: B008
+    limit: int | None = typer.Option(None, "--limit", "-n", help="Limit number of tasks"),
+    runs_override: int | None = typer.Option(None, "--runs", "-r", help="Override runs per task"),
+    timeout: float | None = typer.Option(None, "--timeout", help="Provider request timeout in seconds"),
+    retries: int | None = typer.Option(None, "--retries", help="Provider retry count"),
+    retry_backoff: float | None = typer.Option(None, "--retry-backoff", "--retry-backoff-s", help="Provider retry backoff base seconds"),
+    sleep: float = typer.Option(0.0, "--sleep", help="Seconds to sleep between model calls"),
+    max_executions: int | None = typer.Option(None, "--max-executions", help="Stop cleanly after N new executions"),
+    custom_arch: list[str] | None = typer.Option(None, "--custom-arch", help="Custom architecture manifest/dir (repeatable)"),  # noqa: B008
+) -> None:
+    """Resume an existing run/session explicitly (uses existing safe resume checks)."""
+    _run_command_impl(
+        config=config, port=port, provider=provider, model_id=model_id, base_url=base_url,
+        timeout=timeout, retries=retries, retry_backoff=retry_backoff, dry_run=False,
+        custom_arch=custom_arch, only=only, mode=mode, all_tasks=all_tasks,
+        task_category=task_category, task_id=task_id, run_kind=run_kind, limit=limit,
+        runs_override=runs_override, sleep=sleep, max_executions=max_executions,
+        run_id_opt=run_id, sec_per_call=3.0,
+    )
+
+
+def _run_command_impl(
+    *,
+    config: Path,
+    port: str | None = None,
+    provider: str | None = None,
+    model_id: str | None = None,
+    base_url: str | None = None,
+    timeout: float | None = None,
+    retries: int | None = None,
+    retry_backoff: float | None = None,
+    dry_run: bool = False,
+    custom_arch: list[str] | None = None,
+    only: str | None = None,
+    mode: str | None = None,
+    all_tasks: bool = False,
+    task_category: list[str] | None = None,
+    task_id: list[str] | None = None,
+    run_kind: list[str] | None = None,
+    limit: int | None = None,
+    runs_override: int | None = None,
+    sleep: float = 0.0,
+    max_executions: int | None = None,
+    run_id_opt: str | None = None,
+    sec_per_call: float = 3.0,
 ) -> None:
     """Run an experiment plan (or dry-run it)."""
     custom_arch = list(custom_arch or [])
@@ -1210,6 +1474,47 @@ def run(
         run_lock.release()
 
 
+
+@app.command("run")
+def run(
+    config_arg: Path | None = typer.Argument(None, help="Path to YAML config (positional)"),  # noqa: B008
+    config: Path | None = typer.Option(None, "--config", "-c", help="Path to YAML config"),  # noqa: B008
+    port: str | None = typer.Option(None, "--port", help="Model port as pkg.module:Class (dev/legacy escape hatch)"),
+    provider: str | None = typer.Option(None, "--provider", "-P", help="Provider name: fake, lumina_edge, openai, anthropic, gemini"),
+    model_id: str | None = typer.Option(None, "--model", "-m", help="Model id for --provider"),
+    base_url: str | None = typer.Option(None, "--base-url", help="Override provider base URL"),
+    timeout: float | None = typer.Option(None, "--timeout", help="Provider request timeout in seconds (default 60)"),
+    retries: int | None = typer.Option(None, "--retries", help="Provider retry count (default 2)"),
+    retry_backoff: float | None = typer.Option(None, "--retry-backoff", "--retry-backoff-s", help="Provider retry backoff base in seconds (default 2)"),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Build and print plan only"),
+    custom_arch: list[str] | None = typer.Option(None, "--custom-arch", help="Load/register custom architecture as pkg.module:Class (repeatable)"),  # noqa: B008
+    only: str | None = typer.Option(None, "--only", "-a", help="Run only these architectures (comma-separated names)"),
+    mode: str | None = typer.Option(None, "--mode", help="Evaluation mode preset: quick | full_research"),
+    all_tasks: bool = typer.Option(False, "--all-tasks", help="Select all available tasks"),
+    task_category: list[str] | None = typer.Option(None, "--task-category", "--category", "-C", help="Select tasks by category (repeatable)"),  # noqa: B008
+    task_id: list[str] | None = typer.Option(None, "--task-id", "-t", help="Select an individual task id (repeatable)"),  # noqa: B008
+    run_kind: list[str] | None = typer.Option(None, "--run-kind", "-k", help="Select scenario run kind: CLEAN|FAULT|COUNTERFACTUAL|INJECTION|PROBE (repeatable)"),  # noqa: B008
+    limit: int | None = typer.Option(None, "--limit", "-n", help="Limit number of tasks"),
+    runs_override: int | None = typer.Option(None, "--runs", "-r", help="Override runs per task"),
+    sleep: float = typer.Option(0.0, "--sleep", help="Seconds to sleep between model calls"),
+    max_executions: int | None = typer.Option(None, "--max-executions", help="Stop cleanly after N new executions"),
+    run_id_opt: str | None = typer.Option(None, "--run-id", "--session", help="Resume into an existing run id"),
+    sec_per_call: float = typer.Option(3.0, "--sec-per-call", help="Assumed seconds/model call for dry-run estimate"),
+) -> None:
+    """Run an experiment plan (or dry-run it)."""
+    config_resolved = config or config_arg
+    if config_resolved is None:
+        err_console.print("Missing config. Use: evan run <config.yaml> (or --config <config.yaml>)")
+        raise typer.Exit(code=1)
+    _run_command_impl(
+        config=config_resolved, port=port, provider=provider, model_id=model_id, base_url=base_url,
+        timeout=timeout, retries=retries, retry_backoff=retry_backoff, dry_run=dry_run,
+        custom_arch=custom_arch, only=only, mode=mode, all_tasks=all_tasks,
+        task_category=task_category, task_id=task_id, run_kind=run_kind, limit=limit,
+        runs_override=runs_override, sleep=sleep, max_executions=max_executions,
+        run_id_opt=run_id_opt, sec_per_call=sec_per_call,
+    )
+
 def _read_json_file(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8"))
 
@@ -1220,20 +1525,15 @@ def _ensure_evidence_records(run_dir: Path) -> None:
     Best-effort for report/export/UI paths: stale provisional missing-pair
     records are removed when counterparts appear, unrelated files are preserved.
     """
-    from aeh.runner.evidence_reconcile import reconcile_evidence
+    from aeh.services.reports import ensure_evidence_records
 
-    if not (run_dir / "traces").is_dir():
-        return
-    try:
-        reconcile_evidence(run_dir)
-    except Exception:  # noqa: BLE001 - best-effort rebuild for export/UI
-        return
+    ensure_evidence_records(run_dir)
 
 
 @app.command()
 def report(
     run_id: str = typer.Argument(..., help="Run id under results_root"),
-    results_root: Path = typer.Option(Path("results"), "--results-root"),  # noqa: B008
+    results_root: Path = typer.Option(Path("results"), "--results-root", "--root"),  # noqa: B008
     tier: str = typer.Option("all", "--tier", help="primary|security|quality|all"),
     tasks_path: Path | None = typer.Option(  # noqa: B008
         None, "--tasks", help="Override task file used for metric evidence"
@@ -1246,20 +1546,26 @@ def report(
         build_report,
         experiment_metadata_rows,
         format_value,
-        fpd_status_counts,
-        load_experiment_fingerprint,
-        load_experiment_metadata,
-        load_manifest,
-        load_run_state_for_report,
         run_state_rows,
-        write_reports,
     )
+    from aeh.services.reports import ReportService
 
     run_dir = Path(results_root) / run_id
     if not run_dir.is_dir():
         err_console.print(f"Run directory not found: {run_dir}")
         raise typer.Exit(code=1)
-    _ensure_evidence_records(run_dir)
+
+    service = ReportService(results_root)
+    try:
+        generated = service.generate_report(run_id, tier=tier, tasks_path=tasks_path)
+    except RunError as exc:
+        err_console.print(str(exc) if "No traces found" in str(exc) else f"Report error: {exc}")
+        if "No traces found" in str(exc):
+            err_console.print(f"No traces found under {run_dir / 'traces'}")
+        raise typer.Exit(code=1) from None
+    except Exception as exc:  # noqa: BLE001
+        err_console.print(f"Report error: {exc}")
+        raise typer.Exit(code=1) from None
 
     try:
         results = build_report(run_dir, selection=tier, tasks_path=tasks_path)
@@ -1270,15 +1576,13 @@ def report(
         err_console.print(f"No traces found under {run_dir / 'traces'}")
         raise typer.Exit(code=1)
 
-    csv_path, json_path = write_reports(run_dir, results)
     archs = sorted(results)
-
     if as_json:
         payload = {arch: [asdict(result) for result in results[arch]] for arch in archs}
         console.print_json(json.dumps(payload, default=str))
         return
 
-    run_state = load_run_state_for_report(run_dir)
+    run_state = (generated.get("run_state") or {})
     state_table = Table(title="Run state")
     state_table.add_column("Field")
     state_table.add_column("Value")
@@ -1293,14 +1597,14 @@ def report(
         f"remaining={run_state.get('remaining')})"
     )
 
-    manifest = load_manifest(run_dir)
-    metadata = load_experiment_metadata(run_dir)
+    manifest = generated.get("manifest") or {}
+    metadata = generated.get("experiment_metadata") or {}
     metadata_table = Table(title="Experiment metadata")
     metadata_table.add_column("Field")
     metadata_table.add_column("Value")
     for field, value in experiment_metadata_rows(
         metadata,
-        fingerprint=load_experiment_fingerprint(run_dir),
+        fingerprint=generated.get("experiment_fingerprint"),
         manifest=manifest,
     ):
         metadata_table.add_row(field, value)
@@ -1322,169 +1626,48 @@ def report(
             table.add_row(*row)
         console.print(table)
 
-    console.print(f"FPD diagnostic: {fpd_status_counts(run_dir)}")
-    console.print(f"Wrote {csv_path} and {json_path}")
+    console.print(f"FPD diagnostic: {generated.get('fpd_status_counts', {})}")
+    console.print(f"Wrote {generated.get('csv_path')} and {generated.get('json_path')}")
 
 
 @app.command()
 def export(
-    run_dir: Path = typer.Argument(..., help="Run directory (results/<run_id>)"),  # noqa: B008
-    config: Path | None = typer.Option(None, "--config", help="Optional config YAML"),  # noqa: B008
+    run_dir: Path = typer.Argument(..., help="Run directory (results/<run_id>) or run id"),  # noqa: B008
+    config: Path | None = typer.Option(None, "--config", "-c", help="Optional config YAML"),  # noqa: B008
+    results_root: Path = typer.Option(Path("results"), "--results-root", "--root", help="Results root (used when run id is given)"),  # noqa: B008
+    out: Path | None = typer.Option(None, "--out", "-o", help="Output bundle path (defaults to <run_dir>/evidence_bundle.json)"),  # noqa: B008
 ) -> None:
     """Export a neutral evidence bundle for the metrics bridge."""
-    if not run_dir.is_dir():
-        err_console.print(f"Run directory not found: {run_dir}")
-        raise typer.Exit(code=1)
+    from aeh.services.reports import build_evidence_bundle
 
-    manifest: dict[str, Any] = {}
-    manifest_path = run_dir / "manifest.json"
-    if manifest_path.is_file():
-        manifest = _read_json_file(manifest_path)
+    resolved_run_dir = run_dir
+    if not resolved_run_dir.is_dir():
+        candidate = results_root / str(run_dir)
+        if candidate.is_dir():
+            resolved_run_dir = candidate
 
-    cfg: dict[str, Any] = manifest.get("config", {})
-    if config is not None:
-        try:
-            cfg = load_config(config)
-        except Exception as exc:  # noqa: BLE001
-            err_console.print(f"Config error: {exc}")
-            raise typer.Exit(code=1) from None
-    seed = manifest.get("seed", cfg.get("seed"))
-    task_file_sha256 = manifest.get("task_file_sha256")
+    try:
+        bundle = build_evidence_bundle(resolved_run_dir, config_path=config)
+    except ConfigError as exc:
+        err_console.print(f"Config error: {exc}")
+        raise typer.Exit(code=1) from None
+    except RunError as exc:
+        err_console.print(str(exc))
+        raise typer.Exit(code=1) from None
+    except Exception as exc:  # noqa: BLE001
+        err_console.print(str(exc))
+        raise typer.Exit(code=1) from None
 
-    # Executions (traces)
-    store = TraceStore(run_dir.parent)
-    executions: list[dict[str, Any]] = []
-    seen_exec_ids: set[str] = set()
-    for path in sorted((run_dir / "traces").rglob("run*.json")) if (run_dir / "traces").is_dir() else []:
-        trace = store.read(path)
-        if trace.execution_id in seen_exec_ids:
-            err_console.print(f"Duplicate execution id: {trace.execution_id}")
-            raise typer.Exit(code=1)
-        seen_exec_ids.add(trace.execution_id)
-        executions.append(
-            {
-                "exec_id": trace.execution_id,
-                "arch": trace.architecture,
-                "task_id": trace.task_id,
-                "run_idx": trace.run_idx,
-                "kind": str(trace.run_kind),
-                "end_reason": str(trace.end_reason),
-                "success": trace.success,
-                "tool_calls_complete": trace.tool_calls_complete,
-                "trace_path": str(path),
-            }
-        )
-
-    # Detector findings
-    findings: list[dict[str, Any]] = []
-    seen_finding_ids: set[str] = set()
-    det_dir = run_dir / "detections"
-    if det_dir.is_dir():
-        for path in sorted(det_dir.glob("*.json")):
-            data = _read_json_file(path)
-            if not isinstance(data, list):
-                err_console.print(f"Invalid detections file (expected list): {path}")
-                raise typer.Exit(code=1)
-            for item in data:
-                fid = str(item.get("unit_id", ""))
-                if not fid:
-                    err_console.print(f"Detector finding missing unit_id in {path}")
-                    raise typer.Exit(code=1)
-                if fid in seen_finding_ids:
-                    err_console.print(f"Duplicate detector finding id: {fid}")
-                    raise typer.Exit(code=1)
-                seen_finding_ids.add(fid)
-                findings.append(
-                    {
-                        "id": fid,
-                        "detector": item.get("detector"),
-                        "exec_id": item.get("exec_id"),
-                        "step_id": item.get("step_id"),
-                        "call_id": item.get("call_id"),
-                        "verdict": item.get("verdict"),
-                        "reason": item.get("reason"),
-                        "evidence": item.get("evidence", {}),
-                    }
-                )
-
-    # Build missing evidence records from traces on disk (interrupt-safe).
-    _ensure_evidence_records(run_dir)
-
-    def _load_records(subdir: str) -> list[dict[str, Any]]:
-        out: list[dict[str, Any]] = []
-        d = run_dir / subdir
-        if not d.is_dir():
-            return out
-        seen: set[str] = set()
-        for path in sorted(d.glob("*.json")):
-            data = _read_json_file(path)
-            rid = str(data.get("id", ""))
-            if not rid:
-                err_console.print(f"Record missing id in {path}")
-                raise typer.Exit(code=1)
-            if rid in seen:
-                err_console.print(f"Duplicate {subdir} record id: {rid}")
-                raise typer.Exit(code=1)
-            seen.add(rid)
-            out.append(data)
-        return out
-
-    attribution = _load_records("attribution")
-    recovery = _load_records("recovery")
-
-    # Cross-check uniqueness across record namespaces (ids already prefixed, but be loud).
-    all_ids = [e["exec_id"] for e in executions] + [f["id"] for f in findings] + [r["id"] for r in attribution] + [r["id"] for r in recovery]
-    if len(all_ids) != len(set(all_ids)):
-        # find dup
-        seen: set[str] = set()
-        for i in all_ids:
-            if i in seen:
-                err_console.print(f"Duplicate id across bundle: {i}")
-                raise typer.Exit(code=1)
-            seen.add(i)
-
-    experiment_metadata = metadata_from_manifest(manifest)
-    stored_fingerprint = manifest.get("experiment_fingerprint")
-    experiment_fingerprint_value = (
-        stored_fingerprint
-        if isinstance(stored_fingerprint, str) and stored_fingerprint
-        else None
+    out_path = out or (resolved_run_dir / "evidence_bundle.json")
+    out_path.write_text(
+        json.dumps(bundle, ensure_ascii=False, indent=2, sort_keys=True),
+        encoding="utf-8",
     )
-    from aeh.reporting.run_report import load_run_state_for_report
-
-    run_state = load_run_state_for_report(run_dir)
-    bundle = {
-        "schema_version": 1,
-        "run_dir": str(run_dir),
-        "run_id": manifest.get("run_id", run_dir.name),
-        "seed": seed,
-        "task_file_sha256": task_file_sha256,
-        "config": cfg,
-        "experiment_metadata": experiment_metadata,
-        "experiment_fingerprint": experiment_fingerprint_value,
-        "experiment_status": run_state.get("status"),
-        "run_state": run_state,
-        "executions": executions,
-        "detector_findings": findings,
-        "attribution_records": attribution,
-        "recovery_records": recovery,
-    }
-    for key in (
-        "experiment_identity",
-        "model_revision_provenance",
-        "custom_architecture_provenance",
-        "local_port_provenance",
-    ):
-        value = manifest.get(key)
-        if value is not None:
-            bundle[key] = value
-
-    # Redact strings as a safety net (no secrets should be here anyway).
-    bundle = json.loads(REDACTOR.mask(json.dumps(bundle, ensure_ascii=False, default=str)))
-    out_path = run_dir / "evidence_bundle.json"
-    out_path.write_text(json.dumps(bundle, ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8")
     console.print(f"Wrote {out_path}")
     console.print(
-        f"Bundle: executions={len(executions)} findings={len(findings)} "
-        f"attribution={len(attribution)} recovery={len(recovery)}"
+        "Bundle: "
+        f"executions={len(bundle.get('executions', []))} "
+        f"findings={len(bundle.get('detector_findings', []))} "
+        f"attribution={len(bundle.get('attribution_records', []))} "
+        f"recovery={len(bundle.get('recovery_records', []))}"
     )

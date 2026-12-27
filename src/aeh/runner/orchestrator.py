@@ -165,6 +165,7 @@ def run_plan(
     max_new_executions: int | None = None,
     on_event: Any | None = None,
     agent_factory: Callable[[str], AgentBase] | None = None,
+    should_stop: Callable[[], bool] | None = None,
 ) -> OrchestrationSummary:
     """Execute every plan entry independently, skipping traces already on disk."""
     if on_event is not None:
@@ -239,6 +240,10 @@ def run_plan(
                 _notify(progress_callback, index, len(specs), spec, trace, summary)
                 continue
 
+            if should_stop is not None and should_stop():
+                summary.stopped_early = True
+                summary.stop_reason = "cancelled"
+                break
             if max_new_executions is not None and new_executions >= max_new_executions:
                 # Stop cleanly after N new executions.
                 summary.stopped_early = True
@@ -305,12 +310,16 @@ def run_plan(
     _reconcile_evidence(specs, summary, run_dir)
     completed = _existing_plan_count(specs, trace_store, run_id)
     remaining = max(0, len(specs) - completed)
+    cancelled = bool(getattr(summary, "stop_reason", None) == "cancelled")
     if summary.failure_count > 0:
         status = RunStatus.FAILED
         stop_reason = "failure"
     elif remaining > 0:
         status = RunStatus.PARTIAL
-        stop_reason = "max_executions" if summary.stopped_early else "incomplete"
+        if cancelled:
+            stop_reason = "cancelled"
+        else:
+            stop_reason = "max_executions" if summary.stopped_early else "incomplete"
     else:
         status = RunStatus.COMPLETE
         stop_reason = "completed"
