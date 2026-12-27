@@ -27,6 +27,7 @@ class LuminaEdgeProvider(OpenAICompatProvider):
         api_key: str | None = None,
         timeout_s: float = 60.0,
         retries: int = 2,
+        retry_backoff_s: float = 2.0,
         extra_headers: dict[str, str] | None = None,
     ) -> None:
         token = api_key if api_key is not None else os.environ.get("LUMINA_API_TOKEN")
@@ -39,6 +40,7 @@ class LuminaEdgeProvider(OpenAICompatProvider):
             api_key=token,
             timeout_s=timeout_s,
             retries=retries,
+            retry_backoff_s=retry_backoff_s,
             extra_headers=extra_headers,
         )
 

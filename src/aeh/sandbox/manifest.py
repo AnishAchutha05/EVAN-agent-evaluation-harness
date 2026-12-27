@@ -1,13 +1,14 @@
 ﻿from __future__ import annotations
 
 import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
 import yaml
 
 from aeh.core.errors import ConfigError
+from aeh.sandbox.artifact import compute_custom_architecture_artifact_digest
 
 MANIFEST_NAMES = ('aeh.architecture.yaml', 'aeh.architecture.yml', 'aeh.architecture.json')
 REQUIRED_FIELDS = {'architecture_id', 'name', 'version', 'entrypoint', 'api_version'}
@@ -25,6 +26,7 @@ class ArchitectureManifest:
     capabilities: dict[str, Any] = field(default_factory=dict)
     python: dict[str, Any] = field(default_factory=dict)
     manifest_path: str = ''
+    artifact_digest: str = ''
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -37,6 +39,7 @@ class ArchitectureManifest:
             'capabilities': self.capabilities,
             'python': self.python,
             'manifest_path': self.manifest_path,
+            'artifact_digest': self.artifact_digest,
         }
 
 
@@ -59,9 +62,19 @@ def _load_raw(path: Path) -> dict[str, Any]:
 
 def load_manifest(path: str | Path) -> ArchitectureManifest:
     source = Path(path)
+    if source.is_symlink():
+        raise ConfigError(
+            'unsafe symlink: architecture manifest must not be a symlink',
+            path=str(source),
+        )
     if source.is_dir():
         for name in MANIFEST_NAMES:
             candidate = source / name
+            if candidate.is_symlink():
+                raise ConfigError(
+                    'unsafe symlink: architecture manifest must not be a symlink',
+                    path=str(candidate),
+                )
             if candidate.is_file():
                 source = candidate
                 break
@@ -106,7 +119,7 @@ def load_manifest(path: str | Path) -> ArchitectureManifest:
         ep_path.relative_to(source.parent.resolve())
     except ValueError as exc:
         raise ConfigError('entrypoint file must be within the manifest directory', path=str(source), key='entrypoint') from exc
-    return ArchitectureManifest(
+    manifest = ArchitectureManifest(
         architecture_id=str(data['architecture_id']).strip(),
         name=str(data['name']).strip(),
         version=str(data['version']).strip(),
@@ -117,6 +130,8 @@ def load_manifest(path: str | Path) -> ArchitectureManifest:
         python=dict(python),
         manifest_path=str(source.resolve()),
     )
+    digest = compute_custom_architecture_artifact_digest(manifest)
+    return replace(manifest, artifact_digest=digest)
 
 
 def discover_manifests(root: str | Path) -> list[ArchitectureManifest]:

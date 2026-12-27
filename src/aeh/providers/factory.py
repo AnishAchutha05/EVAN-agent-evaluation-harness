@@ -135,17 +135,25 @@ def build_provider(
     base_url: str | None = None,
     timeout_s: float = 60.0,
     retries: int = 2,
+    retry_backoff_s: float = 2.0,
     **kwargs: Any,
 ) -> ModelProvider:
     _, registration = _registration(provider)
     key = _resolve_key(registration, api_key)
     constructor = registration.constructor
     if constructor is FakeProvider:
-        return constructor(model=model, **kwargs)
+        return constructor(
+            model=model,
+            timeout_s=timeout_s,
+            retries=retries,
+            retry_backoff_s=retry_backoff_s,
+            **kwargs,
+        )
     arguments: dict[str, Any] = {
         "model": model,
         "timeout_s": timeout_s,
         "retries": retries,
+        "retry_backoff_s": retry_backoff_s,
         **kwargs,
     }
     if key is not None or registration.env_var is not None:

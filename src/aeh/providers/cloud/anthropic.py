@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import threading
 import urllib.error
 from collections.abc import Sequence
 from typing import Any
@@ -13,6 +14,11 @@ from aeh.providers.retry import (
     error_completion,
     execute_with_retry,
     sanitize_error_message,
+)
+from aeh.providers.revision import (
+    ModelRevision,
+    extract_anthropic_revision,
+    merge_observed_revision,
 )
 
 DEFAULT_BASE_URL = "https://api.anthropic.com/v1"
@@ -27,14 +33,33 @@ class AnthropicProvider(ModelProvider):
         api_key: str | None = None,
         timeout_s: float = 60.0,
         retries: int = 2,
+        retry_backoff_s: float = 2.0,
     ) -> None:
         self.model = model
         self.base_url = base_url.rstrip("/")
         self._api_key = api_key if api_key is not None else os.environ.get("ANTHROPIC_API_KEY")
         self.timeout_s = timeout_s
         self.retries = retries
+        self.retry_backoff_s = retry_backoff_s
+        self._observed_revision: ModelRevision | None = None
+        self._revision_lock = threading.Lock()
         if self._api_key:
             REDACTOR.register(self._api_key)
+
+    def _secrets(self) -> tuple[str, ...]:
+        return (self._api_key,) if self._api_key else ()
+
+    def _observe_revision(self, observed: ModelRevision | None) -> None:
+        if observed is None:
+            return
+        with self._revision_lock:
+            self._observed_revision = merge_observed_revision(
+                self._observed_revision, observed
+            )
+
+    def observed_model_revision(self) -> ModelRevision | None:
+        with self._revision_lock:
+            return self._observed_revision
 
     def _headers(self) -> dict[str, str]:
         headers = {"anthropic-version": "2023-06-01"}
@@ -94,11 +119,21 @@ class AnthropicProvider(ModelProvider):
                 if usage is not None and not isinstance(usage, dict):
                     raise ValueError("Invalid usage in response")
                 usage = usage or {}
-                return (
-                    text,
+                token_counts = (
                     _optional_count(usage.get("input_tokens")),
                     _optional_count(usage.get("output_tokens")),
-                    _optional_string(response.get("stop_reason")),
+                )
+                finish_reason = _optional_string(response.get("stop_reason"))
+                self._observe_revision(
+                    extract_anthropic_revision(
+                        response, secrets=self._secrets()
+                    )
+                )
+                return (
+                    text,
+                    token_counts[0],
+                    token_counts[1],
+                    finish_reason,
                 )
 
             return execute_with_retry(
@@ -106,6 +141,7 @@ class AnthropicProvider(ModelProvider):
                 model=self.model,
                 prompt_text_for_fallback=prompt_text,
                 retries=self.retries,
+                backoff_base_s=self.retry_backoff_s,
                 secrets=(self._api_key,) if self._api_key else (),
             )
         except Exception as exc:  # noqa: BLE001

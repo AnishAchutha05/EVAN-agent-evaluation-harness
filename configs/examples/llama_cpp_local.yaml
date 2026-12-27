@@ -7,3 +7,4 @@ base_url: http://127.0.0.1:8090/v1
 # api_key_env: LUMINA_API_TOKEN
 timeout_s: 60
 retries: 2
+retry_backoff_s: 2

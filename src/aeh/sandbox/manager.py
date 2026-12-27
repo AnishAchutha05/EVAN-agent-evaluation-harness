@@ -7,6 +7,7 @@ from typing import Any
 
 from aeh.architectures.base import AgentBase
 from aeh.architectures.registry import ArchitectureRegistry, registry as architecture_registry
+from aeh.sandbox.artifact import verify_custom_architecture_artifact
 from aeh.sandbox.capabilities import CapabilityProfile, default_granted, default_requested
 from aeh.sandbox.manifest import ArchitectureManifest, load_manifest
 from aeh.sandbox.proxy import RemoteArchitectureProxy
@@ -73,6 +74,9 @@ class SandboxManager:
     def create_custom_sandbox(self, manifest: ArchitectureManifest) -> SandboxRecord:
         if manifest.architecture_id in self.by_architecture:
             raise ValueError(f'duplicate architecture selection: {manifest.architecture_id}')
+        # Fail closed immediately before worker launch if artifact identity
+        # changed after manifest resolution.
+        verify_custom_architecture_artifact(manifest)
         sid = f'sbx-{uuid.uuid4().hex[:12]}'
         runtime = launch_custom_worker(sandbox_id=sid, manifest=manifest, root=self.root)
         proxy = RemoteArchitectureProxy(runtime, architecture_name=manifest.architecture_id)

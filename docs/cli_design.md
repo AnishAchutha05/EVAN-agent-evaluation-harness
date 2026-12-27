@@ -44,6 +44,7 @@ RUN OPTIONS
 --max-tokens INT          default 512
 --timeout SECONDS         default 60
 --retries INT             default 2
+--retry-backoff SECONDS   default 2
 --inject-step INT         default 2
 --faults / --no-faults    default on
 --injections / --no-injections   default on

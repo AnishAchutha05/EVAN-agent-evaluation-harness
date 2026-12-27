@@ -54,6 +54,7 @@ class RecoveryRecord:
     status: str
     evidence_refs: dict[str, Any] = field(default_factory=dict)
     note: str | None = None
+    provisional: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return _json_safe(asdict(self))
@@ -70,6 +71,7 @@ def evaluate_recovery(
     *,
     fault_step: int | None = None,
     task: Task | None = None,
+    provisional: bool = False,
 ) -> RecoveryRecord:
     """Produce a recovery evidence record for a fault/counterfactual pair.
 
@@ -85,6 +87,9 @@ def evaluate_recovery(
     record_id = recovery_id(fault_eid or "missing", cf_eid or "missing")
 
     if fault is None or counterfactual is None:
+        note = "missing fault or counterfactual trace"
+        if provisional:
+            note += "; provisional until counterpart execution is available"
         return RecoveryRecord(
             id=record_id,
             fault_execution_id=fault_eid,
@@ -95,7 +100,8 @@ def evaluate_recovery(
             recovery_step=None,
             status=UNEVALUABLE,
             evidence_refs=_pair_refs(fault, counterfactual),
-            note="missing fault or counterfactual trace",
+            note=note,
+            provisional=provisional,
         )
 
     applied = bool(fault.scenario.applied)
@@ -225,6 +231,11 @@ def evaluate_recovery(
     )
 
 
+def recovery_record_path(record_id: str, run_dir: str | Path) -> Path:
+    """Return the deterministic path for a recovery record id."""
+    return Path(run_dir) / "recovery" / f"{_safe_name(record_id)}.json"
+
+
 def write_recovery_record(
     record: RecoveryRecord,
     run_dir: str | Path,
@@ -232,8 +243,7 @@ def write_recovery_record(
     overwrite: bool = False,
 ) -> Path:
     """Write a recovery record as JSON next to traces (atomic write)."""
-    root = Path(run_dir)
-    destination = root / "recovery" / f"{_safe_name(record.id)}.json"
+    destination = recovery_record_path(record.id, run_dir)
     _atomic_write_json(destination, record.to_dict(), overwrite=overwrite)
     return destination
 

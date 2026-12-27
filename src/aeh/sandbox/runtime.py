@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from aeh.sandbox.artifact import verify_custom_architecture_artifact
 from aeh.sandbox.capabilities import CapabilityProfile, default_granted, default_requested, validate_grantable
 from aeh.sandbox.ipc import IPCError, decode_message, encode_message, request
 from aeh.sandbox.manifest import ArchitectureManifest
@@ -134,6 +135,9 @@ def launch_custom_worker(
     python_executable: str | None = None,
     capability_profile: CapabilityProfile | None = None,
 ) -> SandboxRuntime:
+    # Re-verify artifact identity immediately before launching the worker so
+    # changes between resolution and execution fail closed.
+    verify_custom_architecture_artifact(manifest)
     backend = WindowsSandboxBackend()
     if not backend.is_available():
         raise SandboxRuntimeError('Windows sandbox backend is not available on this platform (fail closed)')

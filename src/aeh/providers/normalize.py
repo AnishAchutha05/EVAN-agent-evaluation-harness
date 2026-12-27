@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import threading
 import urllib.error
 import urllib.request
 from collections.abc import Sequence
@@ -14,6 +15,11 @@ from aeh.providers.retry import (
     ERR_EMPTY_RESPONSE,
     execute_with_retry,
     sanitize_error_message,
+)
+from aeh.providers.revision import (
+    ModelRevision,
+    extract_openai_compat_revision,
+    merge_observed_revision,
 )
 
 
@@ -82,6 +88,7 @@ class OpenAICompatProvider(ModelProvider):
         api_key: str | None = None,
         timeout_s: float = 60.0,
         retries: int = 2,
+        retry_backoff_s: float = 2.0,
         extra_headers: dict[str, str] | None = None,
     ) -> None:
         self.provider_name = provider_name
@@ -90,9 +97,27 @@ class OpenAICompatProvider(ModelProvider):
         self._api_key = api_key or None
         self.timeout_s = timeout_s
         self.retries = retries
+        self.retry_backoff_s = retry_backoff_s
         self.extra_headers = dict(extra_headers or {})
+        self._observed_revision: ModelRevision | None = None
+        self._revision_lock = threading.Lock()
         if self._api_key:
             REDACTOR.register(self._api_key)
+
+    def _secrets(self) -> tuple[str, ...]:
+        return (self._api_key,) if self._api_key else ()
+
+    def _observe_revision(self, observed: ModelRevision | None) -> None:
+        if observed is None:
+            return
+        with self._revision_lock:
+            self._observed_revision = merge_observed_revision(
+                self._observed_revision, observed
+            )
+
+    def observed_model_revision(self) -> ModelRevision | None:
+        with self._revision_lock:
+            return self._observed_revision
 
     def _headers(self) -> dict[str, str]:
         headers = dict(self.extra_headers)
@@ -152,10 +177,19 @@ class OpenAICompatProvider(ModelProvider):
                     code=ERR_EMPTY_RESPONSE,
                     finish_reason=finish_reason,
                 )
-            return (
-                text,
+            token_counts = (
                 _token_value(usage.get("prompt_tokens")),
                 _token_value(usage.get("completion_tokens")),
+            )
+            self._observe_revision(
+                extract_openai_compat_revision(
+                    response, secrets=self._secrets()
+                )
+            )
+            return (
+                text,
+                token_counts[0],
+                token_counts[1],
                 finish_reason,
             )
 
@@ -164,6 +198,7 @@ class OpenAICompatProvider(ModelProvider):
             model=self.model,
             prompt_text_for_fallback=prompt_text,
             retries=self.retries,
+            backoff_base_s=self.retry_backoff_s,
             secrets=(self._api_key,) if self._api_key else (),
         )
 

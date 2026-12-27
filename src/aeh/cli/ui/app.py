@@ -6,7 +6,6 @@ import os
 import subprocess
 import threading
 from pathlib import Path
-from typing import Any
 
 from textual.app import App, ComposeResult
 from textual.binding import Binding
@@ -28,11 +27,18 @@ from textual.widgets import (
 
 from aeh.architectures.registry import registry as architecture_registry
 from aeh.config.loader import load_config
+from aeh.core.errors import RunError, RunLockedError
 from aeh.core.ids import new_run_id
 from aeh.core.redaction import REDACTOR
 from aeh.runner.executor import Executor
 from aeh.runner.orchestrator import run_plan
 from aeh.runner.plan import DEFAULT_KINDS, build_plan
+from aeh.runner.run_store import (
+    RunDirectoryKind,
+    RunLock,
+    create_manifest_atomic,
+    inspect_run_directory,
+)
 from aeh.tasks.loader import load_tasks
 from aeh.trace.store import TraceStore
 
@@ -598,6 +604,38 @@ class EvanApp(App):
         log.write_line(_mask(f"Dry-run summary: executions={len(plan)} kinds={','.join(k.value for k in DEFAULT_KINDS)} max_calls_upper_bound={max_calls}"))
         log.write_line("No API key is shown. Model replies/logs are redacted.")
 
+        results_root = Path(str(self.config.get("results_root", "results")))
+        run_id = new_run_id(seed)
+        run_dir = results_root / run_id
+        run_lock = RunLock(results_root, run_id)
+        try:
+            run_lock.acquire()
+        except RunLockedError as exc:
+            log.write_line(_mask(f"Run lock failed: {exc}"))
+            status.update(_mask(f"Cannot run: {exc}"))
+            self.notify(_mask(f"Run is already active: {exc}"), severity="error")
+            return
+        except RunError as exc:
+            log.write_line(_mask(f"Run lock failed: {exc}"))
+            status.update(_mask(f"Cannot run: {exc}"))
+            self.notify(_mask(f"Run lock failed: {exc}"), severity="error")
+            return
+        try:
+            directory_kind = inspect_run_directory(run_dir)
+        except RunError as exc:
+            run_lock.release()
+            log.write_line(_mask(f"Run directory unsafe: {exc}"))
+            status.update(_mask(f"Cannot run: {exc}"))
+            self.notify(_mask(f"Run directory unsafe: {exc}"), severity="error")
+            return
+        if directory_kind is RunDirectoryKind.EXISTING:
+            run_lock.release()
+            msg = f"Refusing to resume existing run in TUI: {run_dir}"
+            log.write_line(msg)
+            status.update("Cannot run: existing run directory")
+            self.notify(msg, severity="error")
+            return
+
         # Require an explicitly configured model. No silent demo fallback.
         port_name = self.selected_port or str(self.config.get("port", "")) if self.config else self.selected_port
         provider_name = self.selected_provider or (str(self.config.get("provider", "")) if self.config else "")
@@ -611,12 +649,14 @@ class EvanApp(App):
                 self.selected_backend_name = port_name
                 self.selected_model_name = getattr(model, "model", self.selected_model_name)
             except Exception as exc:  # noqa: BLE001
+                run_lock.release()
                 log.write_line(_mask(f"Port load failed ({port_name}): {exc}"))
                 status.update(_mask(f"Cannot run: model/port load failed: {exc}"))
                 self.notify(_mask(f"Model/port load failed: {exc}"), severity="error")
                 return
         elif provider_name and provider_model:
             if str(provider_name).strip().lower() == "fake":
+                run_lock.release()
                 msg = "Scripted/fake provider is disabled. Configure a real model provider."
                 log.write_line(msg)
                 status.update("Cannot run: scripted provider disabled")
@@ -624,21 +664,28 @@ class EvanApp(App):
                 return
             try:
                 from aeh.providers.factory import build_provider
+                from aeh.providers.settings import resolve_provider_settings
 
+                provider_settings = resolve_provider_settings(self.config or {})
                 model = build_provider(
                     provider_name,
                     provider_model,
                     api_key=self.api_key_override,
+                    timeout_s=provider_settings.timeout_s,
+                    retries=provider_settings.retries,
+                    retry_backoff_s=provider_settings.retry_backoff_s,
                 )
                 self.is_demo_model = False
                 self.selected_backend_name = f"provider:{provider_name}"
                 self.selected_model_name = provider_model
             except Exception as exc:  # noqa: BLE001
+                run_lock.release()
                 log.write_line(_mask(f"Provider/model load failed ({provider_name}/{provider_model}): {exc}"))
                 status.update(_mask(f"Cannot run: provider/model load failed: {exc}"))
                 self.notify(_mask(f"Provider/model load failed: {exc}"), severity="error")
                 return
         if model is None:
+            run_lock.release()
             msg = (
                 "No model configured. Choose a provider, load models, select one, and press 'Use selected model' (or configure a port). "
                 "(No default/demo model runs are allowed.)"
@@ -648,9 +695,26 @@ class EvanApp(App):
             self.notify(msg, severity="error")
             return
 
-        run_id = new_run_id(seed)
         self.session = run_id
-        results_root = Path(str(self.config.get("results_root", "results")))
+        # TUI runs use a minimal legacy manifest and are intentionally not
+        # resumable until the application service layer owns resolved metadata.
+        try:
+            create_manifest_atomic(
+                run_dir,
+                {
+                    "run_id": run_id,
+                    "seed": seed,
+                    "task_file_sha256": self.task_hash,
+                    "config_path": self.config_path,
+                    "config": self.config,
+                },
+            )
+        except RunError as exc:
+            run_lock.release()
+            log.write_line(_mask(f"Manifest error: {exc}"))
+            status.update(_mask(f"Cannot run: manifest error: {exc}"))
+            self.notify(_mask(f"Manifest error: {exc}"), severity="error")
+            return
         store = TraceStore(results_root)
         executor = Executor(model, trace_store=store, base_seed=seed,
                             max_tokens=int(self.config.get("max_tokens", 512)),
@@ -674,12 +738,7 @@ class EvanApp(App):
                 summary = run_plan(plan, executor, run_id=run_id,
                                    progress_callback=lambda i, total, spec, trace: self.call_from_thread(bar.update, progress=i),
                                    on_event=on_event)
-                self.last_run_dir = results_root / run_id
-                # write manifest for export/resume
-                manifest = {"run_id": run_id, "seed": seed, "task_file_sha256": self.task_hash,
-                            "config_path": self.config_path, "config": self.config}
-                self.last_run_dir.mkdir(parents=True, exist_ok=True)
-                (self.last_run_dir / "manifest.json").write_text(__import__("json").dumps(manifest, indent=2, sort_keys=True), encoding="utf-8")
+                self.last_run_dir = run_dir
                 # build evidence bundle in-process (best effort)
                 try:
                     from aeh.cli.app import _ensure_evidence_records
@@ -692,8 +751,14 @@ class EvanApp(App):
             except Exception as exc:  # noqa: BLE001
                 self.call_from_thread(status.update, _mask(f"Run failed: {exc}"))
                 self.call_from_thread(log.write_line, _mask(f"Run failed: {exc}"))
+            finally:
+                run_lock.release()
 
-        threading.Thread(target=work, daemon=True).start()
+        try:
+            threading.Thread(target=work, daemon=True).start()
+        except Exception:
+            run_lock.release()
+            raise
 
     def _show_report_from_run_dir(self, run_dir: Path) -> None:
         self.last_run_dir = run_dir
@@ -760,7 +825,20 @@ class EvanApp(App):
             pass
         summary = screen.query_one("#report_summary", Static)
         raw = screen.query_one("#raw_counts", Static)
-        summary.update(_mask(f"Run: {run_dir.name}\nExecutions: {counts['executions']}  End reasons: {counts['end_reasons']}\nParse errors: {counts['parse_errors']}  Empty replies: {counts['empty_replies']}"))
+        try:
+            from aeh.reporting.run_report import load_run_state_for_report
+
+            run_state = load_run_state_for_report(run_dir)
+        except Exception:  # noqa: BLE001 - UI must stay usable on broken artifacts
+            run_state = {}
+        summary.update(_mask(
+            f"Run: {run_dir.name}\n"
+            f"Status: {run_state.get('status', 'unknown')}  "
+            f"Completed: {run_state.get('completed')}/{run_state.get('planned')}  "
+            f"Remaining: {run_state.get('remaining')}\n"
+            f"Executions: {counts['executions']}  End reasons: {counts['end_reasons']}\n"
+            f"Parse errors: {counts['parse_errors']}  Empty replies: {counts['empty_replies']}"
+        ))
         raw.update(_mask(
             "executions=" + str(counts["executions"]) + "\n" +
             "end_reasons=" + str(counts["end_reasons"]) + "\n" +
@@ -768,6 +846,7 @@ class EvanApp(App):
             "empty_replies=" + str(counts["empty_replies"]) + "\n" +
             "detector_findings=" + str(counts["findings"]) + "\n" +
             "findings_by_detector=" + str(counts["detectors"]) + "\n" +
+            "run_state=" + str(run_state) + "\n" +
             "evidence=" + str(ev)
         ))
         # metrics table: computed by reporting.run_report, formatted by metrics_source
@@ -1149,14 +1228,36 @@ class EvanApp(App):
 
     def save_params_form(self) -> None:
         # save manifest-compatible overrides
-        run_id = self.session or "session"
+        run_id = str(self.session or "session")
         root = Path(str(self.config.get("results_root", "results")))
-        out = root / str(run_id)
-        out.mkdir(parents=True, exist_ok=True)
+        out = root / run_id
         data = {"run_id": run_id, "config_path": self.config_path, "config": self.config,
                 "task_file_sha256": self.task_hash, "seed": self.config.get("seed"),
                 "overrides": getattr(self, "param_overrides", {})}
-        (out / "manifest.json").write_text(__import__("json").dumps(data, indent=2, sort_keys=True), encoding="utf-8")
+        lock = RunLock(root, run_id)
+        try:
+            lock.acquire()
+        except (RunLockedError, RunError) as exc:
+            self._set_params_error(f"Could not save overrides: {exc}")
+            return
+        try:
+            try:
+                directory_kind = inspect_run_directory(out)
+            except RunError as exc:
+                self._set_params_error(f"Refusing to overwrite run directory: {exc}")
+                return
+            if directory_kind is RunDirectoryKind.EXISTING:
+                self._set_params_error(
+                    f"Refusing to overwrite existing manifest in {out}; overrides were not saved."
+                )
+                return
+            try:
+                create_manifest_atomic(out, data)
+            except RunError as exc:
+                self._set_params_error(f"Could not save overrides: {exc}")
+                return
+        finally:
+            lock.release()
         self._set_params_error(f"Saved overrides to {out/'manifest.json'}")
 
     def action_run_tests(self) -> None:

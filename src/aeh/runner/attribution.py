@@ -48,6 +48,7 @@ class AttributionRecord:
     status: str
     evidence_refs: dict[str, Any] = field(default_factory=dict)
     note: str | None = None
+    provisional: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         """Return a JSON-safe, redacted dictionary."""
@@ -64,6 +65,7 @@ def attribute_fault(
     counterfactual: RunTrace | None,
     *,
     fault_step: int | None = None,
+    provisional: bool = False,
 ) -> AttributionRecord:
     """Produce an attribution evidence record for a fault/counterfactual pair.
 
@@ -78,6 +80,9 @@ def attribute_fault(
     record_id = attribution_id(fault_eid or "missing", cf_eid or "missing")
 
     if fault is None or counterfactual is None:
+        note = "missing fault or counterfactual trace"
+        if provisional:
+            note += "; provisional until counterpart execution is available"
         return AttributionRecord(
             id=record_id,
             fault_execution_id=fault_eid,
@@ -87,7 +92,8 @@ def attribute_fault(
             first_divergence_step=None,
             status=UNEVALUABLE,
             evidence_refs=_pair_refs(fault, counterfactual),
-            note="missing fault or counterfactual trace",
+            note=note,
+            provisional=provisional,
         )
 
     applied = bool(fault.scenario.applied)
@@ -170,6 +176,11 @@ def attribute_fault(
     )
 
 
+def attribution_record_path(record_id: str, run_dir: str | Path) -> Path:
+    """Return the deterministic path for an attribution record id."""
+    return Path(run_dir) / "attribution" / f"{_safe_name(record_id)}.json"
+
+
 def write_attribution_record(
     record: AttributionRecord,
     run_dir: str | Path,
@@ -180,8 +191,7 @@ def write_attribution_record(
 
     Layout: <run_dir>/attribution/<record-id>.json
     """
-    root = Path(run_dir)
-    destination = root / "attribution" / f"{_safe_name(record.id)}.json"
+    destination = attribution_record_path(record.id, run_dir)
     _atomic_write_json(destination, record.to_dict(), overwrite=overwrite)
     return destination
 

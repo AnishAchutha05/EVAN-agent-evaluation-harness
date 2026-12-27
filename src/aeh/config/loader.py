@@ -7,7 +7,10 @@ from typing import Any
 
 import yaml
 
+from aeh.config.modes import parse_evaluation_mode
+from aeh.config.selection import parse_run_kinds, parse_task_selection
 from aeh.core.errors import ConfigError
+from aeh.providers.settings import validate_provider_settings_config
 
 KNOWN_KEYS = {
     "seed",
@@ -20,6 +23,14 @@ KNOWN_KEYS = {
     "provider",
     "model",
     "base_url",
+    "timeout_s",
+    "timeout",
+    "retries",
+    "retry_backoff_s",
+    "retry_backoff",
+    "evaluation_mode",
+    "task_selection",
+    "run_kinds",
 }
 REQUIRED_KEYS = {"tasks"}
 
@@ -62,6 +73,21 @@ def load_config(path: str | Path) -> dict[str, Any]:
         raise ConfigError("config key 'seed' must be an integer", path=str(source), key="seed")
     if "runs" in data and (not isinstance(data["runs"], int) or isinstance(data["runs"], bool) or data["runs"] < 1):
         raise ConfigError("config key 'runs' must be an integer >= 1", path=str(source), key="runs")
+    if "evaluation_mode" in data:
+        try:
+            parse_evaluation_mode(data["evaluation_mode"])
+        except ConfigError as exc:
+            raise ConfigError(str(exc), path=str(source), key="evaluation_mode") from exc
+    if "task_selection" in data:
+        try:
+            parse_task_selection(data["task_selection"])
+        except ConfigError as exc:
+            raise ConfigError(str(exc), path=str(source), **exc.context) from exc
+    if "run_kinds" in data:
+        try:
+            parse_run_kinds(data["run_kinds"])
+        except ConfigError as exc:
+            raise ConfigError(str(exc), path=str(source), **exc.context) from exc
     if "architectures" in data:
         archs = data["architectures"]
         if not isinstance(archs, list) or not archs or not all(isinstance(a, str) and a.strip() for a in archs):
@@ -81,5 +107,9 @@ def load_config(path: str | Path) -> dict[str, Any]:
     for key in ("provider", "model", "base_url"):
         if key in data and (not isinstance(data[key], str) or not data[key].strip()):
             raise ConfigError(f"config key '{key}' must be a non-empty string", path=str(source), key=key)
+    try:
+        validate_provider_settings_config(data)
+    except ConfigError as exc:
+        raise ConfigError(str(exc), path=str(source), **exc.context) from exc
 
     return dict(data)

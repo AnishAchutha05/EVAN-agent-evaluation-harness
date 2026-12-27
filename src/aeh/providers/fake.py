@@ -4,6 +4,7 @@ from collections.abc import Callable, Sequence
 from typing import Any
 
 from aeh.providers.base import Completion, ModelProvider
+from aeh.providers.revision import ModelRevision, available_model_revision
 
 
 class FakeProvider(ModelProvider):
@@ -13,13 +14,31 @@ class FakeProvider(ModelProvider):
         responses: Sequence[str] | Callable[[list[Any]], str] | None = None,
         latency_s: float = 0.001,
         fail_with: tuple[str, str] | None = None,
+        timeout_s: float = 60.0,
+        retries: int = 2,
+        retry_backoff_s: float = 2.0,
+        revision: str | None = None,
     ) -> None:
         self.model = model
+        self.timeout_s = timeout_s
+        self.retries = retries
+        self.retry_backoff_s = retry_backoff_s
         self.responses = responses
         self.latency_s = max(0.0, latency_s)
         self.fail_with = fail_with
         self.call_history: list[tuple[list[Any], int, float, int | None]] = []
         self._response_index = 0
+        self.revision = revision
+        self._observed_revision: ModelRevision | None = (
+            available_model_revision(
+                revision, source="provider.fake_revision"
+            )
+            if revision
+            else None
+        )
+
+    def observed_model_revision(self) -> ModelRevision | None:
+        return self._observed_revision
 
     def complete(
         self,

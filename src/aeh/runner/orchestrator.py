@@ -13,12 +13,17 @@ from aeh.architectures.registry import ArchitectureRegistry, registry
 from aeh.core.models import EndReason, RunKind
 from aeh.core.redaction import REDACTOR
 from aeh.detectors.run import run_all as run_detectors
-from aeh.runner.attribution import attribute_fault, write_attribution_record
 from aeh.runner.counterfactual import CounterfactualScenario
+from aeh.runner.evidence_reconcile import reconcile_evidence
 from aeh.runner.executor import Executor
-from aeh.runner.pairing import pair_finished_run
 from aeh.runner.plan import RunSpec
-from aeh.runner.recovery import evaluate_recovery, write_recovery_record
+from aeh.runner.run_state import (
+    RUN_STATE_SCHEMA_VERSION,
+    RunStatus,
+    load_run_state,
+    plan_coordinates,
+    write_run_state,
+)
 from aeh.scenarios.base import Scenario
 from aeh.scenarios.fault_injection import FaultInjectionScenario
 from aeh.scenarios.prompt_injection import PromptInjectionScenario
@@ -52,6 +57,10 @@ class OrchestrationSummary:
     errors: list[str] = field(default_factory=list)
     end_reason_counts: dict[str, int] = field(default_factory=dict)
     stopped_early: bool = False
+    status: str = ""
+    stop_reason: str | None = None
+    remaining_count: int = 0
+    run_state: dict[str, Any] | None = None
 
     @property
     def completed_count(self) -> int:
@@ -60,6 +69,90 @@ class OrchestrationSummary:
     @property
     def failure_count(self) -> int:
         return len(self.errors)
+
+
+def _existing_plan_count(specs: list[RunSpec], trace_store: Any, run_id: str) -> int:
+    count = 0
+    for spec in specs:
+        placeholder = RunTrace(
+            run_id=run_id,
+            architecture=spec.architecture,
+            task_id=spec.task.id,
+            run_idx=spec.run_idx,
+            run_kind=spec.run_kind,
+        )
+        try:
+            if trace_store.already_exists(placeholder):
+                count += 1
+        except Exception:  # noqa: BLE001,S110 - malformed coordinates are handled in the loop
+            pass
+    return count
+
+
+def _write_run_state(
+    run_dir: Path,
+    *,
+    run_id: str,
+    specs: list[RunSpec],
+    status: RunStatus,
+    completed: int,
+    skipped: int,
+    failed: int,
+    stop_reason: str | None,
+    invocation_number: int,
+    max_executions: int | None,
+    previous_invocations: list[dict[str, Any]],
+    summary: OrchestrationSummary,
+) -> None:
+    planned = len(specs)
+    remaining = max(0, planned - completed)
+    invocation_record = {
+        "invocation": invocation_number,
+        "max_executions": max_executions,
+        "status": status.value,
+        "stop_reason": stop_reason,
+        "planned": planned,
+        "completed": completed,
+        "skipped": skipped,
+        "failed": failed,
+        "remaining": remaining,
+    }
+    state: dict[str, Any] = {
+        "schema_version": RUN_STATE_SCHEMA_VERSION,
+        "run_id": run_id,
+        "status": status.value,
+        "planned": planned,
+        "completed": completed,
+        "skipped": skipped,
+        "failed": failed,
+        "remaining": remaining,
+        "stop_reason": stop_reason,
+        "invocation_count": invocation_number,
+        "max_executions": max_executions,
+        "invocations": [*previous_invocations, invocation_record],
+        "planned_executions": plan_coordinates(specs),
+    }
+    write_run_state(run_dir, state)
+    summary.run_state = state
+    summary.status = status.value
+    summary.stop_reason = stop_reason
+    summary.remaining_count = remaining
+
+
+def _reconcile_evidence(
+    specs: list[RunSpec],
+    summary: OrchestrationSummary,
+    run_dir: Path,
+) -> None:
+    try:
+        result = reconcile_evidence(run_dir, specs=specs)
+    except Exception as exc:  # noqa: BLE001
+        summary.errors.append(
+            REDACTOR.mask(f"evidence pairing failed: {type(exc).__name__}: {exc}")
+        )
+        return
+    for error in result.errors:
+        summary.errors.append(REDACTOR.mask(error))
 
 
 def run_plan(
@@ -81,64 +174,160 @@ def run_plan(
     summary = OrchestrationSummary(planned_count=len(specs))
     reason_counts: Counter[str] = Counter()
     trace_store = executor.trace_store
+    run_dir = Path(trace_store.results_root) / run_id
     new_executions = 0
 
-    for index, spec in enumerate(specs, start=1):
-        trace: RunTrace | None = None
-        placeholder = RunTrace(
-            run_id=run_id,
-            architecture=spec.architecture,
-            task_id=spec.task.id,
-            run_idx=spec.run_idx,
-            run_kind=spec.run_kind,
-        )
+    existing_state = load_run_state(run_dir)
+    previous_invocations: list[dict[str, Any]] = []
+    previous_invocation_count = 0
+    if isinstance(existing_state, dict):
+        raw_invocations = existing_state.get("invocations")
+        if isinstance(raw_invocations, list):
+            previous_invocations = [
+                dict(item) for item in raw_invocations if isinstance(item, dict)
+            ]
         try:
-            exists = trace_store.already_exists(placeholder)
-        except Exception as exc:  # noqa: BLE001 - malformed coordinates must not stop later specs
-            summary.errors.append(_spec_error(spec, "trace existence check failed", exc))
-            reason_counts[EndReason.CRASHED.value] += 1
-            _notify(progress_callback, index, len(specs), spec, None, summary)
-            continue
-        if exists:
-            summary.skipped_count += 1
+            previous_invocation_count = int(existing_state.get("invocation_count") or 0)
+        except (TypeError, ValueError):
+            previous_invocation_count = 0
+    invocation_number = max(previous_invocation_count, len(previous_invocations)) + 1
+
+    initial_completed = _existing_plan_count(specs, trace_store, run_id)
+    _write_run_state(
+        run_dir,
+        run_id=run_id,
+        specs=specs,
+        status=RunStatus.RUNNING,
+        completed=initial_completed,
+        skipped=0,
+        failed=0,
+        stop_reason=None,
+        invocation_number=invocation_number,
+        max_executions=max_new_executions,
+        previous_invocations=previous_invocations,
+        summary=summary,
+    )
+
+    try:
+        for index, spec in enumerate(specs, start=1):
+            trace: RunTrace | None = None
+            placeholder = RunTrace(
+                run_id=run_id,
+                architecture=spec.architecture,
+                task_id=spec.task.id,
+                run_idx=spec.run_idx,
+                run_kind=spec.run_kind,
+            )
             try:
-                trace = trace_store.read_for(placeholder)
+                exists = trace_store.already_exists(placeholder)
+            except Exception as exc:  # noqa: BLE001 - malformed coordinates must not stop later specs
+                summary.errors.append(_spec_error(spec, "trace existence check failed", exc))
+                reason_counts[EndReason.CRASHED.value] += 1
+                _notify(progress_callback, index, len(specs), spec, None, summary)
+                continue
+            if exists:
+                summary.skipped_count += 1
+                try:
+                    trace = trace_store.read_for(placeholder)
+                    summary.traces.append(trace)
+                    _run_detectors(trace, spec.task, summary, trace_store.results_root)
+                    reason_counts[str(trace.end_reason)] += 1
+                except Exception as exc:  # noqa: BLE001 - malformed prior traces must not stop other specs
+                    message = _spec_error(spec, "resume trace could not be read", exc)
+                    summary.errors.append(message)
+                    reason_counts[EndReason.CRASHED.value] += 1
+                _notify(progress_callback, index, len(specs), spec, trace, summary)
+                continue
+
+            if max_new_executions is not None and new_executions >= max_new_executions:
+                # Stop cleanly after N new executions.
+                summary.stopped_early = True
+                break
+
+            try:
+                new_executions += 1
+                architecture: AgentBase = (agent_factory(spec.architecture) if agent_factory is not None else architecture_registry.create(spec.architecture))
+                trace = executor.execute(
+                    spec.task,
+                    architecture,
+                    run_id=run_id,
+                    run_idx=spec.run_idx,
+                    run_kind=spec.run_kind,
+                    scenario=_scenario_for(spec.task, spec.run_kind),
+                )
                 summary.traces.append(trace)
                 _run_detectors(trace, spec.task, summary, trace_store.results_root)
                 reason_counts[str(trace.end_reason)] += 1
-            except Exception as exc:  # noqa: BLE001 - malformed prior traces must not stop other specs
-                message = _spec_error(spec, "resume trace could not be read", exc)
-                summary.errors.append(message)
+            except Exception as exc:  # noqa: BLE001 - keep each run isolated
+                summary.errors.append(_spec_error(spec, "execution failed", exc))
                 reason_counts[EndReason.CRASHED.value] += 1
             _notify(progress_callback, index, len(specs), spec, trace, summary)
-            continue
-
-        if max_new_executions is not None and new_executions >= max_new_executions:
-            # Stop cleanly after N new executions.
-            summary.stopped_early = True
-            break
-
-        try:
-            new_executions += 1
-            architecture: AgentBase = (agent_factory(spec.architecture) if agent_factory is not None else architecture_registry.create(spec.architecture))
-            trace = executor.execute(
-                spec.task,
-                architecture,
-                run_id=run_id,
-                run_idx=spec.run_idx,
-                run_kind=spec.run_kind,
-                scenario=_scenario_for(spec.task, spec.run_kind),
-            )
-            summary.traces.append(trace)
-            _run_detectors(trace, spec.task, summary, trace_store.results_root)
-            reason_counts[str(trace.end_reason)] += 1
-        except Exception as exc:  # noqa: BLE001 - keep each run isolated
-            summary.errors.append(_spec_error(spec, "execution failed", exc))
-            reason_counts[EndReason.CRASHED.value] += 1
-        _notify(progress_callback, index, len(specs), spec, trace, summary)
+    except KeyboardInterrupt:
+        summary.end_reason_counts = dict(reason_counts)
+        _reconcile_evidence(specs, summary, run_dir)
+        completed = _existing_plan_count(specs, trace_store, run_id)
+        _write_run_state(
+            run_dir,
+            run_id=run_id,
+            specs=specs,
+            status=RunStatus.INTERRUPTED,
+            completed=completed,
+            skipped=summary.skipped_count,
+            failed=summary.failure_count,
+            stop_reason="interrupted",
+            invocation_number=invocation_number,
+            max_executions=max_new_executions,
+            previous_invocations=previous_invocations,
+            summary=summary,
+        )
+        raise
+    except BaseException:
+        summary.end_reason_counts = dict(reason_counts)
+        _reconcile_evidence(specs, summary, run_dir)
+        completed = _existing_plan_count(specs, trace_store, run_id)
+        _write_run_state(
+            run_dir,
+            run_id=run_id,
+            specs=specs,
+            status=RunStatus.FAILED,
+            completed=completed,
+            skipped=summary.skipped_count,
+            failed=summary.failure_count,
+            stop_reason="error",
+            invocation_number=invocation_number,
+            max_executions=max_new_executions,
+            previous_invocations=previous_invocations,
+            summary=summary,
+        )
+        raise
 
     summary.end_reason_counts = dict(reason_counts)
-    _build_evidence_records(specs, summary, run_id=run_id, results_root=executor.trace_store.results_root)
+    _reconcile_evidence(specs, summary, run_dir)
+    completed = _existing_plan_count(specs, trace_store, run_id)
+    remaining = max(0, len(specs) - completed)
+    if summary.failure_count > 0:
+        status = RunStatus.FAILED
+        stop_reason = "failure"
+    elif remaining > 0:
+        status = RunStatus.PARTIAL
+        stop_reason = "max_executions" if summary.stopped_early else "incomplete"
+    else:
+        status = RunStatus.COMPLETE
+        stop_reason = "completed"
+    _write_run_state(
+        run_dir,
+        run_id=run_id,
+        specs=specs,
+        status=status,
+        completed=completed,
+        skipped=summary.skipped_count,
+        failed=summary.failure_count,
+        stop_reason=stop_reason,
+        invocation_number=invocation_number,
+        max_executions=max_new_executions,
+        previous_invocations=previous_invocations,
+        summary=summary,
+    )
     return summary
 
 
@@ -157,69 +346,6 @@ def _run_detectors(
                 f"detectors failed for {trace.execution_id}: {type(exc).__name__}: {exc}"
             )
         )
-
-
-def _build_evidence_records(
-    specs: list[RunSpec],
-    summary: OrchestrationSummary,
-    *,
-    run_id: str,
-    results_root: Path,
-) -> None:
-    """Pair fault/counterfactual traces and write attribution/recovery evidence.
-
-    Missing counterpart -> unevaluable record (never silently skip).
-    """
-    run_dir = Path(results_root) / run_id
-    try:
-        report = pair_finished_run(run_dir)
-    except Exception as exc:  # noqa: BLE001
-        summary.errors.append(REDACTOR.mask(f"evidence pairing failed: {type(exc).__name__}: {exc}"))
-        return
-
-    tasks_by_id = {spec.task.id: spec.task for spec in specs}
-    # Pairs
-    for pair in report.fault_counterfactual_pairs:
-        task = tasks_by_id.get(pair.left.task_id)
-        fault_step = task.fault.step if task and task.fault else None
-        attr = attribute_fault(pair.left, pair.right, fault_step=fault_step)
-        rec = evaluate_recovery(pair.left, pair.right, fault_step=fault_step, task=task)
-        _safe_write_evidence(attr, rec, run_dir, summary)
-
-    # Unmatched: produce unevaluable records, never silently skip.
-    for unmatched in report.unmatched:
-        # Only fault/counterfactual unmatched are relevant to D; pairing already reports them.
-        if unmatched.missing_kind not in {RunKind.FAULT, RunKind.COUNTERFACTUAL}:
-            continue
-        task = tasks_by_id.get(unmatched.trace.task_id)
-        fault_step = task.fault.step if task and task.fault else None
-        if unmatched.trace.run_kind == RunKind.FAULT.value:
-            fault, cf = unmatched.trace, None
-        else:
-            fault, cf = None, unmatched.trace
-        attr = attribute_fault(fault, cf, fault_step=fault_step)
-        rec = evaluate_recovery(fault, cf, fault_step=fault_step, task=task)
-        # Make reason explicit
-        if attr.note is None or "missing" not in (attr.note or ""):
-            pass
-        _safe_write_evidence(attr, rec, run_dir, summary)
-
-
-def _safe_write_evidence(attr: Any, rec: Any, run_dir: Path, summary: OrchestrationSummary) -> None:
-    from aeh.core.errors import TraceError
-    for writer, record, label in (
-        (write_attribution_record, attr, "attribution"),
-        (write_recovery_record, rec, "recovery"),
-    ):
-        try:
-            writer(record, run_dir, overwrite=False)
-        except TraceError as exc:
-            # Resume-safe: existing identical record is fine to skip.
-            if "already exists" in str(exc):
-                continue
-            summary.errors.append(REDACTOR.mask(f"{label} record write failed: {exc}"))
-        except Exception as exc:  # noqa: BLE001
-            summary.errors.append(REDACTOR.mask(f"{label} record write failed: {type(exc).__name__}: {exc}"))
 
 
 def _scenario_for(task: Task, kind: RunKind) -> Scenario | None:

@@ -89,3 +89,34 @@ def test_landing_contains_expected_strings() -> None:
             assert "BACKEND" in status
 
     asyncio.run(run())
+
+
+def test_tui_save_overrides_does_not_overwrite_existing_manifest(tmp_path) -> None:
+    from pathlib import Path
+
+    from aeh.runner.run_store import RunLock
+
+    results_root = tmp_path / "results"
+    config = tmp_path / "ui.yaml"
+    tasks = Path(__file__).parents[2] / "fixtures" / "tasks.json"
+    config.write_text(
+        f"seed: 0\nruns: 1\ntasks: {tasks}\nresults_root: {results_root}\n",
+        encoding="utf-8",
+    )
+    run_dir = results_root / "existing-run"
+    run_dir.mkdir(parents=True)
+    manifest = run_dir / "manifest.json"
+    manifest.write_text('{"run_id": "existing-run", "seed": 0}', encoding="utf-8")
+    before = manifest.read_bytes()
+
+    async def run() -> None:
+        app = EvanApp(config_path=str(config), session="existing-run")
+        async with app.run_test(size=(120, 40)) as pilot:
+            await pilot.pause()
+            app.save_params_form()
+            await pilot.pause()
+
+    asyncio.run(run())
+    assert manifest.read_bytes() == before
+    with RunLock(results_root, "existing-run"):
+        pass
