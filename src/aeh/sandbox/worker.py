@@ -8,10 +8,10 @@ import traceback
 from pathlib import Path
 from typing import Any
 
+from aeh.sandbox.ipc import IPCError, decode_message, encode_message, response
+
 # Worker runs inside sandbox. It may import the custom architecture module.
 # It must not receive provider credentials or host env secrets.
-
-from aeh.sandbox.ipc import decode_message, encode_message, response
 
 
 def _load_class(entrypoint: str, manifest_dir: Path):
@@ -95,7 +95,7 @@ def main(argv: list[str] | None = None) -> int:
             continue
         try:
             msg = decode_message(raw)
-        except Exception as exc:
+        except (IPCError, ValueError, UnicodeDecodeError) as exc:
             sys.stdout.buffer.write(encode_message(response('unknown', ok=False, error=f'ipc_decode_error: {exc}')))
             sys.stdout.buffer.flush()
             continue
@@ -143,7 +143,7 @@ def main(argv: list[str] | None = None) -> int:
                 try:
                     json.dumps(snap)
                     safe = snap
-                except Exception:
+                except (TypeError, ValueError, RecursionError, OverflowError):
                     safe = str(snap)
                 out = response(req_id, ok=True, payload={'snapshot': safe})
             elif msg_type == 'shutdown':
@@ -153,7 +153,7 @@ def main(argv: list[str] | None = None) -> int:
                 return 0
             else:
                 out = response(req_id, ok=False, error=f'unknown_message_type: {msg_type}')
-        except Exception as exc:
+        except (RuntimeError, ValueError, TypeError, OSError, LookupError, AttributeError, ArithmeticError, ImportError, AssertionError, EOFError, NameError, RecursionError) as exc:
             tb = traceback.format_exc(limit=5)
             out = response(req_id, ok=False, error=f'{type(exc).__name__}: {exc}', payload={'traceback': tb})
         sys.stdout.buffer.write(encode_message(out))

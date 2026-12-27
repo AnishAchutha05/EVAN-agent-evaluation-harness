@@ -1,10 +1,9 @@
 ﻿from __future__ import annotations
 
-import json
-import os
-import sys
+import contextlib
 import queue
 import subprocess
+import sys
 import threading
 import time
 import uuid
@@ -13,8 +12,13 @@ from pathlib import Path
 from typing import Any
 
 from aeh.sandbox.artifact import verify_custom_architecture_artifact
-from aeh.sandbox.capabilities import CapabilityProfile, default_granted, default_requested, validate_grantable
-from aeh.sandbox.ipc import IPCError, decode_message, encode_message, request
+from aeh.sandbox.capabilities import (
+    CapabilityProfile,
+    default_granted,
+    default_requested,
+    validate_grantable,
+)
+from aeh.sandbox.ipc import decode_message, encode_message, request
 from aeh.sandbox.manifest import ArchitectureManifest
 from aeh.sandbox.windows_backend import WindowsJobObject, WindowsSandboxBackend
 
@@ -62,25 +66,23 @@ class SandboxRuntime:
                         break
                     try:
                         q.put(decode_message(line))
-                    except Exception as exc:
+                    except (OSError, RuntimeError, ValueError, UnicodeDecodeError) as exc:
                         q.put(exc)
-            except Exception as exc:
+            except (OSError, RuntimeError, ValueError) as exc:
                 q.put(exc)
 
         def _read_stderr() -> None:
-            try:
+            with contextlib.suppress(OSError, RuntimeError, ValueError):
                 assert self.proc is not None and self.proc.stderr is not None
                 for raw in self.proc.stderr:
                     try:
                         line = raw.decode('utf-8', errors='replace').rstrip()
-                    except Exception:
+                    except (UnicodeDecodeError, AttributeError, TypeError, ValueError):
                         line = repr(raw)
                     if line:
                         self.stderr_tail.append(line)
                         if len(self.stderr_tail) > 200:
                             self.stderr_tail = self.stderr_tail[-200:]
-            except Exception:
-                pass
 
         self._reader_thread = threading.Thread(target=_read_stdout, daemon=True)
         self._reader_thread.start()

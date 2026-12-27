@@ -1,15 +1,17 @@
 ﻿from __future__ import annotations
 
+import contextlib
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 from aeh.architectures.base import AgentBase
-from aeh.architectures.registry import ArchitectureRegistry, registry as architecture_registry
+from aeh.architectures.registry import ArchitectureRegistry
+from aeh.architectures.registry import registry as architecture_registry
 from aeh.sandbox.artifact import verify_custom_architecture_artifact
 from aeh.sandbox.capabilities import CapabilityProfile, default_granted, default_requested
-from aeh.sandbox.manifest import ArchitectureManifest, load_manifest
+from aeh.sandbox.manifest import ArchitectureManifest
 from aeh.sandbox.proxy import RemoteArchitectureProxy
 from aeh.sandbox.runtime import SandboxRuntime, SandboxRuntimeError, launch_custom_worker
 
@@ -109,15 +111,11 @@ class SandboxManager:
     def terminate_all(self) -> None:
         for rec in list(self.records.values()):
             if rec.proxy is not None:
-                try:
+                with contextlib.suppress(RuntimeError, OSError, ValueError):
                     rec.proxy.shutdown()
-                except Exception:
-                    pass
             if rec.runtime is not None:
-                try:
+                with contextlib.suppress(RuntimeError, OSError, ValueError):
                     rec.runtime.terminate()
-                except Exception:
-                    pass
 
     def __enter__(self):
         return self

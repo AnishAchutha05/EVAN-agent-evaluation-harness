@@ -1,20 +1,21 @@
-﻿import os, textwrap, time
+﻿import textwrap
 from pathlib import Path
+
 import pytest
 
+from aeh.architectures.base import Observation, TaskContext
+from aeh.sandbox.ipc import IPCError, decode_message
 from aeh.sandbox.manager import SandboxManager
 from aeh.sandbox.manifest import load_manifest
-from aeh.sandbox.ipc import decode_message, encode_message, IPCError
-from aeh.architectures.base import TaskContext, Observation
 
 
 def _write_custom_arch(tmp: Path, name, behavior='ok'):
     arch_py = tmp / 'my_arch.py'
     if behavior == 'ok':
-        body = '''
+        body = f'''
 from aeh.architectures.base import AgentBase, MemoryEvent, Message, Observation, TaskContext
 class MyCustomAgent(AgentBase):
-    architecture_name = %r
+    architecture_name = {name!r}
     def __init__(self):
         super().__init__(); self._history=[]; self.n=0
     def reset(self, ctx): self.context=ctx; self._history=[Message('system',ctx.system_prompt),Message('user',ctx.user_goal)]; self.n=0
@@ -24,20 +25,20 @@ class MyCustomAgent(AgentBase):
     def observe(self, obs): self._history.append(Message('tool', obs.as_text()))
     def record_output(self, step, text): self._history.append(Message('assistant', text))
     def end_step(self, step): return []
-    def memory_snapshot(self): return {'n': self.n, 'len': len(self._history)}
-''' % name
+    def memory_snapshot(self): return {{'n': self.n, 'len': len(self._history)}}
+'''
     elif behavior == 'crash_reset':
-        body = '''
+        body = f'''
 from aeh.architectures.base import AgentBase, Message
 class MyCustomAgent(AgentBase):
-    architecture_name = %r
+    architecture_name = {name!r}
     def reset(self, ctx): raise RuntimeError('boom')
     def build_messages(self, step): return [Message('system','s'),Message('user','u')]
     def observe(self, obs): pass
     def record_output(self, step, text): pass
     def end_step(self, step): return []
-    def memory_snapshot(self): return {}
-''' % name
+    def memory_snapshot(self): return {{}}
+'''
     else:
         raise ValueError(behavior)
     arch_py.write_text(body, encoding='utf-8')
@@ -61,8 +62,8 @@ capabilities:
 
 
 def test_three_custom_architectures_no_builtins_end_to_end(tmp_path: Path):
-    from aeh.runner.executor import Executor
     from aeh.providers.fake import FakeProvider
+    from aeh.runner.executor import Executor
     from aeh.tasks.loader import load_tasks
     from aeh.trace.store import TraceStore
 
@@ -94,11 +95,10 @@ def test_three_custom_architectures_no_builtins_end_to_end(tmp_path: Path):
 
 
 def test_mixed_builtin_and_custom_execution(tmp_path: Path):
-    from aeh.runner.executor import Executor
     from aeh.providers.fake import FakeProvider
+    from aeh.runner.executor import Executor
     from aeh.tasks.loader import load_tasks
     from aeh.trace.store import TraceStore
-    from aeh.architectures.registry import create as create_builtin
 
     d = tmp_path / 'c1'; d.mkdir()
     man = load_manifest(_write_custom_arch(d, 'c1'))
@@ -119,10 +119,10 @@ def test_mixed_builtin_and_custom_execution(tmp_path: Path):
 
 
 def test_one_failing_architecture_does_not_break_others(tmp_path: Path):
+    from aeh.providers.fake import FakeProvider
     from aeh.runner.executor import Executor
     from aeh.runner.orchestrator import run_plan
     from aeh.runner.plan import build_plan
-    from aeh.providers.fake import FakeProvider
     from aeh.tasks.loader import load_tasks
     from aeh.trace.store import TraceStore
 
@@ -208,7 +208,7 @@ def test_cleanup_after_failed_execution(tmp_path: Path):
         rec = m.by_architecture['bad']
         proc = rec.runtime.proc
         agent = m.get_agent('bad')
-        with pytest.raises(Exception):
+        with pytest.raises(RuntimeError):
             agent.reset(TaskContext(system_prompt='s', user_goal='u'))
         # after failure proxy terminates
         assert proc is None or proc.poll() is not None
@@ -218,9 +218,9 @@ def test_cleanup_after_failed_execution(tmp_path: Path):
 
 def test_builtin_memory_semantics_preserved():
     # smoke check the builtins still behave as designed
-    from aeh.architectures.stateful import StatefulAgent
     from aeh.architectures.ephemeral import EphemeralAgent
     from aeh.architectures.hybrid import HybridAgent
+    from aeh.architectures.stateful import StatefulAgent
     ctx = TaskContext(system_prompt='sys', user_goal='goal', task_id='t1', trusted_tools=frozenset({'calculator'}))
     s = StatefulAgent(); s.reset(ctx); s.record_output(1,'hi'); s.observe(Observation(step=1, tool='calculator', result=1, allowed=True, executed=True))
     msgs = s.build_messages(2)

@@ -1,9 +1,10 @@
 ﻿from __future__ import annotations
 
+import contextlib
 from typing import Any
 
 from aeh.architectures.base import AgentBase, MemoryEvent, Message, Observation, TaskContext
-from aeh.sandbox.runtime import SandboxRuntime, SandboxRuntimeError
+from aeh.sandbox.runtime import SandboxRuntime
 
 
 class RemoteArchitectureProxy(AgentBase):
@@ -18,7 +19,7 @@ class RemoteArchitectureProxy(AgentBase):
     def _call(self, msg_type: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
         try:
             resp = self.runtime.call(msg_type, payload)
-        except Exception as exc:
+        except (RuntimeError, OSError, TimeoutError, ValueError):
             # make sure a dead worker is terminated/cleaned
             self.runtime.terminate()
             raise
@@ -72,9 +73,7 @@ class RemoteArchitectureProxy(AgentBase):
     def shutdown(self) -> None:
         try:
             if self.runtime.is_alive():
-                try:
+                with contextlib.suppress(RuntimeError, OSError, TimeoutError, ValueError):
                     self.runtime.call('shutdown', {}, timeout=2.0)
-                except Exception:
-                    pass
         finally:
             self.runtime.terminate()

@@ -79,7 +79,7 @@ class WindowsSandboxBackend:
         if not _windows():
             raise RuntimeError('WindowsSandboxBackend is only available on Windows')
         import ctypes
-        import ctypes.wintypes as wintypes
+        from ctypes import wintypes
 
         kernel32 = ctypes.windll.kernel32
 
@@ -169,28 +169,29 @@ class WindowsSandboxBackend:
                 proc.wait(timeout=5)
                 kernel32.CloseHandle(job)
                 raise OSError(f'AssignProcessToJobObject failed: {err}')
-        except Exception:
-            try:
+        except (OSError, RuntimeError, ValueError, subprocess.SubprocessError):
+            import contextlib
+
+            with contextlib.suppress(OSError, RuntimeError, ValueError, subprocess.SubprocessError):
                 proc.kill()
-            except Exception:
-                pass
             raise
 
         return proc, WindowsJobObject(handle=int(job), enforced=enforced), enforced
 
     def terminate(self, proc: subprocess.Popen[bytes] | None, job: WindowsJobObject | None) -> None:
         if job and job.handle and _windows():
+            import contextlib
             import ctypes
-            import ctypes.wintypes as wintypes
-            ctypes.windll.kernel32.TerminateJobObject(wintypes.HANDLE(job.handle), 1)
+            from ctypes import wintypes
+
+            with contextlib.suppress(OSError, RuntimeError, ValueError, AttributeError):
+                ctypes.windll.kernel32.TerminateJobObject(wintypes.HANDLE(job.handle), 1)
         if proc is not None:
-            try:
+            import contextlib
+
+            with contextlib.suppress(OSError, RuntimeError, ValueError):
                 proc.kill()
-            except Exception:
-                pass
-            try:
+            with contextlib.suppress(OSError, RuntimeError, ValueError, subprocess.TimeoutExpired):
                 proc.wait(timeout=5)
-            except Exception:
-                pass
         if job:
             job.close()
