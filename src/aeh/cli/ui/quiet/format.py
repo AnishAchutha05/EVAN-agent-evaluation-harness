@@ -10,6 +10,7 @@ from collections.abc import Mapping
 from datetime import datetime
 from typing import Any
 
+from aeh.cli.ui.quiet.state import ActiveRunState
 from aeh.core.redaction import REDACTOR
 
 
@@ -329,3 +330,106 @@ def build_overview_lines(
     lines.append("  Resume and Export are not enabled. Metrics and Evidence views are not enabled.")
     lines.append("  No launch, inference check or artifact write is available from this screen.")
     return lines
+
+
+def _resolved_run_id(active: ActiveRunState) -> str:
+    raw = one_line(active.run_id, "<pending>")
+    if not raw or raw == "<pending>":
+        return "resolving..."
+    return raw
+
+
+def format_active_run_strip(active: ActiveRunState) -> str:
+    """Format truthful in-session job state for the persistent strip."""
+    prefix = "ACTIVE RUN" if active.is_live else "LAST RUN"
+    run_label = short_id(_resolved_run_id(active), 24)
+    status = display_status(active.status, active.stop_reason)
+    if active.cancel_requested and active.is_live and "CANCEL" not in status.upper():
+        status += " / cancellation requested"
+    planned = str(active.planned) if active.planned > 0 else "--"
+    handled = str(active.completed)
+    parts = [f"{prefix} {run_label}", f"STATUS {status}", f"{handled}/{planned} done"]
+    if active.is_live:
+        if active.remaining:
+            parts.append(f"{active.remaining} left")
+    elif active.failed:
+        parts.append(f"{active.failed} failed")
+    return "  |  ".join(parts)
+
+
+def format_progress_bar(completed: object, planned: object, width: int = 24) -> str:
+    """Render a text progress bar without changing service counters."""
+    if (
+        isinstance(planned, bool)
+        or not isinstance(planned, int)
+        or planned <= 0
+        or isinstance(completed, bool)
+        or not isinstance(completed, int)
+    ):
+        return "[?] planned total not available"
+    clamped = max(0, min(completed, planned))
+    filled = round((clamped / planned) * width)
+    bar = "#" * filled + "." * (width - filled)
+    percent = round((clamped / planned) * 100)
+    return f"[{bar}] {clamped}/{planned} ({percent}%)"
+
+
+def format_monitor_event(event: Mapping[str, Any]) -> str:
+    """Format one RunExecutionService event using safe, redacted fields only."""
+    kind = one_line(event.get("type"), "event")
+    if kind == "job.queued":
+        return "Job queued"
+    if kind == "job.started":
+        return "Job started"
+    if kind == "job.cancel_requested":
+        return "Cancellation requested; stops between executions"
+    if kind == "job.finished":
+        status = one_line(event.get("status"), "unknown")
+        return f"Job finished: {status}"
+    if kind == "job.failed":
+        return "Job failed: " + one_line(event.get("error"), "unknown error")
+    if kind == "job.interrupted":
+        return "Job interrupted"
+    if kind == "run.resolved":
+        return (
+            "Run resolved: "
+            + one_line(event.get("run_id"))
+            + " (planned "
+            + one_line(event.get("planned"))
+            + ")"
+        )
+    if kind in {"run.manifest_created", "run.resumed"}:
+        action = "Manifest created" if kind == "run.manifest_created" else "Run resumed"
+        return f"{action}: {one_line(event.get('run_id'))}"
+    if kind == "run.progress":
+        parts = [
+            f"Progress {fmt_count(event.get('index'))}/{fmt_count(event.get('total'))}",
+            f"task {one_line(event.get('task_id'))}",
+            f"arch {one_line(event.get('architecture'))}",
+        ]
+        if event.get("run_idx") is not None:
+            parts.append(f"run {one_line(event.get('run_idx'))}")
+        parts.append(f"kind {one_line(event.get('run_kind'))}")
+        return "  ".join(parts)
+    if kind == "run.event":
+        nested = event.get("event")
+        if not isinstance(nested, Mapping):
+            return "Run event"
+        event_type = one_line(nested.get("event_type"), "event")
+        detail_parts: list[str] = []
+        for key in ("arch", "task_id", "run_idx", "kind", "step", "status", "tool", "allowed", "violation", "detector", "severity", "end_reason", "success"):
+            if key not in nested:
+                continue
+            value = nested.get(key)
+            if isinstance(value, bool):
+                text = "yes" if value else "no"
+            elif value is None:
+                text = "none"
+            else:
+                text = one_line(value)
+            detail_parts.append(f"{key} {text}")
+        if event_type == "ErrorEvent" and nested.get("message") is not None:
+            detail_parts.append("message " + truncate(one_line(nested.get("message")), 120))
+        detail = "  ".join(detail_parts)
+        return f"Event {event_type}" + (f": {detail}" if detail else "")
+    return f"Event {kind}"

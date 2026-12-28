@@ -4,15 +4,11 @@ from __future__ import annotations
 
 from textual.widgets import Static
 
-from aeh.cli.ui.quiet.format import redact
+from aeh.cli.ui.quiet.format import redact, truncate
 
 
 class ActiveRunStrip(Static):
-    """Reserved persistent active-run strip.
-
-    M1 does not enable launching, so this stays hidden unless a future caller
-    explicitly supplies verified active-job state.
-    """
+    """Persistent strip for verified in-session run state; hidden when none."""
 
     def __init__(self) -> None:
         super().__init__(
@@ -23,8 +19,11 @@ class ActiveRunStrip(Static):
         )
         self.display = False
 
-    def set_active(self, summary: str) -> None:
-        self.update(redact(summary))
+    def set_active(self, summary: str, *, width: int | None = None) -> None:
+        text = redact(summary)
+        if width is not None:
+            text = truncate(text, max(1, width))
+        self.update(text)
         self.display = True
 
     def clear_active(self) -> None:

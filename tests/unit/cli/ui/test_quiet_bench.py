@@ -248,11 +248,19 @@ def test_places_reaches_all_seven_screens_and_back(tmp_path: Path) -> None:
                     assert isinstance(app.screen, HomeScreen)
                     continue
                 elif place_id == "plan_review":
-                    # M2: plan review is available but requires current preview; no launch.
+                    # Plan review requires a current preview; launch needs confirmation.
                     assert "No current preview" in _text(app.screen.query_one("#plan-status", Static))
                     await pilot.press("escape")
                     await pilot.pause()
                     assert isinstance(app.screen, DesignerScreen)
+                    await pilot.press("escape")
+                    await pilot.pause()
+                    assert isinstance(app.screen, HomeScreen)
+                    continue
+                elif place_id == "live_monitor":
+                    assert "IN-SESSION MONITOR" in _text(
+                        app.screen.query_one("#monitor-banner", Static)
+                    )
                     await pilot.press("escape")
                     await pilot.pause()
                     assert isinstance(app.screen, HomeScreen)
@@ -266,10 +274,7 @@ def test_places_reaches_all_seven_screens_and_back(tmp_path: Path) -> None:
                 assert isinstance(app.screen, HomeScreen)
 
             # Remaining unavailable placeholders still explicit.
-            for screen_type in (
-                LiveMonitorScreen,
-                ExportScreen,
-            ):
+            for screen_type in (ExportScreen,):
                 screen = screen_type()
                 assert "UNAVAILABLE IN M1" in _text(
                     screen.query_one(".placeholder-panel", Static)
@@ -390,7 +395,7 @@ def test_both_terminal_sizes_and_resize_chrome(tmp_path: Path) -> None:
             await pilot.pause()
             assert (app.size.width, app.size.height) == (120, 36)
             prompt_footer = _text(app.screen.query_one("#footer-hints", Static))
-            assert "Ctrl+P Places" in prompt_footer
+            assert "Ctrl+P/F2 Places" in prompt_footer
             assert "? Help" in prompt_footer
             assert "q Quit" in prompt_footer
             assert len(prompt_footer) <= 118
@@ -414,7 +419,7 @@ def test_both_terminal_sizes_and_resize_chrome(tmp_path: Path) -> None:
             assert len(table.columns) == 6
             compact_footer = _text(screen.query_one("#footer-hints", Static))
             assert compact_footer == (
-                "Enter Open  / Filter  r Rescan  Esc Home  Ctrl+P  ? Help  q Quit"
+                "Enter Open  / Filter  r Rescan  Esc Home  F2  ? Help  q Quit"
             )
             assert len(compact_footer) <= 78
             assert _text(screen.query_one("#runs-banner", Static)) == (
@@ -450,12 +455,49 @@ def test_both_terminal_sizes_and_resize_chrome(tmp_path: Path) -> None:
             assert "architectures 2   tasks 2" in compact_content
             compact_detail_footer = _text(detail.query_one("#footer-hints", Static))
             assert compact_detail_footer == (
-                "1-3 Tabs  F Full ID  PgUp/Dn Scroll  Esc Runs  Ctrl+P  ? Help  q Quit"
+                "1-3 Tabs  F Full ID  PgUp/Dn Scroll  Esc Runs  F2/Ctrl+P  ? Help  q Quit"
             )
             assert len(compact_detail_footer) <= 78
 
     asyncio.run(run())
 
+
+
+def test_home_f2_opens_places_fallback(tmp_path: Path) -> None:
+    """F2 provides Places navigation when Ctrl+P is intercepted by host terminal."""
+
+    async def run() -> None:
+        app = QuietBenchApp(results_root=tmp_path)
+        async with app.run_test(size=(120, 36)) as pilot:
+            await pilot.pause()
+            assert isinstance(app.screen, HomeScreen)
+
+            await pilot.press("f2")
+            await pilot.pause()
+            assert isinstance(app.screen, PlacesModal)
+
+            await pilot.press("f2")
+            await pilot.pause()
+            assert isinstance(app.screen, HomeScreen)
+
+            await pilot.press("f2")
+            await pilot.pause()
+            modal = app.screen
+            assert isinstance(modal, PlacesModal)
+            option_list = modal.query_one("#places-options", OptionList)
+            index = [place.place_id for place in PLACES].index("runs")
+            option_list.highlighted = index
+            await pilot.pause()
+            await pilot.press("enter")
+            await pilot.pause()
+            await _wait_until(
+                pilot,
+                lambda: getattr(app.screen, "place_id", None) == "runs",
+                description="runs via f2",
+            )
+            assert isinstance(app.screen, RunsScreen)
+
+    asyncio.run(run())
 
 def test_runs_empty_and_missing_results_root(tmp_path: Path) -> None:
     async def run() -> None:

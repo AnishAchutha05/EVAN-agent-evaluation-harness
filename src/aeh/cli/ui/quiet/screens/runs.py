@@ -122,10 +122,10 @@ class RunsScreen(QuietScreen):
 
     def footer_text(self, width: int) -> str:
         if width < 100:
-            return "Enter Open  / Filter  r Rescan  Esc Home  Ctrl+P  ? Help  q Quit"
+            return "Enter Open  / Filter  r Rescan  Esc Home  F2  ? Help  q Quit"
         return (
             "Enter Open read-only   / Filter   r Rescan   Esc Home   "
-            "Ctrl+P Places   ? Help   q Quit"
+            "Ctrl+P/F2 Places   ? Help   q Quit"
         )
 
     def _reload(self) -> None:

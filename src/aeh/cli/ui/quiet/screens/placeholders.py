@@ -22,8 +22,8 @@ class PlaceholderScreen(QuietScreen):
 
     def footer_text(self, width: int) -> str:
         if width < 100:
-            return "Esc Home  Ctrl+P Places  ? Help  q Quit"
-        return "Esc Home   Ctrl+P Places   ? Help   q Quit"
+            return "Esc Home  F2/Ctrl+P Places  ? Help  q Quit"
+        return "Esc Home   Ctrl+P/F2 Places   ? Help   q Quit"
 
 
 class HomeScreen(PlaceholderScreen):
@@ -32,22 +32,12 @@ class HomeScreen(PlaceholderScreen):
     unavailable_message = (
         "Provider and model setup, explicit readiness checks and recent-run "
         "actions are not enabled in this build.\n\n"
-        "This screen never sends an inference request. Use Ctrl+P to open Runs "
-        "and inspect read-only history."
+        "This screen never sends an inference request. Use Ctrl+P (or F2 in VS "
+        "Code terminal) to open Runs and inspect read-only history."
     )
 
     def action_back(self) -> None:
         return
-
-
-class LiveMonitorScreen(PlaceholderScreen):
-    place_id = "live_monitor"
-    screen_label = "Live Monitor"
-    unavailable_message = (
-        "Live job monitoring is not enabled in this build.\n\n"
-        "No active job exists here and no live status is fabricated. "
-        "Launching is not available in M1."
-    )
 
 
 class ExportScreen(PlaceholderScreen):

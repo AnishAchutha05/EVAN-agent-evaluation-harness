@@ -28,8 +28,8 @@ class QuietScreen(Screen[None]):
     def footer_text(self, width: int) -> str:
         compact = width < 100
         if compact:
-            return "Ctrl+P Places  ? Help  q Quit"
-        return "Ctrl+P Places   ? Help   q Quit"
+            return "F2/Ctrl+P Places  ? Help  q Quit"
+        return "Ctrl+P/F2 Places   ? Help   q Quit"
 
     def compose(self) -> ComposeResult:
         yield Static(
@@ -72,6 +72,8 @@ class QuietScreen(Screen[None]):
             self.query_one("#footer-hints", Static).update(
                 self.footer_text(width)
             )
+            strip = self.query_one("#active-run-strip", ActiveRunStrip)
+            self.app.apply_active_run_strip(strip)
         except Exception:  # noqa: BLE001 - chrome may not be mounted yet
             return
 

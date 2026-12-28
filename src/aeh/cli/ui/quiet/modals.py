@@ -11,6 +11,7 @@ from textual.screen import ModalScreen
 from textual.widgets import Button, OptionList, Static
 from textual.widgets.option_list import Option
 
+from aeh.cli.ui.quiet.format import redact
 from aeh.cli.ui.quiet.state import PLACES
 
 
@@ -68,6 +69,7 @@ class PlacesModal(QuietModal):
         Binding("escape", "cancel", "Close", show=False),
         Binding("q", "cancel", "Close", show=False),
         Binding("ctrl+p", "cancel", "Close", show=False),
+        Binding("f2", "cancel", "Close", show=False),
         Binding("tab", "cycle_focus_next", "Next", show=False),
         Binding("shift+tab", "cycle_focus_previous", "Previous", show=False),
     ]
@@ -121,12 +123,69 @@ class PlacesModal(QuietModal):
             self.dismiss(None)
 
 
+class CancelRunModal(QuietModal):
+    """Confirm cooperative cancellation of the active in-session run."""
+
+    def __init__(self, summary: str) -> None:
+        super().__init__()
+        self.summary = summary
+
+    def compose(self) -> ComposeResult:
+        with Vertical(classes="quiet-modal-box"):
+            yield Static("REQUEST CANCELLATION", classes="modal-title", markup=False)
+            yield Static(
+                redact(self.summary)
+                + "\n\n"
+                "Cancellation is cooperative: the current execution or model call may "
+                "finish first. The final state will be shown in Live Monitor.",
+                classes="modal-subtitle",
+                markup=False,
+            )
+            yield Button("Keep running", id="cancel-stay", variant="primary")
+            yield Button("Request cancellation", id="cancel-confirm")
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        if event.button.id == "cancel-confirm":
+            self.dismiss(True)
+        elif event.button.id == "cancel-stay":
+            self.dismiss(False)
+
+
+class QuitActiveRunModal(QuietModal):
+    """Warn before quitting while an in-session run is still active."""
+
+    def __init__(self, summary: str) -> None:
+        super().__init__()
+        self.summary = summary
+
+    def compose(self) -> ComposeResult:
+        with Vertical(classes="quiet-modal-box"):
+            yield Static("RUN STILL ACTIVE", classes="modal-title", markup=False)
+            yield Static(
+                redact(self.summary)
+                + "\n\n"
+                "Quitting stops this in-process runner. Cancellation is cooperative and "
+                "only takes effect between executions. Persisted artifacts may show a "
+                "partial or interrupted run and remain inspectable on the next launch.",
+                classes="modal-subtitle",
+                markup=False,
+            )
+            yield Button("Return to app", id="quit-stay", variant="primary")
+            yield Button("Quit anyway", id="quit-force")
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        if event.button.id == "quit-force":
+            self.dismiss(True)
+        elif event.button.id == "quit-stay":
+            self.dismiss(False)
+
+
 class HelpModal(QuietModal):
     HELP_TEXT = (
         "KEYBOARD\n\n"
-        "  Ctrl+P    Places menu\n"
+        "  Ctrl+P/F2 Places menu (F2 works in VS Code terminal)\n"
         "  ?         Help (this panel)\n"
-        "  q         Quit\n"
+        "  q         Quit (confirms while a run is active)\n"
         "  Esc       Return / close dialog\n"
         "  Enter     Open selected item\n"
         "  /         Filter where available\n"
@@ -137,11 +196,12 @@ class HelpModal(QuietModal):
         "  Ctrl+G    Plan Review (Designer)\n"
         "  Ctrl+D    Toggle full details (Designer/Plan Review)\n"
         "  PgUp/PgDn Scroll detail or lists\n\n"
-        "Available now: Runs/Run Detail (read-only), Designer preview,\n"
-        "Plan Review (confirmation tiers, launch disabled).\n"
-        "Unavailable: launch, inference checks, live monitoring, resume,\n"
-        "metrics, evidence access and export.\n"
-        "No files are written by inspection/preview screens."
+        "Available now: Runs/Run Detail overview (read-only), Designer preview,\n"
+        "Plan Review launch, and Live Monitor with cooperative cancellation.\n"
+        "Unavailable: Home readiness checks, metrics, evidence access, export,\n"
+        "resume and provider/model setup checks.\n"
+        "Preview/inspection screens do not write artifacts; launching creates a\n"
+        "normal run directory through the existing execution service."
     )
 
     def compose(self) -> ComposeResult:

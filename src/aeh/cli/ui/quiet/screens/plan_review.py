@@ -1,7 +1,9 @@
-"""Plan Review (M2): reviewed plan + workload confirmation tiers, no launch."""
+"""Plan Review: reviewed plan, workload confirmation tiers and guarded launch."""
 
 from __future__ import annotations
 
+import contextlib
+import copy
 from typing import Any
 
 from textual.app import ComposeResult
@@ -26,10 +28,12 @@ class PlanReviewScreen(QuietScreen):
     def __init__(self) -> None:
         super().__init__()
         self._show_full_details = False
+        self._launch_submitting = False
 
     def compose_body(self) -> ComposeResult:
         yield Static(
-            "PLAN REVIEW - no launch in M2. Review uses existing preview/plan output only.",
+            "PLAN REVIEW - launch requires a current preview and complete tier "
+            "confirmation. Runs start only through the existing RunExecutionService.",
             id="plan-banner",
             classes="section-note",
             markup=False,
@@ -39,11 +43,12 @@ class PlanReviewScreen(QuietScreen):
         with Vertical(id="plan-confirm-box", classes="panel"):
             yield Static("CONFIRMATION (required by workload tier)", classes="section-title", markup=False)
             yield Static("", id="plan-tier", classes="section-note", markup=False)
-            yield Checkbox("I have reviewed this plan and understand it is not launched.", id="ack-reviewed", value=False)
+            yield Checkbox("I have reviewed this plan and its workload tier.", id="ack-reviewed", value=False)
             yield Static("", id="plan-phrase-label", classes="field-label", markup=False)
             yield Input(id="ack-phrase", placeholder="required for Tier 2/3")
             with Horizontal(classes="button-row"):
                 yield Button("Confirm review", id="btn-confirm-review", variant="primary")
+                yield Button("Launch experiment", id="btn-launch", disabled=True)
                 yield Button("Details (Ctrl+D)", id="btn-details")
                 yield Button("Back to Designer", id="btn-back-designer")
         yield Static("", id="plan-confirm-state", classes="panel", markup=False)
@@ -56,7 +61,7 @@ class PlanReviewScreen(QuietScreen):
     def footer_text(self, width: int) -> str:
         if width < 100:
             return "Tab Move  Space Toggle  Ctrl+D Details  Esc Designer  Ctrl+P  ?  q"
-        return "Tab/Shift+Tab Move   Space Toggle   Ctrl+D Full details   Confirm review   Esc Designer   Ctrl+P Places   ? Help   q Quit"
+        return "Tab/Shift+Tab Move   Space Toggle   Ctrl+D Full details   Confirm review   Esc Designer   Ctrl+P/F2 Places   ? Help   q Quit"
 
     def _set_status(self, text: str, *, error: bool = False) -> None:
         widget = self.query_one("#plan-status", Static)
@@ -85,14 +90,17 @@ class PlanReviewScreen(QuietScreen):
                 "PLAN UNAVAILABLE\n\n"
                 "Plan Review requires a current (non-stale) preview from Experiment Designer.\n"
                 "No plan is shown because no current preview is available.\n\n"
-                "Launch remains disabled in M2. No launch action is available."
+                "Launch is blocked until a current preview is reviewed and confirmed."
             )
             confirm_box.display = False
             confirm_state.update("")
             return
 
         confirm_box.display = True
-        self._set_status("Current preview loaded. Launch remains disabled in M2.", error=False)
+        self._set_status(
+            "Current preview loaded. Complete the required confirmation to enable launch.",
+            error=False,
+        )
         plan = result.get("plan") if isinstance(result.get("plan"), dict) else {}
         pv = result.get("preview") if isinstance(result.get("preview"), dict) else {}
         sel = result.get("selection") if isinstance(result.get("selection"), dict) else {}
@@ -180,15 +188,28 @@ class PlanReviewScreen(QuietScreen):
             lines.append("  Warnings: none")
         lines.append("")
         lines.append("LAUNCH")
-        lines.append("  Launch is DISABLED in M2. No experiment will be started.")
+        lines.append(
+            "  Launch runs the reviewed plan through the existing RunExecutionService "
+            "after tier confirmation."
+        )
+        lines.append(
+            "  Opening this screen or confirming review alone does not start a run; "
+            "launch revalidates the plan first."
+        )
         summary.update("\n".join(lines))
         self._refresh_confirm_state()
 
     def _refresh_confirm_state(self) -> None:
         result = self._current_result()
         confirm_state = self.query_one("#plan-confirm-state", Static)
+        try:
+            launch_btn = self.query_one("#btn-launch", Button)
+        except Exception:  # noqa: BLE001 - not mounted yet
+            launch_btn = None
         if result is None:
             confirm_state.update("")
+            if launch_btn is not None:
+                launch_btn.disabled = True
             return
         tier = workload_tier(result)
         ack = self.query_one("#ack-reviewed", Checkbox).value
@@ -196,11 +217,25 @@ class PlanReviewScreen(QuietScreen):
         self.app.state.plan_acknowledged = ack
         self.app.state.plan_confirm_text = typed
         ok = tier_ack_satisfied(tier, acknowledged=ack, typed=typed)
+        active = self.app.state.active_run
+        run_is_live = active is not None and active.is_live
         if ok:
-            confirm_state.update(
-                "CONFIRMATION: COMPLETE\n"
-                "Review confirmed for this tier. Launch remains disabled in M2. No run was started."
-            )
+            if run_is_live:
+                detail = (
+                    "Review confirmed for this tier. Another run is already active; "
+                    "wait for it to finish or cancel it before launching."
+                )
+            elif self._launch_submitting:
+                detail = (
+                    "Review confirmed for this tier. Revalidating the reviewed plan "
+                    "before launch..."
+                )
+            else:
+                detail = (
+                    "Review confirmed for this tier. Launch is enabled for the "
+                    "current preview."
+                )
+            confirm_state.update("CONFIRMATION: COMPLETE\n" + detail)
             confirm_state.set_class(True, "status-good")
             confirm_state.set_class(False, "status-warn")
         else:
@@ -210,13 +245,23 @@ class PlanReviewScreen(QuietScreen):
             phrase = tier.get("required_phrase")
             if phrase and typed.strip() != phrase:
                 missing.append(f"confirmation phrase '{phrase}'")
-            confirm_state.update(
-                "CONFIRMATION: INCOMPLETE\n"
-                + ("Missing: " + ", ".join(missing) if missing else "")
-                + "\nLaunch remains disabled in M2."
-            )
+            lines = [
+                "CONFIRMATION: INCOMPLETE",
+                "Missing: " + ", ".join(missing) if missing else "",
+                "Launch is blocked until confirmation is complete.",
+            ]
+            if run_is_live:
+                lines.append(
+                    "Another run is already active in this session; wait for it "
+                    "to finish or cancel it before launching."
+                )
+            confirm_state.update("\n".join(line for line in lines if line))
             confirm_state.set_class(True, "status-warn")
             confirm_state.set_class(False, "status-good")
+        if launch_btn is not None:
+            launch_btn.disabled = (
+                not ok or run_is_live or self._launch_submitting
+            )
 
     def on_checkbox_changed(self, event: Checkbox.Changed) -> None:
         if event.checkbox.id == "ack-reviewed":
@@ -229,6 +274,49 @@ class PlanReviewScreen(QuietScreen):
     def action_toggle_details(self) -> None:
         self._show_full_details = not self._show_full_details
         self._refresh_view()
+
+    def _launch(self) -> None:
+        if self._launch_submitting:
+            return
+        self._refresh_confirm_state()
+        result = self._current_result()
+        if result is None:
+            self._set_status(
+                "No current preview. Return to Designer and generate a fresh preview.",
+                error=True,
+            )
+            return
+        tier = workload_tier(result)
+        ack = self.query_one("#ack-reviewed", Checkbox).value
+        typed = self.query_one("#ack-phrase", Input).value
+        if not tier_ack_satisfied(tier, acknowledged=ack, typed=typed):
+            self._set_status(
+                "Confirmation incomplete for selected workload tier. Launch is blocked.",
+                error=True,
+            )
+            self._refresh_confirm_state()
+            return
+        self.app.state.plan_acknowledged = ack
+        self.app.state.plan_confirm_text = typed
+        draft_snapshot = copy.deepcopy(self.app.state.draft)
+
+        def done(ok: bool, message: str) -> None:
+            self._launch_submitting = False
+            if not self.is_attached:
+                return
+            self._set_status(message, error=not ok)
+            self._refresh_confirm_state()
+            if ok:
+                self.app.navigate_to("live_monitor")
+
+        accepted = self.app.launch_reviewed_plan(draft_snapshot, result, done)
+        if accepted:
+            self._launch_submitting = True
+            with contextlib.suppress(Exception):
+                self.query_one("#btn-launch", Button).disabled = True
+            self._set_status(
+                "Revalidating reviewed plan before launch...", error=False
+            )
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id == "btn-confirm-review":
@@ -243,9 +331,17 @@ class PlanReviewScreen(QuietScreen):
                 typed=self.query_one("#ack-phrase", Input).value,
             )
             if ok:
-                self._set_status("Plan review confirmed. Launch is still disabled in M2.", error=False)
+                self._set_status(
+                    "Plan review confirmed for this tier. Use Launch experiment to "
+                    "revalidate and start.",
+                    error=False,
+                )
             else:
-                self._set_status("Confirmation incomplete for selected workload tier.", error=True)
+                self._set_status(
+                    "Confirmation incomplete for selected workload tier.", error=True
+                )
+        elif event.button.id == "btn-launch":
+            self._launch()
         elif event.button.id == "btn-back-designer":
             self.app.navigate_to("designer")
         elif event.button.id == "btn-details":

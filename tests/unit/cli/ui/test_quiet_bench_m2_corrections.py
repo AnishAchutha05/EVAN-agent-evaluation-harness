@@ -174,7 +174,7 @@ def test_default_vs_explicit_task_selection_and_empty_explicit_blocks(tmp_path: 
     asyncio.run(run())
 
 
-def test_unavailable_estimate_requires_stronger_confirmation_and_no_launch(tmp_path: Path, monkeypatch) -> None:
+def test_unavailable_estimate_requires_stronger_confirmation_and_guarded_launch(tmp_path: Path, monkeypatch) -> None:
     from aeh.services import experiments as exp_mod
 
     def fake_preview(self, **kwargs):
@@ -212,16 +212,17 @@ def test_unavailable_estimate_requires_stronger_confirmation_and_no_launch(tmp_p
             await pilot.pause()
             confirm_state = _text(pr.query_one("#plan-confirm-state", Static))
             assert "INCOMPLETE" in confirm_state
+            assert pr.query_one("#btn-launch", Button).disabled is True
 
-            # correct phrase confirms review only; launch still impossible
+            # correct phrase confirms review and enables guarded launch
             pr.query_one("#ack-phrase", Input).value = "REVIEW LARGE PLAN"
             await pilot.click("#btn-confirm-review")
             await pilot.pause()
             confirm_state = _text(pr.query_one("#plan-confirm-state", Static))
             assert "CONFIRMATION: COMPLETE" in confirm_state
-            assert "Launch remains disabled" in confirm_state
-            assert len(pr.query(Button)) == 3  # confirm/details/back only
-            assert all(btn.id != "btn-launch" for btn in pr.query(Button))
+            assert "Launch is enabled" in confirm_state
+            assert len(pr.query(Button)) == 4  # confirm/launch/details/back
+            assert pr.query_one("#btn-launch", Button).disabled is False
 
     asyncio.run(run())
 

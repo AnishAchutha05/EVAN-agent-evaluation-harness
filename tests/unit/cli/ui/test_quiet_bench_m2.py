@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
-from textual.widgets import Checkbox, Input, Select, Static
+from textual.widgets import Button, Checkbox, Input, Select, Static
 
 from aeh.cli.ui.quiet.app import QuietBenchApp
 from aeh.cli.ui.quiet.plan import draft_signature, workload_tier
@@ -93,12 +93,12 @@ def test_stale_preview_invalidation_and_plan_review_block(tmp_path: Path) -> Non
             assert isinstance(app.screen, PlanReviewScreen)
             plan_status = _text(app.screen.query_one("#plan-status", Static))
             assert "No current preview" in plan_status
-            assert "Launch remains disabled" in _text(app.screen.query_one("#plan-summary", Static))
+            assert "Launch is blocked" in _text(app.screen.query_one("#plan-summary", Static))
 
     asyncio.run(run())
 
 
-def test_plan_review_three_tiers_and_launch_disabled(tmp_path: Path) -> None:
+def test_plan_review_three_tiers_and_launch_confirmation(tmp_path: Path) -> None:
     async def run() -> None:
         app = QuietBenchApp(results_root=tmp_path)
         async with app.run_test(size=(120, 36)) as pilot:
@@ -122,38 +122,39 @@ def test_plan_review_three_tiers_and_launch_disabled(tmp_path: Path) -> None:
             pr = app.screen
             assert isinstance(pr, PlanReviewScreen)
             summary = _text(pr.query_one("#plan-summary", Static))
-            assert "Launch is DISABLED in M2" in summary
-            assert "No experiment will be started" in summary
+            assert "Launch runs the reviewed plan" in summary
+            assert "does not start a run" in summary
             tier_text = _text(pr.query_one("#plan-tier", Static))
             assert "Tier" in tier_text
             assert "UI safeguard" in tier_text
 
-            # checkbox required
+            # checkbox required; launch is disabled until confirmation complete
             cb = pr.query_one("#ack-reviewed", Checkbox)
             assert cb.value is False
             confirm_state = _text(pr.query_one("#plan-confirm-state", Static))
             assert "INCOMPLETE" in confirm_state
-            assert "Launch remains disabled in M2" in confirm_state
+            assert "Launch is blocked until confirmation is complete" in confirm_state
+            launch_btn = pr.query_one("#btn-launch", Button)
+            assert launch_btn.disabled is True
 
             cb.value = True
             await pilot.pause()
             if tier["required_phrase"] is None:
                 confirm_state = _text(pr.query_one("#plan-confirm-state", Static))
                 assert "CONFIRMATION: COMPLETE" in confirm_state
-                assert "Launch remains disabled in M2" in confirm_state
+                assert "Launch is enabled" in confirm_state
             else:
                 # still incomplete until phrase typed
                 confirm_state = _text(pr.query_one("#plan-confirm-state", Static))
                 assert "INCOMPLETE" in confirm_state
+                assert launch_btn.disabled is True
                 phrase = pr.query_one("#ack-phrase", Input)
                 phrase.value = str(tier["required_phrase"])
                 await pilot.pause()
                 confirm_state = _text(pr.query_one("#plan-confirm-state", Static))
                 assert "CONFIRMATION: COMPLETE" in confirm_state
-                assert "Launch remains disabled in M2" in confirm_state
-
-            # no launch button exists
-            assert len(pr.query("Button#btn-launch")) == 0
+                assert "Launch is enabled" in confirm_state
+            assert launch_btn.disabled is False
 
     asyncio.run(run())
 
@@ -193,8 +194,9 @@ def test_plan_review_tier3_phrase_required(tmp_path: Path) -> None:
             # correct phrase
             pr.query_one("#ack-phrase", Input).value = "REVIEW LARGE PLAN"
             await pilot.pause()
-            assert "CONFIRMATION: COMPLETE" in _text(pr.query_one("#plan-confirm-state", Static))
-            assert "Launch remains disabled" in _text(pr.query_one("#plan-confirm-state", Static))
+            confirm_state = _text(pr.query_one("#plan-confirm-state", Static))
+            assert "CONFIRMATION: COMPLETE" in confirm_state
+            assert "Launch is enabled" in confirm_state
 
     asyncio.run(run())
 

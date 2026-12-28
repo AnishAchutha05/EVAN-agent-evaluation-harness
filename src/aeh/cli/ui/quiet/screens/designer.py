@@ -1,4 +1,4 @@
-"""Experiment Designer (M2): draft + existing-service preview, no launch."""
+"""Experiment Designer: draft and existing-service preview; launch is in Plan Review."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from textual.widgets import Button, Input, Select, SelectionList, Static
 from textual.widgets.selection_list import Selection
 
 from aeh.cli.ui.quiet.format import one_line, redact, truncate
+from aeh.cli.ui.quiet.launch import DEFAULT_CONFIG_PATH, preview_kwargs
 from aeh.cli.ui.quiet.plan import draft_signature, workload_tier
 from aeh.cli.ui.quiet.screens.base import QuietScreen
 from aeh.services.catalog import CatalogService
@@ -126,7 +127,7 @@ class DesignerScreen(QuietScreen):
     def footer_text(self, width: int) -> str:
         if width < 100:
             return "Tab Move  Space Toggle  Ctrl+R Preview  Ctrl+G Review  Ctrl+D Details  Esc Home"
-        return "Tab/Shift+Tab Move   Space Toggle   Ctrl+R Preview   Ctrl+G Plan Review   Ctrl+D Full details   Esc Home   Ctrl+P Places   ? Help   q Quit"
+        return "Tab/Shift+Tab Move   Space Toggle   Ctrl+R Preview   Ctrl+G Plan Review   Ctrl+D Full details   Esc Home   Ctrl+P/F2 Places   ? Help   q Quit"
 
     def _set_status(self, text: str, *, error: bool = False) -> None:
         widget = self.query_one("#designer-status", Static)
@@ -150,7 +151,7 @@ class DesignerScreen(QuietScreen):
 
         def work() -> dict[str, Any]:
             draft = self._draft()
-            config_path = draft.config_path.strip() or "configs/pilot.yaml"
+            config_path = draft.config_path.strip() or DEFAULT_CONFIG_PATH
             cfg = self._experiments.load_config(config_path)
             tasks_path = cfg.get("tasks")
             if not isinstance(tasks_path, str) or not tasks_path.strip():
@@ -348,50 +349,7 @@ class DesignerScreen(QuietScreen):
         self.query_one("#btn-plan-review", Button).disabled = True
 
     def _build_preview(self, draft: Any) -> dict[str, Any]:
-        config_path = draft.config_path.strip() or "configs/pilot.yaml"
-        mode = draft.evaluation_mode.strip() or None
-        repetitions = self._parse_optional_int(draft.repetitions, "repetitions", allow_zero=False)
-        limit = self._parse_optional_int(draft.task_limit, "task limit", allow_zero=False)
-        max_exec = self._parse_optional_int(draft.max_executions, "max executions", allow_zero=True)
-        selected_arches = list(draft.selected_architectures)
-        selected_kinds = list(draft.selected_run_kinds)
-        selected_tasks = list(draft.selected_task_ids)
-        task_mode = draft.task_selection_mode
-
-        if task_mode == "explicit" and not selected_tasks:
-            raise ValueError(
-                "explicit task selection is empty; select at least one task or switch to Default (mode/config selection)"
-            )
-
-        kwargs: dict[str, Any] = {
-            "config_path": config_path,
-            "cli_mode": mode,
-            "cli_runs": repetitions,
-            "cli_limit": limit,
-            "cli_architectures": selected_arches or None,
-            "cli_task_ids": selected_tasks if task_mode == "explicit" else None,
-            "cli_run_kinds": selected_kinds or None,
-            "provider": draft.provider.strip() or None,
-            "model": draft.model.strip() or None,
-            "base_url": draft.base_url.strip() or None,
-            "max_executions": max_exec,
-        }
-        return self._experiments.preview(**kwargs)
-
-    def _parse_optional_int(self, value: str, name: str, *, allow_zero: bool) -> int | None:
-        raw = value.strip()
-        if not raw:
-            return None
-        try:
-            parsed = int(raw)
-        except ValueError as exc:
-            raise ValueError(f"{name} must be an integer") from exc
-        if allow_zero:
-            if parsed < 0:
-                raise ValueError(f"{name} must be >= 0")
-        elif parsed < 1:
-            raise ValueError(f"{name} must be >= 1")
-        return parsed
+        return self._experiments.preview(**preview_kwargs(draft))
 
     def _preview_state(self) -> tuple[str, str]:
         preview = self.app.state.preview
@@ -522,7 +480,7 @@ class DesignerScreen(QuietScreen):
             lines.append("Stale values shown for reference only. Re-run Preview before Plan Review.")
         elif state == "CURRENT":
             lines.append("")
-            lines.append("Plan Review available (launch still disabled).")
+            lines.append("Plan Review available (launch requires tier confirmation).")
         summary.update("\n".join(lines))
 
     def action_open_plan_review(self) -> None:

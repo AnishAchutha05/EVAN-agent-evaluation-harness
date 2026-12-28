@@ -85,12 +85,12 @@ class RunDetailScreen(QuietScreen):
     def footer_text(self, width: int) -> str:
         if self.run_id is None:
             if width < 100:
-                return "Esc Home  Ctrl+P Places  ? Help  q Quit"
-            return "Esc Home   Ctrl+P Places   ? Help   q Quit"
+                return "Esc Home  F2 Places  ? Help  q Quit"
+            return "Esc Home   Ctrl+P/F2 Places   ? Help   q Quit"
         if width < 100:
             return (
                 "1-3 Tabs  F Full ID  PgUp/Dn Scroll  Esc Runs  "
-                "Ctrl+P  ? Help  q Quit"
+                "F2/Ctrl+P  ? Help  q Quit"
             )
         return (
             "1 Overview  2 Metrics  3 Evidence   F Full IDs   PgUp/PgDn Scroll   "
