@@ -1,0 +1,304 @@
+/* Quiet Bench - calm, neutral work surface with one focus accent */
+$qb-bg: #151513;
+$qb-panel: #1d1d1a;
+$qb-panel-alt: #26251f;
+$qb-border: #4a4842;
+$qb-text: #e2ddd2;
+$qb-muted: #a8a296;
+$qb-accent: #e0b06a;
+$qb-focus: #f0c07a;
+$qb-bad: #e08a78;
+$qb-good: #8fc48a;
+$qb-warn: #e0c06a;
+$qb-info: #8bb8d8;
+
+Screen {
+    layout: vertical;
+    background: $qb-bg;
+    color: $qb-text;
+}
+
+QuietScreen {
+    layout: vertical;
+}
+
+.quiet-title {
+    height: 1;
+    background: $qb-panel;
+    color: $qb-accent;
+    padding: 0 1;
+    text-style: bold;
+}
+
+.quiet-body {
+    height: 1fr;
+    background: $qb-bg;
+    padding: 0 1;
+}
+
+.quiet-body-scroll {
+    height: 1fr;
+    background: $qb-bg;
+    padding: 0 1;
+    scrollbar-size-vertical: 1;
+}
+
+.quiet-footer {
+    height: 1;
+    background: $qb-panel;
+    color: $qb-muted;
+    padding: 0 1;
+}
+
+.active-run-strip {
+    height: 1;
+    background: $qb-accent;
+    color: $qb-bg;
+    padding: 0 1;
+}
+
+.readonly-banner {
+    height: 1;
+    color: $qb-muted;
+    padding: 0 1;
+}
+
+.section-note {
+    height: auto;
+    color: $qb-muted;
+    padding: 0 1;
+}
+
+.status-line {
+    height: auto;
+    color: $qb-text;
+    padding: 0 1;
+}
+
+.status-line.error {
+    color: $qb-bad;
+}
+
+.selected-preview {
+    height: auto;
+    color: $qb-text;
+    padding: 0 1;
+}
+
+.tabs-line {
+    height: 1;
+    color: $qb-text;
+    padding: 0 1;
+}
+
+.detail-content {
+    height: auto;
+    color: $qb-text;
+    padding: 0 1;
+}
+
+.panel {
+    height: auto;
+    background: $qb-panel;
+    border: round $qb-border;
+    padding: 0 1;
+    margin: 0 0 1 0;
+}
+
+.placeholder-panel {
+    margin-top: 1;
+}
+
+DataTable {
+    height: 1fr;
+    min-height: 5;
+    background: $qb-panel;
+    color: $qb-text;
+    margin: 0;
+}
+
+DataTable > .datatable--header {
+    background: $qb-panel-alt;
+    color: $qb-accent;
+    text-style: bold;
+}
+
+DataTable > .datatable--cursor {
+    background: $qb-focus;
+    color: $qb-bg;
+}
+
+DataTable > .datatable--hover {
+    background: $qb-panel-alt;
+}
+
+/* Input styled above */
+
+QuietModal {
+    align: center middle;
+    background: $qb-bg 80%;
+}
+
+.quiet-modal-box {
+    width: 70;
+    height: auto;
+    max-height: 90%;
+    background: $qb-panel;
+    border: round $qb-focus;
+    padding: 1 2;
+}
+
+.modal-title {
+    height: 1;
+    color: $qb-accent;
+    text-style: bold;
+}
+
+.modal-subtitle {
+    height: auto;
+    color: $qb-muted;
+    margin-bottom: 1;
+}
+
+OptionList {
+    height: auto;
+    max-height: 9;
+    background: $qb-panel;
+    color: $qb-text;
+    border: round $qb-border;
+}
+
+OptionList:focus {
+    border: round $qb-focus;
+}
+
+Button {
+    margin-top: 1;
+    min-width: 10;
+}
+
+.section-title {
+    color: $qb-accent;
+    text-style: bold;
+    margin: 0 0 0 0;
+}
+
+.field-label {
+    color: $qb-muted;
+    margin-top: 0;
+}
+
+.button-row {
+    height: auto;
+    margin: 0 0 1 0;
+}
+.button-row Button {
+    margin-right: 1;
+    min-width: 12;
+}
+
+SelectionList {
+    height: auto;
+    max-height: 8;
+    background: $qb-panel-alt;
+    border: round $qb-border;
+    padding: 0;
+}
+SelectionList:focus {
+    border: round $qb-focus;
+}
+SelectionList > .option-list--option-highlighted {
+    background: $qb-focus;
+    color: $qb-bg;
+}
+Select {
+    width: 44;
+    margin: 0 0 0 0;
+}
+Select:focus {
+    border: round $qb-focus;
+}
+Input {
+    height: 1;
+    border: none;
+    background: $qb-panel-alt;
+    color: $qb-text;
+    padding: 0 1;
+    width: 44;
+}
+Input:focus {
+    border: none;
+    background: #33322c;
+    color: $qb-text;
+}
+Input.-invalid {
+    border: none;
+    background: #3a2522;
+}
+#cfg-config-path, #cfg-base-url {
+    width: 60;
+}
+.status-good { color: $qb-good; }
+.status-warn { color: $qb-warn; }
+.status-bad { color: $qb-bad; }
+.status-info { color: $qb-info; }
+.workload-box.status-good { border: round $qb-good; }
+.workload-box.status-warn { border: round $qb-warn; }
+.workload-box.status-bad { border: round $qb-bad; }
+.workload-box.status-info { border: round $qb-info; }
+Checkbox {
+    height: auto;
+    margin: 0 0 0 0;
+    color: $qb-muted;
+}
+Checkbox:focus {
+    color: $qb-focus;
+    text-style: bold;
+}
+Checkbox.-on {
+    color: $qb-good;
+    text-style: bold;
+}
+Input > .input--placeholder {
+    color: #7a766d;
+}
+.workload-box {
+    border: round $qb-border;
+    background: $qb-panel;
+    padding: 0 1;
+    margin: 0 0 1 0;
+    height: auto;
+}
+#designer-columns {
+    layout: horizontal;
+    height: auto;
+}
+#designer-columns.stacked {
+    layout: vertical;
+}
+#designer-left {
+    width: 1fr;
+    height: auto;
+    padding-right: 1;
+}
+#designer-right {
+    width: 1fr;
+    height: auto;
+}
+#designer-left.stacked, #designer-right.stacked {
+    width: 100%;
+    padding-right: 0;
+}
+.compact-inputs Input {
+    width: 28;
+}
+
+
+Checkbox {
+    height: auto;
+    margin: 1 0;
+}
+
+#designer-form Input {
+    margin-bottom: 0;
+}
