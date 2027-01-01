@@ -11,5 +11,5 @@ temperature: 0.0  # deterministic pilot baseline; raise to probe run-to-run OCS 
 # provider/model are optional; CLI --provider/--model/--base-url override these:
 # provider: lumina_edge
 # model: <model-id>
-# base_url: http://127.0.0.1:8080/v1
+# base_url: http://127.0.0.1:8090/v1
 results_root: results

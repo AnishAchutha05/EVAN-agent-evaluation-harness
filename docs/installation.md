@@ -25,18 +25,15 @@
    export LUMINA_API_TOKEN=...
    ```
 
-## Local models (Lumina Edge)
+## Local models
 
-Run Lumina Edge separately, then point AEH at its OpenAI-compatible endpoint.
-See `Lumina-Edge/README.md` in this workspace for Lumina details.
+Run an OpenAI-compatible local model server, such as llama.cpp's `llama-server`,
+then point AEH at its API endpoint. The `lumina_edge` provider connects directly
+to that API; a separate Lumina Edge project is not required.
 
-1. **Start Lumina Edge** (from the Lumina-Edge project):
-   ```bash
-   # Example: run the Lumina Edge gateway on the default local port
-   # (follow Lumina-Edge/README.md for the exact command for your machine)
-   ./lumina-edge --port 8090
-   ```
-2. **Confirm it is serving** the OpenAI-compatible API:
+1. **Start your local model server** using its instructions. Configure it to
+   listen on `127.0.0.1:8090` (or use the actual address and port in step 3).
+2. **Confirm it serves** the OpenAI-compatible API:
    ```bash
    curl http://127.0.0.1:8090/v1/models
    ```

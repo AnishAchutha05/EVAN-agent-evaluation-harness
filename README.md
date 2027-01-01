@@ -171,7 +171,7 @@ export ANTHROPIC_API_KEY=...
 export GEMINI_API_KEY=...
 ```
 
-For local models, run [Lumina Edge](Lumina-Edge/README.md) separately and point AEH at `http://127.0.0.1:8090/v1` (`provider: lumina_edge`, legacy alias `llama_cpp`). See [docs/installation.md](docs/installation.md) for the full steps.
+For local models, run an OpenAI-compatible server such as llama.cpp's `llama-server` and point AEH at `http://127.0.0.1:8090/v1` (`provider: lumina_edge`, legacy alias `llama_cpp`). See [docs/installation.md](docs/installation.md) for setup details.
 
 ## Acknowledgements
 
