@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import importlib
+import importlib.util
 import re
+import sys
 from collections.abc import Callable
+from pathlib import Path
 
 from aeh.architectures.base import AgentBase
 from aeh.core.errors import RegistryError
@@ -41,18 +44,39 @@ class ArchitectureRegistry:
 		return architecture()
 
 	def load_custom(self, target: str) -> str:
-		"""Import ``pkg.module:Class``, register it, and return its registry name."""
+		"""Import ``pkg.module:Class`` or ``path/to/file.py:Class``, register it, and return its registry name."""
 
 		if ":" not in target:
-			raise RegistryError("custom architecture must use 'pkg.module:Class' syntax", target=target)
-		module_name, class_name = target.split(":", maxsplit=1)
+			raise RegistryError("custom architecture must use 'pkg.module:Class' or 'path/to/file.py:Class' syntax", target=target)
+		module_name, class_name = target.rsplit(":", maxsplit=1)
 		if not module_name or not class_name:
-			raise RegistryError("custom architecture must use 'pkg.module:Class' syntax", target=target)
+			raise RegistryError("custom architecture must use 'pkg.module:Class' or 'path/to/file.py:Class' syntax", target=target)
+
+		cwd = str(Path.cwd())
+		if cwd not in sys.path:
+			sys.path.insert(0, cwd)
+
 		try:
-			module = importlib.import_module(module_name)
+			if module_name.endswith(".py") or "/" in module_name or "\\" in module_name:
+				mod_path = Path(module_name)
+				if not mod_path.is_absolute():
+					mod_path = Path.cwd() / mod_path
+				if not mod_path.is_file():
+					raise RegistryError(f"custom architecture file not found: {mod_path}", target=target)
+				spec = importlib.util.spec_from_file_location(mod_path.stem, mod_path)
+				if spec is None or spec.loader is None:
+					raise RegistryError(f"could not load custom architecture from file: {mod_path}", target=target)
+				module = importlib.util.module_from_spec(spec)
+				sys.modules[mod_path.stem] = module
+				spec.loader.exec_module(module)
+			else:
+				module = importlib.import_module(module_name)
 			target_class = getattr(module, class_name)
-		except (ImportError, AttributeError) as exc:
+		except RegistryError:
+			raise
+		except (ImportError, AttributeError, OSError, SyntaxError) as exc:
 			raise RegistryError(f"could not load custom architecture {target!r}: {exc}", target=target) from exc
+
 		if not isinstance(target_class, type) or not issubclass(target_class, AgentBase):
 			raise RegistryError(f"custom class {target!r} must be an AgentBase subclass", target=target)
 		name = getattr(target_class, "architecture_name", "")

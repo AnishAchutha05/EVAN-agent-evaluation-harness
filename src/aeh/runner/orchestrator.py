@@ -71,6 +71,7 @@ def run_plan(
     progress_callback: ProgressCallback | None = None,
     max_new_executions: int | None = None,
     on_event: Any | None = None,
+    agent_factory: Callable[[str], AgentBase] | None = None,
 ) -> OrchestrationSummary:
     """Execute every plan entry independently, skipping traces already on disk."""
     if on_event is not None:
@@ -119,7 +120,7 @@ def run_plan(
 
         try:
             new_executions += 1
-            architecture: AgentBase = architecture_registry.create(spec.architecture)
+            architecture: AgentBase = (agent_factory(spec.architecture) if agent_factory is not None else architecture_registry.create(spec.architecture))
             trace = executor.execute(
                 spec.task,
                 architecture,

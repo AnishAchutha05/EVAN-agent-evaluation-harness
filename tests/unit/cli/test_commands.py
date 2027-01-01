@@ -194,8 +194,10 @@ def test_dry_run_shows_calls_and_time_estimate(tmp_path: Path) -> None:
     assert "sleep_seconds" in result.stdout
 
 
-def test_run_uses_provider_from_config_and_records_manifest(tmp_path: Path) -> None:
+def test_run_uses_provider_from_config_and_records_manifest(tmp_path: Path, monkeypatch) -> None:
     import json
+
+    monkeypatch.setenv("AEH_ALLOW_SCRIPTED_PROVIDER", "1")
 
     config = tmp_path / "fake-config.yaml"
     results_root = tmp_path / "results"

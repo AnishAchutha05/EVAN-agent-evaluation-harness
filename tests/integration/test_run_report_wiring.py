@@ -97,7 +97,8 @@ def test_provider_requires_a_model_for_remote_providers(tmp_path: Path) -> None:
     assert "--model" in output
 
 
-def test_run_accepts_the_fake_provider(tmp_path: Path) -> None:
+def test_run_accepts_the_fake_provider(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("AEH_ALLOW_SCRIPTED_PROVIDER", "1")
     config = tmp_path / "fake.yaml"
     config.write_text(
         "\n".join(

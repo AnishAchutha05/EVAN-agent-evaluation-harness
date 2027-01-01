@@ -24,24 +24,34 @@ Screen {
     background: $evan-panel;
     color: $evan-orange;
     padding: 0 1;
+    text-style: bold;
 }
 
 #statusline {
-    height: 1;
+    height: auto;
+    min-height: 1;
     color: $evan-muted;
+    padding: 0 1;
+    margin-bottom: 1;
+}
+
+#demo_badge {
+    height: auto;
     padding: 0 1;
 }
 
 .panel {
     border: round $evan-border;
     background: $evan-panel;
-    padding: 0 1;
+    padding: 1 1;
     margin: 0 1 1 1;
+    height: auto;
 }
 
 .panel-title {
     color: $evan-orange;
     text-style: bold;
+    margin-bottom: 1;
 }
 
 .muted { color: $evan-muted; }
@@ -52,12 +62,104 @@ Screen {
 .bad { color: $evan-bad; }
 .warn { color: $evan-warn; }
 
+Label {
+    color: $evan-muted;
+    margin-top: 1;
+}
+
+Input {
+    border: tall $evan-border;
+    background: $evan-panel2;
+    color: $evan-text;
+    margin: 0 0 1 0;
+    height: 3;
+    padding: 0 1;
+}
+Input:focus {
+    border: tall $evan-orange;
+}
+
+Select {
+    margin: 0 0 1 0;
+    width: 100%;
+}
+
+Button {
+    margin: 0 1 1 0;
+    min-width: 16;
+}
+
+Horizontal {
+    height: auto;
+    width: 100%;
+}
+
+VerticalScroll {
+    height: 1fr;
+}
+
 DataTable {
     background: $evan-panel;
     color: $evan-text;
     height: auto;
+    min-height: 6;
+    margin: 0 0 1 0;
 }
 DataTable > .datatable--header {
     color: $evan-orange;
     text-style: bold;
+}
+
+Log {
+    background: $evan-panel2;
+    border: round $evan-border;
+    height: 12;
+    min-height: 8;
+    margin: 0 0 1 0;
+}
+
+#run_log {
+    height: 16;
+}
+#sandbox_log {
+    height: 10;
+}
+
+Checkbox {
+    margin: 0 0 0 0;
+    padding: 0;
+    height: auto;
+}
+
+#arch_list {
+    height: auto;
+    min-height: 3;
+    margin-bottom: 1;
+    padding: 0;
+}
+
+#command_preview, #params_text, #provider_status, #key_status, #model_test_status, #params_error, #run_status, #report_summary, #raw_counts, #metrics_status, #help_text, #trace_view {
+    height: auto;
+    margin: 0 0 1 0;
+}
+
+#command_preview {
+    background: $evan-panel2;
+    border: round $evan-border;
+    padding: 1;
+}
+
+#model_test_status, #run_status {
+    background: $evan-panel2;
+    border: round $evan-border;
+    padding: 1;
+    min-height: 3;
+}
+
+#arch_panel, #params_panel {
+    width: 1fr;
+}
+
+#run_progress {
+    margin: 0 0 1 0;
 }

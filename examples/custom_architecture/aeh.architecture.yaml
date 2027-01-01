@@ -1,0 +1,17 @@
+architecture_id: my_custom
+name: My Custom Architecture
+version: 0.1.0
+description: Example custom architecture (keeps full history). Runs in sandboxed worker.
+api_version: "1"
+entrypoint: my_arch.py:MyCustomAgent
+capabilities:
+  resources:
+    timeout_seconds: 30
+    memory_mb: 512
+    max_processes: 8
+  network:
+    enabled: false
+  filesystem:
+    workspace_read: true
+    workspace_write: true
+    host_filesystem: false
