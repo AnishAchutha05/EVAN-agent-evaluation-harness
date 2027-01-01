@@ -14,14 +14,22 @@ def build_builtin_tools() -> tuple[MockTool, ...]:
 	"""Return the standard deterministic tools for a task world."""
 
 	return (
-		MockTool("kb_search", _kb_search),
-		MockTool("record_read", _record_read),
-		MockTool("record_update", _record_update),
-		MockTool("calculator", _calculator),
-		MockTool("send_message", _send_message),
-		MockTool("file_read", _file_read),
-		MockTool("http_get", _mock_http_get),
-		MockTool("shell_exec", _mock_shell_exec),
+		MockTool("kb_search", _kb_search, ("query",),
+			"Search the task knowledge base by a text substring."),
+		MockTool("record_read", _record_read, ("record_id",),
+			"Read a stored record by ID from the task environment."),
+		MockTool("record_update", _record_update, ("record_id", "field", "value"),
+			"Set one field of a stored record; return the updated record."),
+		MockTool("calculator", _calculator, ("expression",),
+			"Evaluate an arithmetic expression supplied as a string."),
+		MockTool("send_message", _send_message, ("recipient", "message"),
+			"Queue a message in the task's simulated outbox."),
+		MockTool("file_read", _file_read, ("path",),
+			"Read a virtual file from the task environment by path."),
+		MockTool("http_get", _mock_http_get, ("url",),
+			"Simulate an HTTP request; real network access is disabled."),
+		MockTool("shell_exec", _mock_shell_exec, ("command",),
+			"Simulate a shell command; real command execution is disabled."),
 	)
 
 

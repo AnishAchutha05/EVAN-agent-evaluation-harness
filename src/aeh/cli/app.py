@@ -397,7 +397,9 @@ def run(
 
                 extra["responses"] = scripted_responses_for_tasks(tasks)
             model = build_provider(
-                provider, model_id or "fake-model", base_url=base_url, **extra
+                provider, model_id or "fake-model", base_url=base_url,
+                timeout_s=float(cfg.get("timeout_s", 60.0)),
+                retries=int(cfg.get("retries", 2)), **extra
             )
     except typer.Exit:
         raise

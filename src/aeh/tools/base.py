@@ -52,6 +52,8 @@ class MockTool:
 
 	name: str
 	handler: ToolHandler
+	arg_spec: tuple[str, ...] = ()
+	description: str = ""
 
 	def __post_init__(self) -> None:
 		if not self.name.strip():

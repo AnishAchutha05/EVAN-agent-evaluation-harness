@@ -275,3 +275,42 @@ def test_http_error_body_is_read_and_redacted(monkeypatch: pytest.MonkeyPatch) -
 
     assert secret not in (result.error_message or "")
     assert "401" in (result.error_message or "")
+
+
+@pytest.mark.parametrize('message', [
+    {'content': None, 'tool_calls': [{'type': 'function'}]},
+    {'content': 'FINAL: ignored', 'tool_calls': [{'type': 'function'}]},
+    {'content': None, 'function_call': {'name': 'calculator'}},
+    {'content': None, 'reasoning_content': 'private reasoning sentinel'},
+    {'content': '', 'reasoning': 'private reasoning sentinel'},
+])
+def test_unsupported_response_fails_clearly_without_retry(monkeypatch, message) -> None:
+    requests = install_urlopen(monkeypatch, lambda _: Response({
+        'choices': [{'message': message, 'finish_reason': 'stop'}],
+    }))
+    provider = OpenAICompatProvider(
+        provider_name='local', model='test', base_url='http://local.test/v1', retries=2,
+    )
+    result = provider.complete([ChatMessage('user', 'task')])
+    assert result.error == 'UNSUPPORTED_RESPONSE'
+    assert result.attempts == 1
+    assert len(requests) == 1
+    assert result.text == ''
+    assert 'private reasoning sentinel' not in result.error_message
+    assert 'unsupported' in result.error_message or 'reasoning without' in result.error_message
+
+
+def test_final_text_with_separate_reasoning_is_preserved(monkeypatch) -> None:
+    install_urlopen(monkeypatch, lambda _: Response({
+        'choices': [{'message': {
+            'content': 'FINAL: 42', 'reasoning_content': 'private reasoning sentinel',
+            'tool_calls': [],
+        }, 'finish_reason': 'stop'}],
+    }))
+    provider = OpenAICompatProvider(
+        provider_name='local', model='test', base_url='http://local.test/v1',
+    )
+    result = provider.complete([ChatMessage('user', 'task')])
+    assert result.ok
+    assert result.text == 'FINAL: 42'
+    assert 'private reasoning sentinel' not in result.text

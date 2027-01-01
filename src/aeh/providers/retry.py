@@ -8,7 +8,7 @@ from collections.abc import Callable, Sequence
 
 from aeh.core.redaction import REDACTOR
 from aeh.providers.base import Completion
-from aeh.providers.errors import RetryableProviderError
+from aeh.providers.errors import RetryableProviderError, UnsupportedResponseError
 
 ERR_TIMEOUT = "TIMEOUT"
 ERR_AUTH = "AUTH_ERROR"
@@ -49,6 +49,8 @@ def error_completion(model: str, error: str, message: str) -> Completion:
 
 
 def _classify_exception(exc: Exception) -> tuple[str, bool]:
+    if isinstance(exc, UnsupportedResponseError):
+        return exc.code, False
     if isinstance(exc, RetryableProviderError):
         code = str(exc.context.get("code") or ERR_INVALID_RESPONSE)
         return code, True

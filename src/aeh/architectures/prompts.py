@@ -2,7 +2,11 @@
 
 PROTOCOL = '''Your reply MUST start with ACTION: or FINAL:. Plain text is invalid.
 These are text lines, NOT function calls. Never use function calling.
+Return exactly one ACTION per reply and wait for the tool result before continuing.
+Use the JSON argument keys shown in the tool signatures below.
+Retrieve stored information with tools instead of asking the user to provide it.
 Worked examples:
+ACTION: record_read {"record_id": "EXAMPLE-ID"}
 ACTION: calculator {"expression": "19+23"}
 FINAL: 42
 Reply with ACTION: <tool> {json} or FINAL: <answer>.
