@@ -324,8 +324,8 @@ def run(
         err_console.print("Scripted/fake provider is disabled. Configure a real model provider.")
         raise typer.Exit(code=1)
     # Load custom architectures from manifests (static discovery; NO host import of untrusted code).
-    from aeh.sandbox.manifest import load_manifest
     from aeh.sandbox.manager import SandboxManager
+    from aeh.sandbox.manifest import load_manifest
 
     manifest_by_id = {}
     loaded_custom_names: list[str] = []
@@ -345,7 +345,7 @@ def run(
             console.print(f"Discovered custom architecture manifest: {manifest.architecture_id} ({manifest.manifest_path})")
         except typer.Exit:
             raise
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             err_console.print(f"Custom architecture error: {exc}")
             raise typer.Exit(code=2)
 
@@ -458,7 +458,7 @@ def run(
                 console.print(f"Started sandboxed custom worker: {arch_id}")
             else:
                 sandbox_manager.create_builtin_sandbox(arch_id)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         sandbox_manager.terminate_all()
         err_console.print(f"Sandbox error: {exc}")
         raise typer.Exit(code=2)

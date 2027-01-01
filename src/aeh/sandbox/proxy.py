@@ -3,7 +3,7 @@
 from typing import Any
 
 from aeh.architectures.base import AgentBase, MemoryEvent, Message, Observation, TaskContext
-from aeh.sandbox.runtime import SandboxRuntime, SandboxRuntimeError
+from aeh.sandbox.runtime import SandboxRuntime
 
 
 class RemoteArchitectureProxy(AgentBase):
@@ -18,7 +18,7 @@ class RemoteArchitectureProxy(AgentBase):
     def _call(self, msg_type: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
         try:
             resp = self.runtime.call(msg_type, payload)
-        except Exception as exc:
+        except Exception:
             # make sure a dead worker is terminated/cleaned
             self.runtime.terminate()
             raise
@@ -74,7 +74,7 @@ class RemoteArchitectureProxy(AgentBase):
             if self.runtime.is_alive():
                 try:
                     self.runtime.call('shutdown', {}, timeout=2.0)
-                except Exception:
+                except Exception:  # noqa: BLE001,S110
                     pass
         finally:
             self.runtime.terminate()

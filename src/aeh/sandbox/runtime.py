@@ -1,10 +1,8 @@
 ﻿from __future__ import annotations
 
-import json
-import os
-import sys
 import queue
 import subprocess
+import sys
 import threading
 import time
 import uuid
@@ -12,8 +10,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from aeh.sandbox.capabilities import CapabilityProfile, default_granted, default_requested, validate_grantable
-from aeh.sandbox.ipc import IPCError, decode_message, encode_message, request
+from aeh.sandbox.capabilities import (
+    CapabilityProfile,
+    default_granted,
+    default_requested,
+    validate_grantable,
+)
+from aeh.sandbox.ipc import decode_message, encode_message, request
 from aeh.sandbox.manifest import ArchitectureManifest
 from aeh.sandbox.windows_backend import WindowsJobObject, WindowsSandboxBackend
 
@@ -61,9 +64,9 @@ class SandboxRuntime:
                         break
                     try:
                         q.put(decode_message(line))
-                    except Exception as exc:
+                    except Exception as exc:  # noqa: BLE001
                         q.put(exc)
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 q.put(exc)
 
         def _read_stderr() -> None:
@@ -72,13 +75,13 @@ class SandboxRuntime:
                 for raw in self.proc.stderr:
                     try:
                         line = raw.decode('utf-8', errors='replace').rstrip()
-                    except Exception:
+                    except Exception:  # noqa: BLE001
                         line = repr(raw)
                     if line:
                         self.stderr_tail.append(line)
                         if len(self.stderr_tail) > 200:
                             self.stderr_tail = self.stderr_tail[-200:]
-            except Exception:
+            except Exception:  # noqa: BLE001,S110
                 pass
 
         self._reader_thread = threading.Thread(target=_read_stdout, daemon=True)
