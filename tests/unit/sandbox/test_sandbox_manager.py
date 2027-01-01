@@ -6,6 +6,7 @@ import pytest
 
 from aeh.sandbox.manager import SandboxManager
 from aeh.sandbox.manifest import load_manifest
+from aeh.sandbox.proxy import RemoteArchitectureProxy
 from aeh.sandbox.runtime import SandboxRuntimeError
 
 
@@ -203,6 +204,26 @@ capabilities:
         # manager cleanup should terminate
     # after context, process should be gone
     assert rec.runtime is None or rec.runtime.proc is None or rec.runtime.proc.poll() is not None
+
+
+def test_proxy_wraps_worker_timeout_and_terminates_runtime():
+    from aeh.architectures.base import TaskContext
+
+    class TimedOutRuntime:
+        terminated = False
+
+        def call(self, msg_type, payload):
+            raise TimeoutError('worker did not respond')
+
+        def terminate(self):
+            self.terminated = True
+
+    runtime = TimedOutRuntime()
+    agent = RemoteArchitectureProxy(runtime, architecture_name='slow')
+
+    with pytest.raises(SandboxRuntimeError, match='worker did not respond'):
+        agent.reset(TaskContext(system_prompt='s', user_goal='u'))
+    assert runtime.terminated
 
 
 def test_three_custom_manifest_sandboxes(tmp_path: Path):

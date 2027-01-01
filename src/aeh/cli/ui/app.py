@@ -385,7 +385,7 @@ class EvanApp(App):
         self.push_screen("landing")
         self.load_state()
         if self.session:
-            self.call_after_refresh(self._open_session, self.session)
+            self._open_session(self.session)
 
     def load_state(self) -> None:
         cfg, err = _load_config_safe(self.config_path)

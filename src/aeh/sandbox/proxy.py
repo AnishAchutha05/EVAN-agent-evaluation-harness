@@ -3,7 +3,7 @@
 from typing import Any
 
 from aeh.architectures.base import AgentBase, MemoryEvent, Message, Observation, TaskContext
-from aeh.sandbox.runtime import SandboxRuntime
+from aeh.sandbox.runtime import SandboxRuntime, SandboxRuntimeError
 
 
 class RemoteArchitectureProxy(AgentBase):
@@ -18,6 +18,10 @@ class RemoteArchitectureProxy(AgentBase):
     def _call(self, msg_type: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
         try:
             resp = self.runtime.call(msg_type, payload)
+        except TimeoutError as exc:
+            # make sure a worker that exceeded its deadline is terminated/cleaned
+            self.runtime.terminate()
+            raise SandboxRuntimeError(str(exc)) from exc
         except Exception:
             # make sure a dead worker is terminated/cleaned
             self.runtime.terminate()
