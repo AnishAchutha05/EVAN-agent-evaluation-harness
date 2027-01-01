@@ -114,10 +114,11 @@ Dry-run a plan (no model calls, no writes):
 aeh run --config configs/pilot.yaml --dry-run
 ```
 
-Run (pick a provider; keys come from env):
+Run (pick a provider; keys come from env). The scripted fake provider is disabled
+by default and requires an explicit opt-in for offline demos:
 
 ```bash
-aeh run --config configs/pilot.yaml --provider fake --limit 2 --runs 1 --run-id smoke
+AEH_ALLOW_SCRIPTED_PROVIDER=1 aeh run --config configs/pilot.yaml --provider fake --limit 2 --runs 1 --run-id smoke
 aeh run --config configs/pilot.yaml --provider gemini --model gemini-2.0-flash --limit 2 --runs 1
 ```
 
