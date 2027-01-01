@@ -153,6 +153,11 @@ class ReportScreen(Screen):
         Binding("ctrl+q", "app.go_home", "Home"),
     ]
 
+    def on_mount(self) -> None:
+        app = self.app
+        if isinstance(app, EvanApp) and app.last_run_dir is not None:
+            app.call_after_refresh(app._refresh_report, app.last_run_dir)
+
     def compose(self) -> ComposeResult:
         yield Static("EVAN // BENCHMARK REPORT", id="titlebar")
         yield Static("", id="report_demo_badge")
