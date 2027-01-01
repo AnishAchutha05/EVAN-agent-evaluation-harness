@@ -25,6 +25,7 @@ from textual.widgets import (
     Tree,
 )
 
+from aeh.architectures.base import Message
 from aeh.architectures.registry import registry as architecture_registry
 from aeh.config.loader import load_config
 from aeh.core.ids import new_run_id
@@ -1080,8 +1081,12 @@ class EvanApp(App):
                 try:
                     from aeh.cli.app import _load_port
                     port = _load_port(self.selected_port)
-                    res = port.complete([{"role": "user", "content": "Reply with the word OK only."}],
-                                        max_tokens=8, temperature=0.0, seed=0)
+                    res = port.complete(
+                        [Message(role="user", content="Reply with the word OK only.")],
+                        max_tokens=8,
+                        temperature=0.0,
+                        seed=0,
+                    )
                     text = getattr(res, "text", "")
                     err = getattr(res, "error", None)
                     if err:
@@ -1115,7 +1120,7 @@ class EvanApp(App):
                     retries=0,
                 )
                 res = provider_obj.complete(
-                    [{"role": "user", "content": "Reply with the word OK only."}],
+                    [Message(role="user", content="Reply with the word OK only.")],
                     max_tokens=8,
                     temperature=0.0,
                     seed=0,

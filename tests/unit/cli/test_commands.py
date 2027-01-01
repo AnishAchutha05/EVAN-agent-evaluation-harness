@@ -176,6 +176,30 @@ def test_run_resume_skips_and_manifest_mismatch(tmp_path: Path) -> None:
     assert "Refusing to resume" in out
     assert "manifest" in out.lower()
 
+    config3 = tmp_path / "pilot3.yaml"
+    config3.write_text(
+        f"seed: 0\nruns: 1\narchitectures: [stateful]\ntasks: {TASK_FIXTURE}\nmax_tokens: 32\ntemperature: 0.0\nresults_root: {tmp_path / 'results'}\n",
+        encoding="utf-8",
+    )
+    r4 = runner.invoke(
+        app,
+        [
+            "run",
+            "--config",
+            str(config3),
+            "--port",
+            "tests.support.dummy_port:DummyPort",
+            "--run-id",
+            "resume-test",
+            "--limit",
+            "1",
+        ],
+    )
+    assert r4.exit_code == 1
+    out = r4.stdout + (getattr(r4, "stderr", "") or "")
+    assert "Refusing to resume" in out
+    assert "execution settings" in out
+
 
 def test_dry_run_shows_calls_and_time_estimate(tmp_path: Path) -> None:
     config = tmp_path / "pilot.yaml"

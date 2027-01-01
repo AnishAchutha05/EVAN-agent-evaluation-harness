@@ -1,9 +1,18 @@
 import asyncio
 import json
+import threading
 
 import pytest
 
-from aeh.cli.ui.app import EvanApp, HelpScreen, LandingScreen, ReportScreen, SessionsScreen
+from aeh.architectures.base import Message
+from aeh.cli.ui.app import (
+    EvanApp,
+    HelpScreen,
+    LandingScreen,
+    ModelsScreen,
+    ReportScreen,
+    SessionsScreen,
+)
 
 
 def test_saved_session_opens_report_and_can_be_reopened_from_sessions(tmp_path) -> None:
@@ -84,6 +93,45 @@ def test_configured_provider_error_is_not_replaced_by_demo(monkeypatch) -> None:
     app.selected_provider = "lumina_edge"
     with pytest.raises(ValueError, match="invalid local provider"):
         app._create_selected_model()
+
+
+@pytest.mark.parametrize("connection_type", ["provider", "port"])
+def test_model_connection_passes_typed_messages(connection_type, monkeypatch) -> None:
+    received = []
+    completed = threading.Event()
+
+    class TestProvider:
+        def complete(self, messages, **kwargs):
+            received.extend(messages)
+            completed.set()
+            return type("Response", (), {"text": "OK", "error": None, "model": "test-model"})()
+
+    if connection_type == "provider":
+        monkeypatch.setattr(
+            "aeh.providers.factory.build_provider",
+            lambda *args, **kwargs: TestProvider(),
+        )
+    else:
+        monkeypatch.setattr("aeh.cli.app._load_port", lambda target: TestProvider())
+    app = EvanApp()
+    app.config = {"timeout_s": 1}
+    app.selected_provider = "openai"
+    app.selected_model_name = "test-model"
+    if connection_type == "port":
+        app.selected_port = "dummy:Port"
+
+    async def run() -> None:
+        async with app.run_test(size=(120, 40)) as pilot:
+            app.switch_screen("models")
+            await pilot.pause()
+            assert isinstance(app.screen, ModelsScreen)
+            app.test_model_connection()
+            assert await asyncio.to_thread(completed.wait, 2)
+            await pilot.pause()
+
+    asyncio.run(run())
+    assert len(received) == 1
+    assert received[0] == Message(role="user", content="Reply with the word OK only.")
 
 
 def test_app_starts_and_switches_screens() -> None:

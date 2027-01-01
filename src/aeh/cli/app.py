@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import sys
@@ -17,6 +18,7 @@ from rich.table import Table
 from aeh.architectures.registry import registry as architecture_registry
 from aeh.config.loader import load_config
 from aeh.core.errors import AEHError
+from aeh.core.ids import new_run_id
 from aeh.core.redaction import REDACTOR
 from aeh.runner.orchestrator import run_plan
 from aeh.runner.plan import DEFAULT_KINDS, build_plan
@@ -214,7 +216,8 @@ def list_cmd(
 def _write_manifest(run_dir: Path, *, run_id: str, config: dict[str, Any], config_path: str,
                     task_file_sha256: str, seed: int,
                     provider: str | None = None, model: str | None = None,
-                    base_url: str | None = None) -> None:
+                    base_url: str | None = None,
+                    run_settings: dict[str, Any] | None = None) -> None:
     manifest = {
         "run_id": run_id,
         "seed": seed,
@@ -224,6 +227,7 @@ def _write_manifest(run_dir: Path, *, run_id: str, config: dict[str, Any], confi
         "provider": provider,
         "model": model,
         "base_url": base_url,
+        "run_settings": run_settings,
     }
     run_dir.mkdir(parents=True, exist_ok=True)
     (run_dir / "manifest.json").write_text(
@@ -376,6 +380,30 @@ def run(
     except Exception as exc:  # noqa: BLE001
         err_console.print(f"Plan error: {exc}")
         raise typer.Exit(code=1) from None
+    custom_architecture_hashes = {
+        architecture_id: hashlib.sha256(
+            Path(manifest.manifest_path).read_bytes()
+        ).hexdigest()
+        for architecture_id, manifest in manifest_by_id.items()
+    }
+    run_settings = {
+        "seed": seed,
+        "task_file_sha256": task_hash,
+        "task_ids": [task.id for task in tasks],
+        "runs": runs_n,
+        "architectures": architectures,
+        "run_kinds": [kind.value for kind in DEFAULT_KINDS],
+        "provider": provider,
+        "model": model_id,
+        "base_url": base_url,
+        "port": port,
+        "max_tokens": int(cfg.get("max_tokens", 512)),
+        "temperature": float(cfg.get("temperature", 0.0)),
+        "timeout_s": float(cfg.get("timeout_s", 60.0)),
+        "retries": int(cfg.get("retries", 2)),
+        "sleep": float(sleep),
+        "custom_architectures": custom_architecture_hashes,
+    }
 
     kinds = list(DEFAULT_KINDS)
     executions_per_kind: dict[str, int] = {}
@@ -417,6 +445,27 @@ def run(
         )
         raise typer.Exit(code=1)
 
+    results_root = Path(str(cfg.get("results_root", "results")))
+    run_id = run_id_opt or new_run_id(seed)
+    run_dir = results_root / run_id
+    manifest_path = run_dir / "manifest.json"
+    if manifest_path.is_file():
+        existing = _read_json_file(manifest_path)
+        existing_settings = existing.get("run_settings")
+        if existing_settings != run_settings:
+            err_console.print(
+                "Refusing to resume: manifest execution settings do not match this run. "
+                "Use a different --run-id or restore the original settings."
+            )
+            raise typer.Exit(code=1)
+        console.print(f"Resuming run {run_id} (execution settings match).")
+    elif (run_dir / "traces").is_dir() and any((run_dir / "traces").rglob("*.json")):
+        err_console.print(
+            "Refusing to resume: existing traces have no manifest to verify their execution "
+            "settings. Use a different --run-id."
+        )
+        raise typer.Exit(code=1)
+
     try:
         if port:
             model = _load_port(port)
@@ -442,11 +491,20 @@ def run(
         err_console.print(f"Model error: {exc}")
         raise typer.Exit(code=1) from None
 
-    from aeh.core.ids import new_run_id
     from aeh.runner.executor import Executor
 
-    results_root = Path(str(cfg.get("results_root", "results")))
-    run_id = run_id_opt or new_run_id(seed)
+    _write_manifest(
+        run_dir,
+        run_id=run_id,
+        config=cfg,
+        config_path=str(config),
+        task_file_sha256=task_hash,
+        seed=seed,
+        provider=None if port else provider,
+        model=None if port else model_id,
+        base_url=None if port else base_url,
+        run_settings=run_settings,
+    )
 
     # Create one independent sandbox per selected architecture.
     sandbox_manager = SandboxManager(root=str(results_root / '_sandboxes' / run_id))
@@ -462,21 +520,6 @@ def run(
         sandbox_manager.terminate_all()
         err_console.print(f"Sandbox error: {exc}")
         raise typer.Exit(code=2)
-    run_dir = results_root / run_id
-    manifest_path = run_dir / "manifest.json"
-    if manifest_path.is_file():
-        existing = _read_json_file(manifest_path)
-        ex_seed = existing.get("seed")
-        ex_hash = existing.get("task_file_sha256")
-        if ex_seed != seed or ex_hash != task_hash:
-            err_console.print(
-                "Refusing to resume: manifest does not match config "
-                f"(manifest seed={ex_seed!r} hash={ex_hash!r}, "
-                f"config seed={seed!r} hash={task_hash!r}). "
-                "Use a different --run-id or fix the config."
-            )
-            raise typer.Exit(code=1)
-        console.print(f"Resuming run {run_id} (manifest matches seed+task hash).")
     store = TraceStore(results_root)
     max_tokens = int(cfg.get("max_tokens", 512))
     temperature = float(cfg.get("temperature", 0.0))
@@ -540,6 +583,7 @@ def run(
         provider=None if port else provider,
         model=None if port else model_id,
         base_url=None if port else base_url,
+        run_settings=run_settings,
     )
 
     # Summary table (overall)
