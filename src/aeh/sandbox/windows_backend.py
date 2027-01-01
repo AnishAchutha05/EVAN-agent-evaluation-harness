@@ -79,7 +79,7 @@ class WindowsSandboxBackend:
         if not _windows():
             raise RuntimeError('WindowsSandboxBackend is only available on Windows')
         import ctypes
-        import ctypes.wintypes as wintypes
+        from ctypes import wintypes
 
         kernel32 = ctypes.windll.kernel32
 
@@ -172,7 +172,7 @@ class WindowsSandboxBackend:
         except Exception:
             try:
                 proc.kill()
-            except Exception:
+            except Exception:  # noqa: BLE001,S110
                 pass
             raise
 
@@ -181,16 +181,16 @@ class WindowsSandboxBackend:
     def terminate(self, proc: subprocess.Popen[bytes] | None, job: WindowsJobObject | None) -> None:
         if job and job.handle and _windows():
             import ctypes
-            import ctypes.wintypes as wintypes
+            from ctypes import wintypes
             ctypes.windll.kernel32.TerminateJobObject(wintypes.HANDLE(job.handle), 1)
         if proc is not None:
             try:
                 proc.kill()
-            except Exception:
+            except Exception:  # noqa: BLE001,S110
                 pass
             try:
                 proc.wait(timeout=5)
-            except Exception:
+            except Exception:  # noqa: BLE001,S110
                 pass
         if job:
             job.close()

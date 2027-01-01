@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +21,8 @@ KNOWN_KEYS = {
     "provider",
     "model",
     "base_url",
+    "timeout_s",
+    "retries",
 }
 REQUIRED_KEYS = {"tasks"}
 
@@ -56,6 +59,20 @@ def load_config(path: str | Path) -> dict[str, Any]:
             path=str(source),
             keys=missing,
         )
+
+    timeout = data.get("timeout_s", 60.0)
+    if (
+        isinstance(timeout, bool)
+        or not isinstance(timeout, (int, float))
+        or not math.isfinite(timeout)
+        or timeout <= 0
+    ):
+        raise ConfigError("config key 'timeout_s' must be a finite number > 0",
+                          path=str(source), key="timeout_s")
+    retries = data.get("retries", 2)
+    if isinstance(retries, bool) or not isinstance(retries, int) or retries < 0:
+        raise ConfigError("config key 'retries' must be an integer >= 0",
+                          path=str(source), key="retries")
 
     # Light type checks (name the bad key).
     if "seed" in data and (not isinstance(data["seed"], int) or isinstance(data["seed"], bool)):

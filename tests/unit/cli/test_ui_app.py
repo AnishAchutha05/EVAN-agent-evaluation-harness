@@ -1,6 +1,89 @@
 import asyncio
+import json
 
-from aeh.cli.ui.app import EvanApp, HelpScreen, LandingScreen, SessionsScreen
+import pytest
+
+from aeh.cli.ui.app import EvanApp, HelpScreen, LandingScreen, ReportScreen, SessionsScreen
+
+
+def test_saved_session_opens_report_and_can_be_reopened_from_sessions(tmp_path) -> None:
+    root = tmp_path / "results"
+    run_dir = root / "saved-local-run"
+    run_dir.mkdir(parents=True)
+    (run_dir / "manifest.json").write_text(json.dumps({"run_id": run_dir.name, "provider": "lumina_edge"}))
+    config = tmp_path / "local.yaml"
+    config.write_text(f"tasks: configs/tasks/pilot_tasks.json\nresults_root: {root}\n")
+
+    async def run() -> None:
+        app = EvanApp(config_path=str(config), session=run_dir.name)
+        async with app.run_test(size=(120, 40)) as pilot:
+            await pilot.pause()
+            assert isinstance(app.screen, ReportScreen)
+            assert "saved-local-run" in str(app.screen.query_one("#report_summary").content)
+            assert app.screen.query_one("#metrics_table").row_count == 15
+            assert str(app.screen.query_one("#report_demo_badge").content) == ""
+            await pilot.press("ctrl+q")
+            await pilot.press("f2")
+            await pilot.pause()
+            assert isinstance(app.screen, SessionsScreen)
+            app.screen.query_one("#sessions_table").focus()
+            await pilot.press("enter")
+            await pilot.pause()
+            assert isinstance(app.screen, ReportScreen)
+            assert app.last_run_dir == run_dir
+
+    asyncio.run(run())
+
+
+def test_ui_uses_configured_local_provider_and_can_select_demo(tmp_path, monkeypatch) -> None:
+    config = tmp_path / "local.yaml"
+    config.write_text(
+        "tasks: configs/tasks/pilot_tasks.json\nprovider: lumina_edge\n"
+        "model: local-test-model\nbase_url: http://127.0.0.1:8090/v1\n"
+        "timeout_s: 180.5\nretries: 0\n"
+    )
+    calls = []
+    sentinel = object()
+
+    def factory(*args, **kwargs):
+        calls.append((args, kwargs))
+        return sentinel
+
+    monkeypatch.setattr("aeh.providers.factory.build_provider", factory)
+    app = EvanApp(config_path=str(config))
+    app.load_state()
+    assert not app.is_demo_model
+    assert app.selected_backend_name == "lumina_edge"
+    assert app._create_selected_model() is sentinel
+    assert calls == [(("lumina_edge", "local-test-model"), {
+        "base_url": "http://127.0.0.1:8090/v1", "api_key": None,
+        "timeout_s": 180.5, "retries": 0,
+    })]
+    async def select_demo() -> None:
+        async with app.run_test(size=(120, 40)) as pilot:
+            await pilot.pause()
+            badge = str(app.screen.query_one("#demo_badge").content)
+            assert "DEMO MODEL" not in badge
+            app.select_demo_model()
+            assert app._create_selected_model() is None
+            assert app.is_demo_model
+            app.select_configured_provider()
+            assert app._create_selected_model() is sentinel
+            assert not app.is_demo_model
+
+    asyncio.run(select_demo())
+
+
+def test_configured_provider_error_is_not_replaced_by_demo(monkeypatch) -> None:
+    def factory(*args, **kwargs):
+        raise ValueError("invalid local provider configuration")
+
+    monkeypatch.setattr("aeh.providers.factory.build_provider", factory)
+    app = EvanApp()
+    app.config = {"model": "local-test-model"}
+    app.selected_provider = "lumina_edge"
+    with pytest.raises(ValueError, match="invalid local provider"):
+        app._create_selected_model()
 
 
 def test_app_starts_and_switches_screens() -> None:
@@ -87,5 +170,37 @@ def test_landing_contains_expected_strings() -> None:
             status = str(app.screen.query_one("#statusline").content)
             assert "SESSION" in status
             assert "BACKEND" in status
+
+    asyncio.run(run())
+
+
+def test_ui_request_options_apply_to_actual_provider(tmp_path) -> None:
+    config = tmp_path / 'local.yaml'
+    config.write_text(
+        'tasks: configs/tasks/pilot_tasks.json\nprovider: lumina_edge\n'
+        'model: local-test\ntimeout_s: 90.5\nretries: 1\n'
+    )
+
+    async def run() -> None:
+        app = EvanApp(config_path=str(config))
+        async with app.run_test(size=(120, 40)) as pilot:
+            await pilot.pause()
+            app.action_show_params()
+            await pilot.pause()
+            assert app.screen.query_one('#p_temp').value == '0.0'
+            assert app.screen.query_one('#p_timeout').value == '90.5'
+            assert app.screen.query_one('#p_retries').value == '1'
+            app.screen.query_one('#p_timeout').value = '240.5'
+            app.screen.query_one('#p_retries').value = '0'
+            app.apply_params_form()
+            assert not app.params_invalid
+            assert 'timeout' not in app.config
+            provider = app._create_selected_model()
+            assert provider.timeout_s == 240.5
+            assert provider.retries == 0
+            app.screen.query_one('#p_timeout').value = 'nan'
+            app.apply_params_form()
+            assert app.params_invalid
+            assert app._create_selected_model().timeout_s == 240.5
 
     asyncio.run(run())

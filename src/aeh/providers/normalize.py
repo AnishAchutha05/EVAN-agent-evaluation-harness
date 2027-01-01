@@ -8,7 +8,7 @@ from typing import Any
 
 from aeh.core.redaction import REDACTOR
 from aeh.providers.base import Completion, ModelProvider
-from aeh.providers.errors import RetryableProviderError
+from aeh.providers.errors import RetryableProviderError, UnsupportedResponseError
 from aeh.providers.health import probe_http_json
 from aeh.providers.retry import (
     ERR_EMPTY_RESPONSE,
@@ -135,6 +135,11 @@ class OpenAICompatProvider(ModelProvider):
             message = choice.get("message")
             if not isinstance(message, dict):
                 raise TypeError("Missing message in response")
+            if message.get("tool_calls") or message.get("function_call"):
+                raise UnsupportedResponseError(
+                    "Native tool/function calls are unsupported. Configure the model/server "
+                    "to return EVAN's text protocol: ACTION: <tool> {json} or FINAL: <answer>."
+                )
             content = message.get("content", "")
             if content is None:
                 content = ""
@@ -147,6 +152,12 @@ class OpenAICompatProvider(ModelProvider):
             if finish_reason is not None and not isinstance(finish_reason, str):
                 raise TypeError("Invalid finish reason in response")
             if not text.strip():
+                if message.get("reasoning_content") or message.get("reasoning"):
+                    raise UnsupportedResponseError(
+                        "Provider returned reasoning without a final text response. "
+                        "Disable thinking for the EVAN baseline, or check the model's "
+                        "output token budget and server configuration."
+                    )
                 raise RetryableProviderError(
                     "Provider returned empty text response",
                     code=ERR_EMPTY_RESPONSE,

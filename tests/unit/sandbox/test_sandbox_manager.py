@@ -1,7 +1,4 @@
-﻿import json
-import os
-import subprocess
-import sys
+﻿import os
 import textwrap
 from pathlib import Path
 
@@ -9,6 +6,7 @@ import pytest
 
 from aeh.sandbox.manager import SandboxManager
 from aeh.sandbox.manifest import load_manifest
+from aeh.sandbox.runtime import SandboxRuntimeError
 
 
 def _write_custom_arch(tmp: Path, name='my_custom', arch_name='my_custom', body_extra=''):
@@ -113,7 +111,7 @@ def test_custom_arch_runs_in_sandboxed_worker(tmp_path: Path):
         os.environ['AEH_TEST_SECRET_SHOULD_NOT_LEAK'] = 'leakme'
         try:
             agent = m.get_agent(rec.architecture_id)
-            from aeh.architectures.base import TaskContext, Observation
+            from aeh.architectures.base import Observation, TaskContext
             agent.reset(TaskContext(system_prompt='sys', user_goal='goal', task_id='t1', trusted_tools=frozenset({'calculator'})))
             msgs = agent.build_messages(1)
             assert msgs[0].role == 'system'
@@ -200,7 +198,7 @@ capabilities:
     with SandboxManager(root=tmp_path / 'sb') as m:
         rec = m.create_custom_sandbox(load_manifest(manifest))
         agent = m.get_agent(rec.architecture_id)
-        with pytest.raises(Exception):
+        with pytest.raises(SandboxRuntimeError):
             agent.reset(TaskContext(system_prompt='s', user_goal='u'))
         # manager cleanup should terminate
     # after context, process should be gone
@@ -226,6 +224,7 @@ def test_three_custom_manifest_sandboxes(tmp_path: Path):
 def test_legacy_custom_arch_cli_form_is_rejected(tmp_path: Path):
     # CLI should refuse old in-process path:Class form
     from typer.testing import CliRunner
+
     from aeh.cli.app import app
     config = tmp_path / 'c.yaml'
     config.write_text('seed: 0\nruns: 1\narchitectures: [stateful]\ntasks: tests/fixtures/tasks.json\nmax_tokens: 16\ntemperature: 0\n', encoding='utf-8')

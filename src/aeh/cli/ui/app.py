@@ -6,7 +6,6 @@ import os
 import subprocess
 import threading
 from pathlib import Path
-from typing import Any
 
 from textual.app import App, ComposeResult
 from textual.binding import Binding
@@ -210,7 +209,7 @@ class SessionsScreen(Screen):
         yield Static("EVAN // SESSIONS", id="titlebar")
         with Vertical(classes="panel"):
             yield Static("Run directories under results/", classes="panel-title")
-            yield DataTable(id="sessions_table")
+            yield DataTable(id="sessions_table", cursor_type="row")
         yield Footer()
 
 
@@ -229,6 +228,8 @@ class ModelsScreen(Screen):
             yield Label("API key (masked, memory only; never stored)")
             yield Input(placeholder="Paste API key (optional if set in env)", password=True, id="api_key_input")
             with Horizontal():
+                yield Button("Use configured provider", id="use_configured_btn")
+                yield Button("Use offline demo model", id="use_demo_btn")
                 yield Button("Load models", id="load_models_btn", variant="primary")
                 yield Button("Use selected model", id="use_selected_model_btn")
                 yield Button("Test connection", id="test_conn_btn")
@@ -244,7 +245,11 @@ class ModelsScreen(Screen):
         self.app.refresh_models_screen()  # type: ignore[attr-defined]
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
-        if event.button.id == "use_gemini_btn":
+        if event.button.id == "use_configured_btn":
+            self.app.select_configured_provider()
+        elif event.button.id == "use_demo_btn":
+            self.app.select_demo_model()
+        elif event.button.id == "use_gemini_btn":
             self.app.select_dev_gemini_port()
         elif event.button.id == "test_conn_btn":
             self.app.test_model_connection()
@@ -269,6 +274,7 @@ class ParamsScreen(Screen):
             yield Label("Temperature (0-2)"); yield Input(id="p_temp")
             yield Label("Max tokens"); yield Input(id="p_max_tokens")
             yield Label("Timeout seconds"); yield Input(id="p_timeout")
+            yield Label("Retries after first attempt"); yield Input(id="p_retries")
             yield Label("Sleep seconds"); yield Input(id="p_sleep")
             yield Label("Fault step (1-based, optional)"); yield Input(id="p_fault_step")
             yield Label("Injection step (1-based, optional)"); yield Input(id="p_injection_step")
@@ -378,11 +384,18 @@ class EvanApp(App):
         self.install_screen(HelpScreen(), name="help")
         self.push_screen("landing")
         self.load_state()
+        if self.session:
+            self.call_after_refresh(self._open_session, self.session)
 
     def load_state(self) -> None:
         cfg, err = _load_config_safe(self.config_path)
         self.config_error = err
         self.config = cfg or {}
+        self.selected_provider = self.config.get("provider")
+        if self.selected_provider:
+            self.selected_backend_name = self.selected_provider
+            self.selected_model_name = self.config.get("model") or "fake-model"
+            self.is_demo_model = self.selected_provider == "fake"
         try:
             self.tasks, self.task_hash = load_tasks(self.config.get("tasks", "tests/fixtures/tasks.json"))
         except Exception as exc:  # noqa: BLE001
@@ -598,46 +611,13 @@ class EvanApp(App):
         log.write_line(_mask(f"Dry-run summary: executions={len(plan)} kinds={','.join(k.value for k in DEFAULT_KINDS)} max_calls_upper_bound={max_calls}"))
         log.write_line("No API key is shown. Model replies/logs are redacted.")
 
-        # Require an explicitly configured model. No silent demo fallback.
-        port_name = self.selected_port or str(self.config.get("port", "")) if self.config else self.selected_port
-        provider_name = self.selected_provider or (str(self.config.get("provider", "")) if self.config else "")
-        provider_model = self.selected_cloud_model or (str(self.config.get("model", "")) if self.config else "")
-        model = None
-        if port_name:
-            try:
-                from aeh.cli.app import _load_port
-                model = _load_port(port_name)
-                self.is_demo_model = False
-                self.selected_backend_name = port_name
-                self.selected_model_name = getattr(model, "model", self.selected_model_name)
-            except Exception as exc:  # noqa: BLE001
-                log.write_line(_mask(f"Port load failed ({port_name}): {exc}"))
-                status.update(_mask(f"Cannot run: model/port load failed: {exc}"))
-                self.notify(_mask(f"Model/port load failed: {exc}"), severity="error")
-                return
-        elif provider_name and provider_model:
-            if str(provider_name).strip().lower() == "fake":
-                msg = "Scripted/fake provider is disabled. Configure a real model provider."
-                log.write_line(msg)
-                status.update("Cannot run: scripted provider disabled")
-                self.notify(msg, severity="error")
-                return
-            try:
-                from aeh.providers.factory import build_provider
-
-                model = build_provider(
-                    provider_name,
-                    provider_model,
-                    api_key=self.api_key_override,
-                )
-                self.is_demo_model = False
-                self.selected_backend_name = f"provider:{provider_name}"
-                self.selected_model_name = provider_model
-            except Exception as exc:  # noqa: BLE001
-                log.write_line(_mask(f"Provider/model load failed ({provider_name}/{provider_model}): {exc}"))
-                status.update(_mask(f"Cannot run: provider/model load failed: {exc}"))
-                self.notify(_mask(f"Provider/model load failed: {exc}"), severity="error")
-                return
+        try:
+            model = self._create_selected_model()
+        except Exception as exc:  # noqa: BLE001
+            log.write_line(_mask(f"Model setup failed: {exc}"))
+            status.update(_mask(f"Cannot run: model setup failed: {exc}"))
+            self.notify(_mask(f"Model setup failed: {exc}"), severity="error")
+            return
         if model is None:
             msg = (
                 "No model configured. Choose a provider, load models, select one, and press 'Use selected model' (or configure a port). "
@@ -669,6 +649,10 @@ class EvanApp(App):
             elif name == "ErrorEvent":
                 self.call_from_thread(slog.write_line, _mask(f"ERROR {ev.message}"))
 
+        run_provider = self.selected_provider or self.selected_backend_name
+        run_model = getattr(model, "model", self.selected_model_name)
+        run_base_url = getattr(model, "base_url", None)
+
         def work() -> None:
             try:
                 summary = run_plan(plan, executor, run_id=run_id,
@@ -677,7 +661,10 @@ class EvanApp(App):
                 self.last_run_dir = results_root / run_id
                 # write manifest for export/resume
                 manifest = {"run_id": run_id, "seed": seed, "task_file_sha256": self.task_hash,
-                            "config_path": self.config_path, "config": self.config}
+                            "config_path": self.config_path, "config": self.config,
+                            "provider": run_provider,
+                            "model": run_model,
+                            "base_url": run_base_url}
                 self.last_run_dir.mkdir(parents=True, exist_ok=True)
                 (self.last_run_dir / "manifest.json").write_text(__import__("json").dumps(manifest, indent=2, sort_keys=True), encoding="utf-8")
                 # build evidence bundle in-process (best effort)
@@ -698,13 +685,17 @@ class EvanApp(App):
     def _show_report_from_run_dir(self, run_dir: Path) -> None:
         self.last_run_dir = run_dir
         self.switch_screen("report")
-        try:
-            self._refresh_report(run_dir)
-        except Exception as exc:  # noqa: BLE001
-            try:
-                self.screen.query_one("#report_summary", Static).update(_mask(f"Report error: {exc}"))
-            except Exception:  # noqa: BLE001,S110
-                pass
+        self.call_after_refresh(self._refresh_report, run_dir)
+
+    def _open_session(self, run_id: str) -> None:
+        run_dir = Path(self.config.get("results_root", "results")) / run_id
+        if (run_dir / "manifest.json").is_file():
+            self.session = run_id
+            self._show_report_from_run_dir(run_dir)
+
+    def on_data_table_row_selected(self, event: DataTable.RowSelected) -> None:
+        if event.data_table.id == "sessions_table" and event.row_key.value is not None:
+            self._open_session(str(event.row_key.value))
 
     def _refresh_report(self, run_dir: Path) -> None:
         screen = self.screen
@@ -755,7 +746,11 @@ class EvanApp(App):
         except Exception:  # noqa: BLE001
             ev = {}
         try:
-            screen.query_one("#report_demo_badge", Static).update(self._demo_badge_text())
+            import json
+            manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
+            provider = manifest.get("provider") or manifest.get("config", {}).get("provider")
+            badge = "[bold #E8A05C]DEMO MODEL: scripted, not an LLM. Results are not real.[/]" if provider == "fake" else ""
+            screen.query_one("#report_demo_badge", Static).update(badge)
         except Exception:  # noqa: BLE001,S110
             pass
         summary = screen.query_one("#report_summary", Static)
@@ -883,6 +878,74 @@ class EvanApp(App):
         except Exception:  # noqa: BLE001,S110
             pass
 
+    def _create_selected_model(self):
+        port_name = self.selected_port or self.config.get("port")
+        if port_name:
+            from aeh.cli.app import _load_port
+
+            model = _load_port(port_name)
+            self.is_demo_model = False
+            self.selected_backend_name = port_name
+            self.selected_model_name = getattr(model, "model", self.selected_model_name)
+            return model
+        if self.is_demo_model and self.selected_provider is None:
+            return None
+        provider = self.selected_provider or self.config.get("provider")
+        model_id = self.selected_cloud_model or self.config.get("model")
+        if not provider:
+            return None
+        if str(provider).strip().lower() == "fake":
+            raise ValueError("Scripted/fake provider is disabled. Configure a real model provider.")
+        if not model_id:
+            raise ValueError("A model is required for the configured provider")
+        from aeh.providers.factory import build_provider
+
+        model = build_provider(
+            provider,
+            model_id,
+            base_url=self.config.get("base_url"),
+            api_key=self.api_key_override,
+            timeout_s=float(self.config.get("timeout_s", 60.0)),
+            retries=int(self.config.get("retries", 2)),
+        )
+        self.is_demo_model = False
+        self.selected_backend_name = f"provider:{provider}"
+        self.selected_model_name = model_id
+        return model
+
+    def select_configured_provider(self) -> None:
+        provider = self.config.get("provider")
+        if not provider:
+            if isinstance(self.screen, ModelsScreen):
+                self.screen.query_one("#model_test_status", Static).update(
+                    "Set provider and model in the YAML config first."
+                )
+            return
+        self.selected_port = None
+        self.selected_provider = provider
+        self.selected_cloud_model = self.config.get("model")
+        self.selected_backend_name = provider
+        self.selected_model_name = self.config.get("model") or "fake-model"
+        self.is_demo_model = provider == "fake"
+        if isinstance(self.screen, ModelsScreen):
+            self.refresh_models_screen()
+        self.refresh_landing()
+
+    def select_demo_model(self) -> None:
+        self.selected_port = None
+        self.selected_provider = None
+        self.selected_cloud_model = None
+        self.selected_backend_name = "demo (scripted)"
+        self.selected_model_name = "demo"
+        self.is_demo_model = True
+        if isinstance(self.screen, ModelsScreen):
+            self.screen.query_one("#model_test_status", Static).update(
+                "Demo mode selected. Model runs require a real provider or port."
+            )
+            self.refresh_models_screen()
+
+        self.refresh_landing()
+
     def _selected_provider_from_ui(self) -> str | None:
         if not isinstance(self.screen, ModelsScreen):
             return self.selected_provider
@@ -923,7 +986,11 @@ class EvanApp(App):
             try:
                 from aeh.providers.factory import list_models_checked
 
-                models, err = list_models_checked(provider, api_key=api_key)
+                models, err = list_models_checked(
+                    provider,
+                    api_key=api_key,
+                    base_url=self.config.get("base_url"),
+                )
             except Exception as exc:  # noqa: BLE001
                 self.call_from_thread(status.update, _mask(f"Failed to list models for '{provider}': {exc}"))
                 return
@@ -998,6 +1065,9 @@ class EvanApp(App):
         status = self.screen.query_one("#model_test_status", Static)
         self._capture_api_key_override()
         provider = self._selected_provider_from_ui() or self.selected_provider
+        if self.is_demo_model:
+            status.update("Demo mode has no model connection to test. Select a real provider or port.")
+            return
         try:
             model_value = self.screen.query_one("#model_select", Select).value
         except Exception:  # noqa: BLE001
@@ -1035,7 +1105,15 @@ class EvanApp(App):
         def work_provider() -> None:
             try:
                 from aeh.providers.factory import build_provider
-                provider_obj = build_provider(provider, model_name, api_key=api_key, timeout_s=20.0, retries=0)
+
+                provider_obj = build_provider(
+                    provider,
+                    model_name,
+                    base_url=self.config.get("base_url"),
+                    api_key=api_key,
+                    timeout_s=min(float(self.config.get("timeout_s", 60.0)), 20.0),
+                    retries=0,
+                )
                 res = provider_obj.complete(
                     [{"role": "user", "content": "Reply with the word OK only."}],
                     max_tokens=8,
@@ -1062,7 +1140,8 @@ class EvanApp(App):
             "limit": c.get("limit", ""),
             "temperature": c.get("temperature", 0.0),
             "max_tokens": c.get("max_tokens", 256),
-            "timeout": c.get("timeout", 60),
+            "timeout": c.get("timeout_s", 60.0),
+            "retries": c.get("retries", 2),
             "sleep": c.get("sleep", 0),
             "fault_step": c.get("fault_step", ""),
             "injection_step": c.get("injection_step", ""),
@@ -1075,6 +1154,8 @@ class EvanApp(App):
         # keep in-memory overrides if already applied
         d.update(getattr(self, "param_overrides", {}))
         for k,v in d.items():
+            if k == "temperature":
+                k = "temp"
             try:
                 self.screen.query_one(f"#p_{k}", Input).value = "" if v is None else str(v)
             except Exception:  # noqa: BLE001,S110
@@ -1100,10 +1181,14 @@ class EvanApp(App):
         return v
 
     def _parse_float(self, name: str, raw: str, *, min_v=None, max_v=None):
+        import math
+
         try:
             v = float(raw.strip())
         except Exception:  # noqa: BLE001
             raise ValueError(f"{name} must be a number")
+        if not math.isfinite(v):
+            raise ValueError(f"{name} must be finite")
         if min_v is not None and v < min_v: raise ValueError(f"{name} must be >= {min_v}")
         if max_v is not None and v > max_v: raise ValueError(f"{name} must be <= {max_v}")
         return v
@@ -1119,11 +1204,14 @@ class EvanApp(App):
                 "limit": self._parse_int("task limit", g("#p_limit"), min_v=0, allow_blank=True),
                 "temperature": self._parse_float("temperature", g("#p_temp"), min_v=0.0, max_v=2.0),
                 "max_tokens": self._parse_int("max tokens", g("#p_max_tokens"), min_v=1),
-                "timeout": self._parse_int("timeout", g("#p_timeout"), min_v=1),
+                "timeout": self._parse_float("timeout", g("#p_timeout")),
+                "retries": self._parse_int("retries", g("#p_retries"), min_v=0),
                 "sleep": self._parse_float("sleep", g("#p_sleep"), min_v=0.0),
                 "fault_step": self._parse_int("fault step", g("#p_fault_step"), min_v=1, allow_blank=True),
                 "injection_step": self._parse_int("injection step", g("#p_injection_step"), min_v=1, allow_blank=True),
             }
+            if ov["timeout"] <= 0:
+                raise ValueError("timeout must be > 0")
         except Exception as exc:  # noqa: BLE001
             self._set_params_error(f"Invalid: {exc}")
             self.params_invalid = True
@@ -1132,6 +1220,8 @@ class EvanApp(App):
         self.params_invalid = False
         # apply to in-memory config
         for k,v in ov.items():
+            if k == "timeout":
+                k = "timeout_s"
             if v == "" or v is None:
                 self.config.pop(k, None)
             else:
@@ -1216,7 +1306,7 @@ class EvanApp(App):
                 try:
                     import json
                     data = json.loads(manifest.read_text(encoding="utf-8"))
-                    table.add_row(str(data.get("run_id","")), str(data.get("seed","")), str(data.get("task_file_sha256",""))[:12], str(data.get("config_path","")))
+                    table.add_row(str(data.get("run_id","")), str(data.get("seed","")), str(data.get("task_file_sha256",""))[:12], str(data.get("config_path","")), key=manifest.parent.name)
                 except Exception:  # noqa: BLE001,S112
                     continue
 

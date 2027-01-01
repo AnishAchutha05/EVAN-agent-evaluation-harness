@@ -1,0 +1,15 @@
+# Laptop profile: i5-1334U, 16 GB RAM, CPU inference.
+# Start ../evan-local-runtime/start-server.sh before running this config.
+seed: 42
+runs: 3
+architectures:
+  - stateful
+  - ephemeral
+  - hybrid
+tasks: configs/tasks/pilot_tasks.json
+max_tokens: 256
+temperature: 0.0
+provider: lumina_edge
+model: qwen3-1.7b
+base_url: http://127.0.0.1:8090/v1
+results_root: results

@@ -25,6 +25,12 @@ class ProviderResponseError(ProviderError):
     code = "PROVIDER_RESPONSE"
 
 
+class UnsupportedResponseError(ProviderResponseError):
+    """The response uses a format outside EVAN's text protocol."""
+
+    code = "UNSUPPORTED_RESPONSE"
+
+
 class RetryableProviderError(ProviderError):
     """Raised internally to signal the retry wrapper should retry."""
 

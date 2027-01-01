@@ -54,3 +54,24 @@ def test_load_config_rejects_empty_provider_fields(tmp_path: Path, key: str) -> 
     with pytest.raises(ConfigError) as exc:
         load_config(p)
     assert key in str(exc.value)
+
+
+def test_load_config_provider_request_options(tmp_path: Path) -> None:
+    config = tmp_path / 'request.yaml'
+    config.write_text('tasks: tasks.json\ntimeout_s: 180.5\nretries: 0\n')
+    loaded = load_config(config)
+    assert loaded['timeout_s'] == 180.5
+    assert loaded['retries'] == 0
+
+
+@pytest.mark.parametrize(('key', 'value'), [
+    ('timeout_s', '0'), ('timeout_s', '-1'), ('timeout_s', '.nan'),
+    ('timeout_s', '.inf'), ('timeout_s', 'true'), ('timeout_s', 'null'),
+    ('timeout_s', '"60"'), ('retries', '-1'), ('retries', '1.5'),
+    ('retries', 'true'), ('retries', 'null'), ('retries', '"2"'),
+])
+def test_load_config_rejects_invalid_request_options(tmp_path: Path, key, value) -> None:
+    config = tmp_path / 'request.yaml'
+    config.write_text(f'tasks: tasks.json\n{key}: {value}\n')
+    with pytest.raises(ConfigError, match=key):
+        load_config(config)

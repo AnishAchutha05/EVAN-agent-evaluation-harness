@@ -244,3 +244,27 @@ def test_run_remote_provider_from_config_requires_model(tmp_path: Path) -> None:
     result = runner.invoke(app, ["run", "--config", str(config), "--limit", "1"])
     assert result.exit_code == 1
     assert "--model" in (result.stdout + (result.stderr or ""))
+
+
+def test_run_forwards_provider_request_options(tmp_path, monkeypatch) -> None:
+    from aeh.providers.factory import build_provider as real_factory
+    captured = []
+
+    def factory(*args, **kwargs):
+        provider = real_factory(*args, **kwargs)
+        captured.append((provider.timeout_s, provider.retries))
+        from tests.support.scripted_model import ScriptedModel
+        return ScriptedModel(['FINAL: 42'] * 10)
+
+    monkeypatch.setattr('aeh.providers.factory.build_provider', factory)
+    config = tmp_path / 'local.yaml'
+    config.write_text(
+        f'tasks: {TASK_FIXTURE}\nprovider: lumina_edge\nmodel: test\n'
+        f'timeout_s: 180.5\nretries: 0\nresults_root: {tmp_path / "results"}\n'
+    )
+    result = runner.invoke(app, [
+        'run', '--config', str(config), '--limit', '1', '--runs', '1',
+        '--only', 'stateful', '--run-id', 'request-options',
+    ])
+    assert result.exit_code == 0, result.output
+    assert captured == [(180.5, 0)]

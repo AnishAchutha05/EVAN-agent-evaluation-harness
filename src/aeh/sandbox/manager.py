@@ -6,9 +6,10 @@ from pathlib import Path
 from typing import Any
 
 from aeh.architectures.base import AgentBase
-from aeh.architectures.registry import ArchitectureRegistry, registry as architecture_registry
+from aeh.architectures.registry import ArchitectureRegistry
+from aeh.architectures.registry import registry as architecture_registry
 from aeh.sandbox.capabilities import CapabilityProfile, default_granted, default_requested
-from aeh.sandbox.manifest import ArchitectureManifest, load_manifest
+from aeh.sandbox.manifest import ArchitectureManifest
 from aeh.sandbox.proxy import RemoteArchitectureProxy
 from aeh.sandbox.runtime import SandboxRuntime, SandboxRuntimeError, launch_custom_worker
 
@@ -107,12 +108,12 @@ class SandboxManager:
             if rec.proxy is not None:
                 try:
                     rec.proxy.shutdown()
-                except Exception:
+                except Exception:  # noqa: BLE001,S110
                     pass
             if rec.runtime is not None:
                 try:
                     rec.runtime.terminate()
-                except Exception:
+                except Exception:  # noqa: BLE001,S110
                     pass
 
     def __enter__(self):
