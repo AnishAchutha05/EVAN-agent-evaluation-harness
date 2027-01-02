@@ -1,0 +1,17 @@
+# RTX 3050 4 GB: official Qwen3-4B Q4_K_M, llama.cpp CUDA.
+# Start bash scripts/start-qwen4b.sh before running (enables the EVAN text grammar).
+seed: 42
+runs: 2
+architectures:
+  - stateful
+  - ephemeral
+  - hybrid
+tasks: configs/tasks/demo_v2.json
+max_tokens: 256
+temperature: 0.0
+provider: lumina_edge
+model: qwen3-4b
+base_url: http://127.0.0.1:8091/v1
+timeout_s: 60
+retries: 2
+results_root: results

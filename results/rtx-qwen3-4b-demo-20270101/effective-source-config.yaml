@@ -1,0 +1,17 @@
+# RTX 3050 4 GB: official Qwen3-4B Q4_K_M, llama.cpp CUDA.
+# Start ../evan-local-runtime/start-qwen3-4b.sh before running.
+seed: 42
+runs: 1
+architectures:
+  - stateful
+  - ephemeral
+  - hybrid
+tasks: configs/tasks/pilot_tasks.json
+max_tokens: 256
+temperature: 0.0
+provider: lumina_edge
+model: qwen3-4b
+base_url: http://127.0.0.1:8091/v1
+timeout_s: 60
+retries: 2
+results_root: results

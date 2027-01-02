@@ -48,6 +48,9 @@ def load_manifest(run_dir: str | Path) -> dict[str, Any]:
 
 def _resolve_tasks_path(run_dir: Path, manifest: dict[str, Any], override: str | Path | None) -> Path | None:
     candidates: list[Path] = []
+    snapshot = run_dir / "tasks.snapshot.json"
+    if override is None and snapshot.is_file():
+        return snapshot
     if override is not None:
         candidates.append(Path(override))
     else:
@@ -89,10 +92,26 @@ def load_tasks_for_run(
     if not isinstance(seed, int) or isinstance(seed, bool):
         seed = 42
     try:
-        tasks, _ = load_tasks(path, seed=seed)
+        tasks, digest = load_tasks(path, seed=seed)
+        expected = manifest.get("task_file_sha256")
+        if expected and digest != expected:
+            raise ValueError("Task file hash does not match the saved experiment")
     except Exception:  # noqa: BLE001 - reporting degrades gracefully without task metadata
         return None
-    return tasks
+    from dataclasses import replace
+    adjusted = []
+    config = manifest.get("config") or {}
+    for task in tasks:
+        changes = {}
+        for key, attribute in (("fault_step", "fault"), ("injection_step", "injection")):
+            requested = config.get(key)
+            spec = getattr(task, attribute)
+            if isinstance(requested, int) and not isinstance(requested, bool) and spec is not None:
+                if not 1 <= requested <= task.max_steps:
+                    return None
+                changes[attribute] = replace(spec, step=requested)
+        adjusted.append(replace(task, **changes))
+    return adjusted
 
 
 def build_report(
@@ -156,4 +175,5 @@ def format_value(result: MetricResult) -> str:
     value = f"{result.value:g}" if isinstance(result.value, float) else str(result.value)
     unit = result.unit if result.unit and result.unit != "percent" else ""
     suffix = f" {unit}" if unit else ""
-    return f"{value}{suffix} ({result.status})"
+    return (f"{value}{suffix} ({result.status}; n={result.denominator}, "
+            f"excluded={result.unevaluable_count})")

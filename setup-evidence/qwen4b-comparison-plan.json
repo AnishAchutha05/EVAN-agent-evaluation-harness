@@ -1,0 +1,42 @@
+{
+  "run_id": "rtx-qwen3-4b-demo-20270101",
+  "command": ".venv/bin/python -m aeh run --config configs/local_qwen4b.yaml --limit 2 --runs 1 --run-id rtx-qwen3-4b-demo-20270101",
+  "baseline_run_id": "rtx-qwen3-demo-20270101",
+  "tasks": [
+    "t01",
+    "t02"
+  ],
+  "repeats": 1,
+  "architectures": [
+    "stateful",
+    "ephemeral",
+    "hybrid"
+  ],
+  "conditions": [
+    "clean",
+    "fault",
+    "counterfactual",
+    "injection",
+    "probe"
+  ],
+  "fixed_settings": {
+    "seed": 42,
+    "max_tokens": 256,
+    "temperature": 0.0,
+    "context_size": 4096,
+    "parallel": 1,
+    "cpu_threads": 4,
+    "batch_size": 512,
+    "ubatch_size": 128,
+    "thinking": false,
+    "timeout_s": 60,
+    "retries": 2
+  },
+  "comparison_limitations": [
+    "Baseline RTX run covers only t01, so compare its matching 15 executions separately.",
+    "Model quantization differs: 1.7B Q8_0 versus 4B Q4_K_M.",
+    "One repeat per task does not establish statistically reliable superiority.",
+    "Prompt example overlaps t01 ground truth; t02 added to reduce reliance on that example.",
+    "No parser or scoring changes made."
+  ]
+}

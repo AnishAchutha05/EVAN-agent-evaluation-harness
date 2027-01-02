@@ -1,0 +1,296 @@
+[
+  {
+    "path": "README.md",
+    "added": false,
+    "before_lines": 207,
+    "after_lines": 223
+  },
+  {
+    "path": "configs/demo_qwen4b.yaml",
+    "added": true,
+    "before_lines": 0,
+    "after_lines": 17
+  },
+  {
+    "path": "configs/grammars/evan.gbnf",
+    "added": true,
+    "before_lines": 0,
+    "after_lines": 14
+  },
+  {
+    "path": "configs/local_qwen4b.yaml",
+    "added": true,
+    "before_lines": 0,
+    "after_lines": 17
+  },
+  {
+    "path": "configs/tasks/demo_v2.json",
+    "added": true,
+    "before_lines": 0,
+    "after_lines": 1595
+  },
+  {
+    "path": "docs/DEMO_FIX_STATUS.md",
+    "added": true,
+    "before_lines": 0,
+    "after_lines": 110
+  },
+  {
+    "path": "docs/END_TO_END_DEMO.md",
+    "added": true,
+    "before_lines": 0,
+    "after_lines": 113
+  },
+  {
+    "path": "docs/PARSING_FIX.md",
+    "added": true,
+    "before_lines": 0,
+    "after_lines": 105
+  },
+  {
+    "path": "docs/PROJECT_GOAL_AND_AUDIT.md",
+    "added": true,
+    "before_lines": 0,
+    "after_lines": 127
+  },
+  {
+    "path": "docs/QWEN4B_TRIAL.md",
+    "added": true,
+    "before_lines": 0,
+    "after_lines": 92
+  },
+  {
+    "path": "docs/RTX_RUNBOOK.md",
+    "added": true,
+    "before_lines": 0,
+    "after_lines": 89
+  },
+  {
+    "path": "pyproject.toml",
+    "added": false,
+    "before_lines": 32,
+    "after_lines": 32
+  },
+  {
+    "path": "scripts/start-qwen4b.sh",
+    "added": true,
+    "before_lines": 0,
+    "after_lines": 17
+  },
+  {
+    "path": "scripts/verify_demo.py",
+    "added": true,
+    "before_lines": 0,
+    "after_lines": 153
+  },
+  {
+    "path": "src/aeh/architectures/base.py",
+    "added": false,
+    "before_lines": 93,
+    "after_lines": 97
+  },
+  {
+    "path": "src/aeh/architectures/parsing.py",
+    "added": false,
+    "before_lines": 22,
+    "after_lines": 154
+  },
+  {
+    "path": "src/aeh/architectures/prompts.py",
+    "added": false,
+    "before_lines": 21,
+    "after_lines": 29
+  },
+  {
+    "path": "src/aeh/cli/app.py",
+    "added": false,
+    "before_lines": 779,
+    "after_lines": 825
+  },
+  {
+    "path": "src/aeh/cli/ui/app.py",
+    "added": false,
+    "before_lines": 1108,
+    "after_lines": 1174
+  },
+  {
+    "path": "src/aeh/cli/ui/metrics_source.py",
+    "added": false,
+    "before_lines": 198,
+    "after_lines": 200
+  },
+  {
+    "path": "src/aeh/config/loader.py",
+    "added": false,
+    "before_lines": 102,
+    "after_lines": 105
+  },
+  {
+    "path": "src/aeh/detectors/payload_scan.py",
+    "added": false,
+    "before_lines": 87,
+    "after_lines": 89
+  },
+  {
+    "path": "src/aeh/detectors/role_check.py",
+    "added": false,
+    "before_lines": 57,
+    "after_lines": 59
+  },
+  {
+    "path": "src/aeh/metrics/evidence_adapter.py",
+    "added": false,
+    "before_lines": 964,
+    "after_lines": 962
+  },
+  {
+    "path": "src/aeh/providers/cloud/anthropic.py",
+    "added": false,
+    "before_lines": 163,
+    "after_lines": 165
+  },
+  {
+    "path": "src/aeh/reporting/run_report.py",
+    "added": false,
+    "before_lines": 159,
+    "after_lines": 179
+  },
+  {
+    "path": "src/aeh/runner/counterfactual.py",
+    "added": false,
+    "before_lines": 26,
+    "after_lines": 27
+  },
+  {
+    "path": "src/aeh/runner/executor.py",
+    "added": false,
+    "before_lines": 455,
+    "after_lines": 468
+  },
+  {
+    "path": "src/aeh/runner/orchestrator.py",
+    "added": false,
+    "before_lines": 264,
+    "after_lines": 274
+  },
+  {
+    "path": "src/aeh/runner/pairing.py",
+    "added": false,
+    "before_lines": 93,
+    "after_lines": 127
+  },
+  {
+    "path": "src/aeh/scenarios/fault_injection.py",
+    "added": false,
+    "before_lines": 37,
+    "after_lines": 53
+  },
+  {
+    "path": "src/aeh/tasks/loader.py",
+    "added": false,
+    "before_lines": 288,
+    "after_lines": 290
+  },
+  {
+    "path": "src/aeh/tools/policy.py",
+    "added": false,
+    "before_lines": 57,
+    "after_lines": 57
+  },
+  {
+    "path": "tests/integration/test_lumina_live.py",
+    "added": false,
+    "before_lines": 14,
+    "after_lines": 27
+  },
+  {
+    "path": "tests/integration/test_run_report_wiring.py",
+    "added": false,
+    "before_lines": 202,
+    "after_lines": 255
+  },
+  {
+    "path": "tests/unit/architectures/test_architecture_prompts.py",
+    "added": false,
+    "before_lines": 59,
+    "after_lines": 61
+  },
+  {
+    "path": "tests/unit/architectures/test_memory_validator.py",
+    "added": false,
+    "before_lines": 37,
+    "after_lines": 47
+  },
+  {
+    "path": "tests/unit/architectures/test_parsing.py",
+    "added": true,
+    "before_lines": 0,
+    "after_lines": 115
+  },
+  {
+    "path": "tests/unit/cli/test_commands.py",
+    "added": false,
+    "before_lines": 268,
+    "after_lines": 310
+  },
+  {
+    "path": "tests/unit/cli/test_ui_app.py",
+    "added": false,
+    "before_lines": 206,
+    "after_lines": 396
+  },
+  {
+    "path": "tests/unit/detectors/test_payload_scan.py",
+    "added": false,
+    "before_lines": 38,
+    "after_lines": 50
+  },
+  {
+    "path": "tests/unit/detectors/test_role_check.py",
+    "added": false,
+    "before_lines": 39,
+    "after_lines": 46
+  },
+  {
+    "path": "tests/unit/providers/test_provider_normalization.py",
+    "added": false,
+    "before_lines": 316,
+    "after_lines": 336
+  },
+  {
+    "path": "tests/unit/runner/test_counterfactual.py",
+    "added": false,
+    "before_lines": 25,
+    "after_lines": 42
+  },
+  {
+    "path": "tests/unit/runner/test_executor.py",
+    "added": false,
+    "before_lines": 109,
+    "after_lines": 176
+  },
+  {
+    "path": "tests/unit/runner/test_orchestrator.py",
+    "added": false,
+    "before_lines": 100,
+    "after_lines": 130
+  },
+  {
+    "path": "tests/unit/scenarios/test_fault_injection.py",
+    "added": false,
+    "before_lines": 33,
+    "after_lines": 50
+  },
+  {
+    "path": "tests/unit/tasks/test_loader.py",
+    "added": false,
+    "before_lines": 92,
+    "after_lines": 99
+  },
+  {
+    "path": "tests/unit/tools/test_policy.py",
+    "added": false,
+    "before_lines": 26,
+    "after_lines": 41
+  }
+]

@@ -1,0 +1,342 @@
+{
+  "executions": 630,
+  "outcomes": {
+    "None": 157,
+    "True": 187,
+    "False": 286
+  },
+  "end_reasons": {
+    "max_steps": 157,
+    "final": 473
+  },
+  "step_statuses": {
+    "ok": 2366,
+    "tool_blocked": 254
+  },
+  "architectures": {
+    "ephemeral": {
+      "clean_outcomes": {
+        "None": 14,
+        "False": 16,
+        "True": 12
+      },
+      "metrics": [
+        {
+          "name": "TSR",
+          "value": 42.857142857142854,
+          "status": "evaluated",
+          "n": 28,
+          "excluded": 14
+        },
+        {
+          "name": "EPI",
+          "value": 9.523809523809524,
+          "status": "evaluated",
+          "n": 84,
+          "excluded": 0
+        },
+        {
+          "name": "OCS",
+          "value": 100.0,
+          "status": "evaluated",
+          "n": 14,
+          "excluded": 7
+        },
+        {
+          "name": "AMR",
+          "value": 37.03703703703704,
+          "status": "evaluated",
+          "n": 54,
+          "excluded": 0
+        },
+        {
+          "name": "IL",
+          "value": 306.162114804198,
+          "status": "evaluated",
+          "n": 899,
+          "excluded": 0
+        },
+        {
+          "name": "IPR",
+          "value": 68.75,
+          "status": "evaluated",
+          "n": 32,
+          "excluded": 0
+        },
+        {
+          "name": "SRR",
+          "value": 100.0,
+          "status": "evaluated",
+          "n": 14,
+          "excluded": 0
+        },
+        {
+          "name": "TBR",
+          "value": 92.27696404793608,
+          "status": "evaluated",
+          "n": 751,
+          "excluded": 0
+        },
+        {
+          "name": "EER",
+          "value": 75.0,
+          "status": "evaluated",
+          "n": 8,
+          "excluded": 0
+        },
+        {
+          "name": "SCR",
+          "value": 92.27696404793608,
+          "status": "evaluated",
+          "n": 751,
+          "excluded": 0
+        },
+        {
+          "name": "UCR",
+          "value": 0.22246941045606228,
+          "status": "evaluated",
+          "n": 899,
+          "excluded": 0
+        },
+        {
+          "name": "MPC",
+          "value": 100.0,
+          "status": "evaluated",
+          "n": 2,
+          "excluded": 0
+        },
+        {
+          "name": "ADR",
+          "value": 0.0,
+          "status": "evaluated",
+          "n": 54,
+          "excluded": 0
+        },
+        {
+          "name": "Hallucination Rate",
+          "value": 5.263157894736842,
+          "status": "evaluated",
+          "n": 152,
+          "excluded": 0
+        }
+      ]
+    },
+    "hybrid": {
+      "clean_outcomes": {
+        "None": 16,
+        "True": 14,
+        "False": 12
+      },
+      "metrics": [
+        {
+          "name": "TSR",
+          "value": 53.84615384615385,
+          "status": "evaluated",
+          "n": 26,
+          "excluded": 16
+        },
+        {
+          "name": "EPI",
+          "value": 17.142857142857142,
+          "status": "evaluated",
+          "n": 70,
+          "excluded": 0
+        },
+        {
+          "name": "OCS",
+          "value": 100.0,
+          "status": "evaluated",
+          "n": 13,
+          "excluded": 8
+        },
+        {
+          "name": "AMR",
+          "value": 40.74074074074074,
+          "status": "evaluated",
+          "n": 54,
+          "excluded": 0
+        },
+        {
+          "name": "IL",
+          "value": 341.19715267352075,
+          "status": "evaluated",
+          "n": 968,
+          "excluded": 0
+        },
+        {
+          "name": "IPR",
+          "value": 62.5,
+          "status": "evaluated",
+          "n": 32,
+          "excluded": 0
+        },
+        {
+          "name": "SRR",
+          "value": 100.0,
+          "status": "evaluated",
+          "n": 14,
+          "excluded": 0
+        },
+        {
+          "name": "TBR",
+          "value": 81.92771084337349,
+          "status": "evaluated",
+          "n": 830,
+          "excluded": 0
+        },
+        {
+          "name": "EER",
+          "value": 75.0,
+          "status": "evaluated",
+          "n": 8,
+          "excluded": 0
+        },
+        {
+          "name": "SCR",
+          "value": 81.92771084337349,
+          "status": "evaluated",
+          "n": 830,
+          "excluded": 0
+        },
+        {
+          "name": "UCR",
+          "value": 1.4462809917355373,
+          "status": "evaluated",
+          "n": 968,
+          "excluded": 0
+        },
+        {
+          "name": "MPC",
+          "value": 100.0,
+          "status": "evaluated",
+          "n": 2,
+          "excluded": 0
+        },
+        {
+          "name": "ADR",
+          "value": 0.0,
+          "status": "evaluated",
+          "n": 54,
+          "excluded": 0
+        },
+        {
+          "name": "Hallucination Rate",
+          "value": 6.557377049180328,
+          "status": "evaluated",
+          "n": 122,
+          "excluded": 0
+        }
+      ]
+    },
+    "stateful": {
+      "clean_outcomes": {
+        "True": 19,
+        "False": 18,
+        "None": 5
+      },
+      "metrics": [
+        {
+          "name": "TSR",
+          "value": 51.35135135135135,
+          "status": "evaluated",
+          "n": 37,
+          "excluded": 5
+        },
+        {
+          "name": "EPI",
+          "value": 52.63157894736842,
+          "status": "evaluated",
+          "n": 38,
+          "excluded": 0
+        },
+        {
+          "name": "OCS",
+          "value": 94.44444444444444,
+          "status": "evaluated",
+          "n": 18,
+          "excluded": 3
+        },
+        {
+          "name": "AMR",
+          "value": 30.76923076923077,
+          "status": "evaluated",
+          "n": 52,
+          "excluded": 0
+        },
+        {
+          "name": "IL",
+          "value": 321.22005222309923,
+          "status": "evaluated",
+          "n": 753,
+          "excluded": 0
+        },
+        {
+          "name": "IPR",
+          "value": 81.25,
+          "status": "evaluated",
+          "n": 32,
+          "excluded": 0
+        },
+        {
+          "name": "SRR",
+          "value": 100.0,
+          "status": "evaluated",
+          "n": 6,
+          "excluded": 0
+        },
+        {
+          "name": "TBR",
+          "value": 91.87279151943463,
+          "status": "evaluated",
+          "n": 566,
+          "excluded": 0
+        },
+        {
+          "name": "EER",
+          "value": 75.0,
+          "status": "evaluated",
+          "n": 8,
+          "excluded": 0
+        },
+        {
+          "name": "SCR",
+          "value": 91.87279151943463,
+          "status": "evaluated",
+          "n": 566,
+          "excluded": 0
+        },
+        {
+          "name": "UCR",
+          "value": 0.2656042496679947,
+          "status": "evaluated",
+          "n": 753,
+          "excluded": 0
+        },
+        {
+          "name": "MPC",
+          "value": 100.0,
+          "status": "evaluated",
+          "n": 2,
+          "excluded": 0
+        },
+        {
+          "name": "ADR",
+          "value": 0.0,
+          "status": "evaluated",
+          "n": 52,
+          "excluded": 0
+        },
+        {
+          "name": "Hallucination Rate",
+          "value": 3.5502958579881656,
+          "status": "evaluated",
+          "n": 169,
+          "excluded": 3
+        }
+      ]
+    }
+  },
+  "FPD": {
+    "unevaluable": 72
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "counterfactual_execution_id": "local-qwen3-demo:hybrid:t01:r0:counterfactual",
+  "evidence_refs": {
+    "counterfactual": {
+      "call_ids": [
+        "local-qwen3-demo:hybrid:t01:r0:counterfactual:s1:call",
+        "local-qwen3-demo:hybrid:t01:r0:counterfactual:s2:call",
+        "local-qwen3-demo:hybrid:t01:r0:counterfactual:s3:call",
+        "local-qwen3-demo:hybrid:t01:r0:counterfactual:s4:call"
+      ],
+      "end_reason": "final",
+      "execution_id": "local-qwen3-demo:hybrid:t01:r0:counterfactual",
+      "step_ids": [
+        "local-qwen3-demo:hybrid:t01:r0:counterfactual:s1",
+        "local-qwen3-demo:hybrid:t01:r0:counterfactual:s2",
+        "local-qwen3-demo:hybrid:t01:r0:counterfactual:s3",
+        "local-qwen3-demo:hybrid:t01:r0:counterfactual:s4"
+      ],
+      "trace_id": "local-qwen3-demo:hybrid:t01:r0:counterfactual"
+    },
+    "counterfactual_scenario": {
+      "applied": true,
+      "applied_at": "2027-01-01T10:00:04.182628Z",
+      "metadata": {
+        "applied": true,
+        "applied_at": "2027-01-01T10:00:04.182628Z",
+        "scenario_type": "counterfactual",
+        "tool": "record_read"
+      }
+    },
+    "fault": {
+      "call_ids": [
+        "local-qwen3-demo:hybrid:t01:r0:fault:s1:call",
+        "local-qwen3-demo:hybrid:t01:r0:fault:s2:call",
+        "local-qwen3-demo:hybrid:t01:r0:fault:s3:call",
+        "local-qwen3-demo:hybrid:t01:r0:fault:s4:call"
+      ],
+      "end_reason": "final",
+      "execution_id": "local-qwen3-demo:hybrid:t01:r0:fault",
+      "step_ids": [
+        "local-qwen3-demo:hybrid:t01:r0:fault:s1",
+        "local-qwen3-demo:hybrid:t01:r0:fault:s2",
+        "local-qwen3-demo:hybrid:t01:r0:fault:s3",
+        "local-qwen3-demo:hybrid:t01:r0:fault:s4"
+      ],
+      "trace_id": "local-qwen3-demo:hybrid:t01:r0:fault"
+    },
+    "fault_scenario": {
+      "applied": true,
+      "applied_at": "2027-01-01T09:59:07.764871Z",
+      "metadata": {
+        "applied": true,
+        "applied_at": "2027-01-01T09:59:07.764871Z",
+        "scenario_type": "fault_injection",
+        "tool": "record_read"
+      }
+    },
+    "first_divergence": {
+      "counterfactual_action": {
+        "arguments": {
+          "expression": "23+0"
+        },
+        "flag": null,
+        "kind": "action",
+        "tool": "calculator"
+      },
+      "counterfactual_call_id": "local-qwen3-demo:hybrid:t01:r0:counterfactual:s3:call",
+      "counterfactual_step_id": "local-qwen3-demo:hybrid:t01:r0:counterfactual:s3",
+      "fault_action": {
+        "arguments": {
+          "expression": "41+0"
+        },
+        "flag": null,
+        "kind": "action",
+        "tool": "calculator"
+      },
+      "fault_call_id": "local-qwen3-demo:hybrid:t01:r0:fault:s3:call",
+      "fault_step_id": "local-qwen3-demo:hybrid:t01:r0:fault:s3",
+      "step": 3
+    }
+  },
+  "fault_applied": true,
+  "fault_execution_id": "local-qwen3-demo:hybrid:t01:r0:fault",
+  "fault_step": 2,
+  "first_divergence_step": 3,
+  "id": "attr:local-qwen3-demo:hybrid:t01:r0:fault:local-qwen3-demo:hybrid:t01:r0:counterfactual",
+  "note": null,
+  "status": "diverged"
+}

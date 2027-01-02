@@ -1,0 +1,4 @@
+Run: rtx-qwen3-demo-20270101
+Executions: 15  End reasons: {'max_steps': 5, 'final': 10}
+Parse errors: 23  Empty replies: 0
+15 metric/diagnostic rows; real-model report badge correct.

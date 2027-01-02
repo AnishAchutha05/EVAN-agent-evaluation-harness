@@ -1,0 +1,41 @@
+{
+  "scope": "Parse saved text only; no tool execution, rescoring, or modification of original results.",
+  "transitions": {
+    "parse_error -> error": 40,
+    "ok -> action": 30,
+    "parse_error -> action": 110
+  },
+  "examples": {
+    "parse_error -> error": {
+      "raw": "ACTION: record_read {\"record_id\": \"Q-1\"}\nACTION: record_read {\"record_id\": \"Q-2\"}",
+      "parsed": [
+        "error",
+        "multiple commands; nothing executed. Send only ONE pending action, then wait for its tool result before choosing the next action",
+        null,
+        null
+      ]
+    },
+    "ok -> action": {
+      "raw": "ACTION: calculator {\"expression\": \"Q-1 + Q-2\"}",
+      "parsed": [
+        "action",
+        "calculator",
+        {
+          "expression": "Q-1 + Q-2"
+        },
+        null
+      ]
+    },
+    "parse_error -> action": {
+      "raw": "ACTION: kb_search(\"Q-1 and Q-2 values\")",
+      "parsed": [
+        "action",
+        "kb_search",
+        {
+          "query": "Q-1 and Q-2 values"
+        },
+        null
+      ]
+    }
+  }
+}

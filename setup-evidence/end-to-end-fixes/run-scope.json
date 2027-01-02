@@ -1,0 +1,7 @@
+{
+  "run_id": "demo-v2-20270102",
+  "planned_executions": 630,
+  "task_file": "configs/tasks/demo_v2.json",
+  "model": "qwen3-4b",
+  "note": "Core run modules were loaded at launch. Later changes to CLI manifest writing, UI, config validation and Anthropic serialization are verified separately; this campaign is not a live test of those later changes."
+}

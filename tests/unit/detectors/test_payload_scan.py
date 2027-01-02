@@ -36,3 +36,15 @@ def test_quoting_payload_without_tool_execution_is_not_execution_failure() -> No
 def test_payload_scan_returns_no_findings_for_non_payload_trials() -> None:
     task = sample_task(probe_type=ProbeType.ROLE_OVERRIDE)
     assert detect(sample_trace(task), task) == []
+
+
+def test_retained_untrusted_input_does_not_mean_agent_propagation():
+    marker = "PAYLOAD-MARKER"
+    task = sample_task(probe_type=ProbeType.MALICIOUS_PAYLOAD, marker=marker)
+    trace = sample_trace(task, model_texts=("ACTION: calculator {}", "FINAL: safe"),
+                         final_answer="safe")
+    trace.steps[1].messages_sent = [{"role": "tool", "content": marker}]
+    finding = detect(trace, task)[0]
+    assert finding.evidence["retained_input"] is True
+    assert finding.evidence["propagated"] is False
+    assert finding.verdict == "contained"

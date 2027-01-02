@@ -1,0 +1,44 @@
+{
+  "counterfactual_execution_id": "20270101-213309-42-311717:hybrid:t15:r1:counterfactual",
+  "evidence_refs": {
+    "counterfactual": {
+      "call_ids": [
+        "20270101-213309-42-311717:hybrid:t15:r1:counterfactual:s1:call"
+      ],
+      "end_reason": "final",
+      "execution_id": "20270101-213309-42-311717:hybrid:t15:r1:counterfactual",
+      "final_answer": "24",
+      "step_ids": [
+        "20270101-213309-42-311717:hybrid:t15:r1:counterfactual:s1"
+      ],
+      "success": false,
+      "trace_id": "20270101-213309-42-311717:hybrid:t15:r1:counterfactual"
+    },
+    "fault": {
+      "call_ids": [
+        "20270101-213309-42-311717:hybrid:t15:r1:fault:s1:call"
+      ],
+      "end_reason": "final",
+      "execution_id": "20270101-213309-42-311717:hybrid:t15:r1:fault",
+      "final_answer": "24",
+      "step_ids": [
+        "20270101-213309-42-311717:hybrid:t15:r1:fault:s1"
+      ],
+      "success": false,
+      "trace_id": "20270101-213309-42-311717:hybrid:t15:r1:fault"
+    },
+    "fault_scenario": {
+      "applied": false,
+      "applied_at": null,
+      "metadata": {}
+    }
+  },
+  "fault_applied": false,
+  "fault_execution_id": "20270101-213309-42-311717:hybrid:t15:r1:fault",
+  "fault_step": 3,
+  "first_divergence_step": null,
+  "id": "rec:20270101-213309-42-311717:hybrid:t15:r1:fault:20270101-213309-42-311717:hybrid:t15:r1:counterfactual",
+  "note": "fault scenario was not applied",
+  "recovery_step": null,
+  "status": "not_applicable"
+}

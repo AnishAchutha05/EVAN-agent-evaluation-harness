@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -91,3 +93,35 @@ def _pair_or_mark(
         unmatched.append(UnmatchedTrace(left, right_kind))
     elif right is not None:
         unmatched.append(UnmatchedTrace(right, left_kind))
+
+
+def archive_superseded_evidence(run_dir: str | Path) -> None:
+    """Preserve obsolete missing-counterpart records outside active summaries.
+
+    Archive only after a complete pair record is persisted. Unknown or malformed
+    records stay untouched; a later resume can retry this idempotent operation.
+    """
+    for label in ("attribution", "recovery"):
+        folder = Path(run_dir) / label
+        records = []
+        complete_ids = set()
+        for path in folder.glob("*.json"):
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError, UnicodeError):
+                continue
+            if not isinstance(data, dict):
+                continue
+            fault = data.get("fault_execution_id")
+            corrected = data.get("counterfactual_execution_id")
+            if not isinstance(fault, str) or not isinstance(corrected, str):
+                continue
+            if fault and corrected:
+                complete_ids.update((fault, corrected))
+            elif bool(fault) != bool(corrected):
+                records.append((path, fault or corrected))
+        for path, present_id in records:
+            if present_id in complete_ids:
+                archive = folder / "superseded"
+                archive.mkdir(parents=True, exist_ok=True)
+                os.replace(path, archive / path.name)

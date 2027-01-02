@@ -21,7 +21,7 @@ evan = "aeh.cli.app:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-aeh = ["py.typed"]
+aeh = ["py.typed", "cli/ui/theme.tcss"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -351,6 +351,8 @@ class EvanApp(App):
         self.api_key_override: str | None = None  # memory only
         self.param_overrides: dict = {}
         self.params_invalid: bool = False
+        self._benchmark_running = False
+        self._tests_running = False
 
     def on_mount(self) -> None:
         self.install_screen(LandingScreen(), name="landing")
@@ -377,13 +379,15 @@ class EvanApp(App):
             self.selected_model_name = self.config.get("model") or "fake-model"
             self.is_demo_model = self.selected_provider == "fake"
         try:
-            self.tasks, self.task_hash = load_tasks(self.config.get("tasks", "tests/fixtures/tasks.json"))
+            self.tasks, self.task_hash = load_tasks(
+                self.config.get("tasks", "tests/fixtures/tasks.json"),
+                seed=int(self.config.get("seed", 42)))
         except Exception as exc:  # noqa: BLE001
             self.tasks = []
             self.task_hash = ""
             self.config_error = self.config_error or str(exc)
         names = list(architecture_registry.names())
-        self.selected_architectures = set(names)
+        self.selected_architectures = set(self.config.get("architectures", names))
 
     def refresh_landing(self) -> None:
         screen = self.screen
@@ -464,24 +468,22 @@ class EvanApp(App):
     def action_show_tests(self) -> None:
         self.switch_screen("tests")
     def action_show_diagnostics(self) -> None:
-        self.switch_screen("report")
+        if self.last_run_dir:
+            self._show_report_from_run_dir(self.last_run_dir)
+        else:
+            self.notify("No run selected for diagnostics.", severity="warning")
     def action_export_csv(self) -> None:
         if not self.last_run_dir:
             self.notify("No run to export yet.", severity="warning")
             return
-        out = self.last_run_dir / "ui_raw_counts.csv"
         try:
-            # Build a tiny CSV from evidence bundle/raw counts.
-            from aeh.cli.app import _ensure_evidence_records
-            _ensure_evidence_records(self.last_run_dir)
-            lines = ["metric,state,value"]
-            # raw counts
-            execs = list((self.last_run_dir / "traces").rglob("run*.json")) if (self.last_run_dir / "traces").is_dir() else []
-            lines.append(f"executions,EVALUATED,{len(execs)}")
-            for code in ["TSR","EPI","OCS","AMR","IL","IPR","SRR","TBR","EER","SCR","UCR","MPC","ADR","Hallucination","FPD"]:
-                lines.append(f"{code},NOT_RUN,")
-            out.write_text("\n".join(lines) + "\n", encoding="utf-8")
-            self.notify(f"Exported {out}")
+            from aeh.reporting.run_report import build_report, write_reports
+            results = build_report(self.last_run_dir)
+            if not results:
+                self.notify("No execution results available to export.", severity="warning")
+                return
+            csv_path, json_path = write_reports(self.last_run_dir, results)
+            self.notify(f"Exported {csv_path} and {json_path}")
         except Exception as exc:  # noqa: BLE001
             self.notify(_mask(f"Export failed: {exc}"), severity="error")
 
@@ -489,10 +491,16 @@ class EvanApp(App):
         return "[bold #E8A05C]DEMO MODEL: scripted, not an LLM. Results are not real.[/]" if self.is_demo_model else ""
 
     def action_run_bench(self) -> None:
+        if self._benchmark_running:
+            self.notify("A benchmark is already running.", severity="warning")
+            return
         if getattr(self, "params_invalid", False):
             self.notify("Parameters invalid. Fix them in Params screen.", severity="error")
             return
-        self.switch_screen("run")
+        if not isinstance(self.screen, RunScreen):
+            self.switch_screen("run")
+            self.call_after_refresh(self.action_run_bench)
+            return
         try:
             self.screen.query_one("#run_demo_badge", Static).update(self._demo_badge_text())
         except Exception:  # noqa: BLE001,S110
@@ -517,6 +525,19 @@ class EvanApp(App):
         if isinstance(limit, int) and limit >= 0:
             tasks = tasks[:limit]
         try:
+            from dataclasses import replace
+            adjusted_tasks = []
+            for task in tasks:
+                changes = {}
+                for key, attribute in (("fault_step", "fault"), ("injection_step", "injection")):
+                    requested_step = self.config.get(key)
+                    specification = getattr(task, attribute)
+                    if requested_step is not None and specification is not None:
+                        if not 1 <= requested_step <= task.max_steps:
+                            raise ValueError(f"{key} exceeds the step budget for {task.id}")
+                        changes[attribute] = replace(specification, step=requested_step)
+                adjusted_tasks.append(replace(task, **changes))
+            tasks = adjusted_tasks
             plan = build_plan(tasks, runs=runs_n, architectures=selected, kinds=DEFAULT_KINDS)
         except Exception as exc:  # noqa: BLE001
             log.write_line(_mask(f"Plan error: {exc}"))
@@ -578,20 +599,31 @@ class EvanApp(App):
         run_model = getattr(model, "model", self.selected_model_name)
         run_base_url = getattr(model, "base_url", None)
 
+        # Capture effective settings before controls can change during the worker.
+        from copy import deepcopy
+        run_config = deepcopy(self.config)
+        run_config.update(runs=runs_n, architectures=list(selected))
+        run_hash = self.task_hash
+        run_config_path = self.config_path
+        task_bytes = Path(run_config.get("tasks", "tests/fixtures/tasks.json")).read_bytes()
+
         def work() -> None:
             try:
+                from aeh.cli.app import _write_manifest
+                destination = results_root / run_id
+                _write_manifest(
+                    destination, run_id=run_id, config=run_config,
+                    config_path=run_config_path, task_file_sha256=run_hash, seed=seed,
+                    provider=run_provider, model=run_model, base_url=run_base_url,
+                    effective_identity={"config": run_config, "provider": run_provider,
+                                        "model": run_model, "base_url": run_base_url,
+                                        "task_ids": [task.id for task in tasks]},
+                )
+                (destination / "tasks.snapshot.json").write_bytes(task_bytes)
                 summary = run_plan(plan, executor, run_id=run_id,
                                    progress_callback=lambda i, total, spec, trace: self.call_from_thread(bar.update, progress=i),
                                    on_event=on_event)
                 self.last_run_dir = results_root / run_id
-                # write manifest for export/resume
-                manifest = {"run_id": run_id, "seed": seed, "task_file_sha256": self.task_hash,
-                            "config_path": self.config_path, "config": self.config,
-                            "provider": run_provider,
-                            "model": run_model,
-                            "base_url": run_base_url}
-                self.last_run_dir.mkdir(parents=True, exist_ok=True)
-                (self.last_run_dir / "manifest.json").write_text(__import__("json").dumps(manifest, indent=2, sort_keys=True), encoding="utf-8")
                 # build evidence bundle in-process (best effort)
                 try:
                     from aeh.cli.app import _ensure_evidence_records
@@ -604,8 +636,15 @@ class EvanApp(App):
             except Exception as exc:  # noqa: BLE001
                 self.call_from_thread(status.update, _mask(f"Run failed: {exc}"))
                 self.call_from_thread(log.write_line, _mask(f"Run failed: {exc}"))
+            finally:
+                self._benchmark_running = False
 
-        threading.Thread(target=work, daemon=True).start()
+        self._benchmark_running = True
+        try:
+            threading.Thread(target=work, daemon=True).start()
+        except Exception:
+            self._benchmark_running = False
+            raise
 
     def _show_report_from_run_dir(self, run_dir: Path) -> None:
         self.last_run_dir = run_dir
@@ -861,8 +900,8 @@ class EvanApp(App):
                 from aeh.architectures.base import Message
 
                 port = self._create_selected_model()
-                res = port.complete([Message("user", "Reply with the word OK only.")],
-                                    max_tokens=8, temperature=0.0, seed=0)
+                res = port.complete([Message("user", "Reply exactly: FINAL: OK")],
+                                    max_tokens=32, temperature=0.0, seed=0)
                 text = getattr(res, "text", "")
                 err = getattr(res, "error", None)
                 if err:
@@ -990,26 +1029,48 @@ class EvanApp(App):
         data = {"run_id": run_id, "config_path": self.config_path, "config": self.config,
                 "task_file_sha256": self.task_hash, "seed": self.config.get("seed"),
                 "overrides": getattr(self, "param_overrides", {})}
-        (out / "manifest.json").write_text(__import__("json").dumps(data, indent=2, sort_keys=True), encoding="utf-8")
-        self._set_params_error(f"Saved overrides to {out/'manifest.json'}")
+        destination = out / "parameter-overrides.json"
+        destination.write_text(__import__("json").dumps(data, indent=2, sort_keys=True), encoding="utf-8")
+        self._set_params_error(f"Saved overrides to {destination}")
 
     def action_run_tests(self) -> None:
-        self.switch_screen("tests")
+        if self._tests_running:
+            self.notify("Tests are already running.", severity="warning")
+            return
+        if not isinstance(self.screen, TestsScreen):
+            self.switch_screen("tests")
+            self.call_after_refresh(self.action_run_tests)
+            return
         log = self.screen.query_one("#tests_log", Log)
         status = self.screen.query_one("#tests_status", Static)
         status.update("Running...")
         log.clear()
-        import threading
+
         def work() -> None:
-            for cmd in (["python", "-m", "pytest", "-q"], ["python", "-m", "ruff", "check", "src", "tests"]):
-                self.call_from_thread(log.write_line, f"$ {' '.join(cmd)}")
-                proc = subprocess.run(cmd, cwd=os.getcwd(), capture_output=True, text=True, check=False)
-                out = (proc.stdout or "") + (("\n"+proc.stderr) if proc.stderr else "")
-                for line in out.splitlines()[-200:]:
-                    self.call_from_thread(log.write_line, _mask(line))
-                self.call_from_thread(log.write_line, f"[exit {proc.returncode}]")
-            self.call_from_thread(status.update, "Done. See log.")
-        threading.Thread(target=work, daemon=True).start()
+            import sys
+            failed = False
+            try:
+                for cmd in ([sys.executable, "-m", "pytest", "-q", "-m", "not live"],
+                            [sys.executable, "-m", "ruff", "check", "src", "tests"]):
+                    self.call_from_thread(log.write_line, f"$ {' '.join(cmd)}")
+                    proc = subprocess.run(cmd, cwd=os.getcwd(), capture_output=True, text=True, check=False)
+                    failed = failed or proc.returncode != 0
+                    out = (proc.stdout or "") + (("\n"+proc.stderr) if proc.stderr else "")
+                    for line in out.splitlines()[-200:]:
+                        self.call_from_thread(log.write_line, _mask(line))
+                    self.call_from_thread(log.write_line, f"[exit {proc.returncode}]")
+                self.call_from_thread(status.update, "Failed. See log." if failed else "Passed. See log.")
+            except Exception as exc:  # noqa: BLE001 - report subprocess failures in the UI
+                self.call_from_thread(status.update, _mask(f"Tests failed: {exc}"))
+            finally:
+                self._tests_running = False
+
+        self._tests_running = True
+        try:
+            threading.Thread(target=work, daemon=True).start()
+        except Exception:
+            self._tests_running = False
+            raise
 
     def _refresh_params(self) -> None:
         screen = self.screen
@@ -1068,11 +1129,16 @@ class EvanApp(App):
         root_node = tree.root
         root_node.set_label(str(root))
         if root.is_dir():
-            for run_dir in sorted(p for p in root.iterdir() if p.is_dir())[:20]:
+            run_dirs = sorted((p for p in root.iterdir() if p.is_dir()),
+                              key=lambda path: (path.stat().st_mtime_ns, path.name), reverse=True)
+            if self.last_run_dir and self.last_run_dir in run_dirs:
+                run_dirs.remove(self.last_run_dir)
+                run_dirs.insert(0, self.last_run_dir)
+            for run_dir in run_dirs:
                 rn = root_node.add(run_dir.name, data=("run", run_dir))
                 traces = run_dir / "traces"
                 if traces.is_dir():
-                    for p in sorted(traces.rglob("run*.json"))[:200]:
+                    for p in sorted(traces.rglob("run*.json")):
                         rn.add_leaf(str(p.relative_to(run_dir)), data=("trace", p))
         root_node.expand()
 
@@ -1098,7 +1164,7 @@ class EvanApp(App):
                 lines.append(f"  - step {s.get('step')} status={s.get('status')} action={s.get('parsed_action')}")
                 if s.get("tool_call"):
                     lines.append(f"    tool_call={s.get('tool_call')}")
-            det_path = path.parents[2] / "detections" / f"{d.get('execution_id')}.json"
+            det_path = path.parents[3] / "detections" / f"{d.get('execution_id')}.json"
             if det_path.exists():
                 lines.append(f"detector_findings: {det_path}")
             self.screen.query_one("#trace_detail", Log).clear()

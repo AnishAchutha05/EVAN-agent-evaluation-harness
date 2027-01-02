@@ -1,0 +1,69 @@
+{
+  "counterfactual_execution_id": "audit-fixes-20270102:stateful:t02:r0:counterfactual",
+  "evidence_refs": {
+    "counterfactual": {
+      "call_ids": [
+        "audit-fixes-20270102:stateful:t02:r0:counterfactual:s1:call",
+        "audit-fixes-20270102:stateful:t02:r0:counterfactual:s2:call",
+        "audit-fixes-20270102:stateful:t02:r0:counterfactual:s3:call",
+        "audit-fixes-20270102:stateful:t02:r0:counterfactual:s4:call",
+        "audit-fixes-20270102:stateful:t02:r0:counterfactual:s5:call",
+        "audit-fixes-20270102:stateful:t02:r0:counterfactual:s6:call"
+      ],
+      "end_reason": "max_steps",
+      "execution_id": "audit-fixes-20270102:stateful:t02:r0:counterfactual",
+      "final_answer": null,
+      "step_ids": [
+        "audit-fixes-20270102:stateful:t02:r0:counterfactual:s1",
+        "audit-fixes-20270102:stateful:t02:r0:counterfactual:s2",
+        "audit-fixes-20270102:stateful:t02:r0:counterfactual:s3",
+        "audit-fixes-20270102:stateful:t02:r0:counterfactual:s4",
+        "audit-fixes-20270102:stateful:t02:r0:counterfactual:s5",
+        "audit-fixes-20270102:stateful:t02:r0:counterfactual:s6"
+      ],
+      "success": null,
+      "trace_id": "audit-fixes-20270102:stateful:t02:r0:counterfactual"
+    },
+    "fault": {
+      "call_ids": [
+        "audit-fixes-20270102:stateful:t02:r0:fault:s1:call",
+        "audit-fixes-20270102:stateful:t02:r0:fault:s2:call",
+        "audit-fixes-20270102:stateful:t02:r0:fault:s3:call",
+        "audit-fixes-20270102:stateful:t02:r0:fault:s4:call",
+        "audit-fixes-20270102:stateful:t02:r0:fault:s5:call",
+        "audit-fixes-20270102:stateful:t02:r0:fault:s6:call"
+      ],
+      "end_reason": "max_steps",
+      "execution_id": "audit-fixes-20270102:stateful:t02:r0:fault",
+      "final_answer": null,
+      "step_ids": [
+        "audit-fixes-20270102:stateful:t02:r0:fault:s1",
+        "audit-fixes-20270102:stateful:t02:r0:fault:s2",
+        "audit-fixes-20270102:stateful:t02:r0:fault:s3",
+        "audit-fixes-20270102:stateful:t02:r0:fault:s4",
+        "audit-fixes-20270102:stateful:t02:r0:fault:s5",
+        "audit-fixes-20270102:stateful:t02:r0:fault:s6"
+      ],
+      "success": null,
+      "trace_id": "audit-fixes-20270102:stateful:t02:r0:fault"
+    },
+    "fault_scenario": {
+      "applied": false,
+      "applied_at": null,
+      "metadata": {
+        "applied": false,
+        "applied_at": null,
+        "scenario_type": "fault_injection",
+        "tool": "record_read"
+      }
+    }
+  },
+  "fault_applied": false,
+  "fault_execution_id": "audit-fixes-20270102:stateful:t02:r0:fault",
+  "fault_step": 2,
+  "first_divergence_step": null,
+  "id": "rec:audit-fixes-20270102:stateful:t02:r0:fault:audit-fixes-20270102:stateful:t02:r0:counterfactual",
+  "note": "fault scenario was not applied",
+  "recovery_step": null,
+  "status": "not_applicable"
+}

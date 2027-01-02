@@ -1,0 +1,26 @@
+{
+  "status": "failed",
+  "run_id": "demo-release-20270102",
+  "smoke": false,
+  "started_at": "2027-01-01T20:50:26.134839+00:00",
+  "checks": [
+    {
+      "name": "tests",
+      "exit_code": 0
+    },
+    {
+      "name": "lint",
+      "exit_code": 0
+    },
+    {
+      "name": "tasks",
+      "exit_code": 0
+    },
+    {
+      "name": "model-run",
+      "exit_code": 130
+    }
+  ],
+  "error": "RuntimeError: model-run failed; inspect results/demo-release-20270102/verification/model-run.log",
+  "finished_at": "2027-01-01T20:57:25.395628+00:00"
+}

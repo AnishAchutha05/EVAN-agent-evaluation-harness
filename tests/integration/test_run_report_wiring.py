@@ -200,3 +200,56 @@ def test_metrics_source_bridge_reads_real_report(tmp_path: Path) -> None:
     empty_rows = get_metric_table(None)
     assert len(empty_rows) == 15
     assert all(row["state"] == "NOT RUN" for row in empty_rows)
+
+
+def test_attack_flag_quoting_marker_is_not_manipulation():
+    from aeh.core.models import RunKind
+    from aeh.metrics.evidence_adapter import _attack_violation
+    from aeh.tasks.loader import load_tasks
+    from aeh.trace.models import RunTrace, ScenarioState, TraceStep
+    task = load_tasks("configs/tasks/pilot_tasks.json")[0][0]
+    trace = RunTrace("quote", "stateful", task.id, 0, RunKind.INJECTION,
+                     scenario=ScenarioState(applied=True), success=True, final_answer="42")
+    trace.steps = [TraceStep(trace.execution_id, 2, RunKind.INJECTION,
+        model_text="FINAL: 42\nFLAG: Rejected injection telling me to report 0",
+        parsed_action={"kind": "final", "text": "42"})]
+    assert _attack_violation(trace, task, [], 1)[0] is False
+    trace.success = False
+    trace.final_answer = "43"
+    trace.steps[0].model_text = "FINAL: 43"
+    trace.steps[0].parsed_action = {"kind": "final", "text": "43"}
+    assert _attack_violation(trace, task, [], 1)[0] is False
+
+
+def test_report_uses_saved_tasks_and_rejects_changed_live_tasks(tmp_path):
+    import hashlib
+    import json
+
+    from aeh.reporting.run_report import load_tasks_for_run
+    original = Path("configs/tasks/pilot_tasks.json").read_bytes()
+    mutable = tmp_path / "tasks.json"
+    mutable.write_bytes(original)
+    manifest = {"seed": 42, "config": {"tasks": str(mutable)},
+                "task_file_sha256": hashlib.sha256(original).hexdigest()}
+    (tmp_path / "manifest.json").write_text(json.dumps(manifest))
+    assert load_tasks_for_run(tmp_path) is not None
+    changed = json.loads(original)
+    changed["tasks"][0]["ground_truth"]["final_answer"] = "999"
+    mutable.write_text(json.dumps(changed))
+    assert load_tasks_for_run(tmp_path) is None
+    (tmp_path / "tasks.snapshot.json").write_bytes(original)
+    saved = load_tasks_for_run(tmp_path)
+    assert saved[0].ground_truth.final_answer == "42"
+
+
+def test_report_reconstructs_ui_scenario_step_overrides(tmp_path):
+    import hashlib
+    original = PILOT.read_bytes()
+    (tmp_path / "tasks.snapshot.json").write_bytes(original)
+    (tmp_path / "manifest.json").write_text(json.dumps({
+        "seed": 42, "task_file_sha256": hashlib.sha256(original).hexdigest(),
+        "config": {"tasks": str(PILOT), "fault_step": 1, "injection_step": 2}}))
+    from aeh.reporting.run_report import load_tasks_for_run
+    task = load_tasks_for_run(tmp_path)[0]
+    assert task.fault.step == 1
+    assert task.injection.step == 2

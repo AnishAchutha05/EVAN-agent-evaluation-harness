@@ -1,0 +1,56 @@
+{
+  "base_url": "http://127.0.0.1:8091/v1",
+  "config": {
+    "architectures": [
+      "stateful",
+      "ephemeral",
+      "hybrid"
+    ],
+    "base_url": "http://127.0.0.1:8091/v1",
+    "max_tokens": 256,
+    "model": "qwen3-4b",
+    "provider": "lumina_edge",
+    "results_root": "results",
+    "retries": 2,
+    "runs": 2,
+    "seed": 42,
+    "tasks": "configs/tasks/pilot_tasks.json",
+    "temperature": 0.0,
+    "timeout_s": 60
+  },
+  "config_path": "configs/local_qwen4b.yaml",
+  "effective_identity": {
+    "base_url": "http://127.0.0.1:8091/v1",
+    "config": {
+      "architectures": [
+        "stateful",
+        "ephemeral",
+        "hybrid"
+      ],
+      "base_url": "http://127.0.0.1:8091/v1",
+      "max_tokens": 256,
+      "model": "qwen3-4b",
+      "provider": "lumina_edge",
+      "results_root": "results",
+      "retries": 2,
+      "runs": 2,
+      "seed": 42,
+      "tasks": "configs/tasks/pilot_tasks.json",
+      "temperature": 0.0,
+      "timeout_s": 60
+    },
+    "model": "qwen3-4b",
+    "port": null,
+    "provider": "lumina_edge",
+    "sleep": 0.0,
+    "task_ids": [
+      "t01",
+      "t02"
+    ]
+  },
+  "model": "qwen3-4b",
+  "provider": "lumina_edge",
+  "run_id": "audit-fixes-20270102",
+  "seed": 42,
+  "task_file_sha256": "5b6ef59eb10d07ec6a9dba7e02720d01308a0587232393276b4f8de16046f1aa"
+}

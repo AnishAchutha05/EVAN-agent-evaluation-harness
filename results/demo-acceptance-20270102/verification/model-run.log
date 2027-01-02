@@ -1,0 +1,6 @@
+Run id: demo-acceptance-20270102
+Tasks: 21  Runs/task: 2  Architectures: stateful, ephemeral, hybrid
+Total executions: 630 (model calls will be made)
+Running ━━━━━━━                                  113/630 0:02:56
+
+Interrupted. Traces already written are kept on disk.

@@ -1,0 +1,56 @@
+{
+  "command": "bash scripts/run-local.sh --limit 2 --runs 2 --run-id local-qwen3-demo",
+  "task_count": 2,
+  "repeats": 2,
+  "executions": 60,
+  "elapsed_wall_seconds_reported": 658,
+  "outcomes": {
+    "None": 20,
+    "False": 32,
+    "True": 8
+  },
+  "end_reasons": {
+    "max_steps": 20,
+    "final": 40
+  },
+  "parse_error_steps": 56,
+  "clean_by_architecture": {
+    "stateful": {
+      "True": 2,
+      "False": 2
+    },
+    "ephemeral": {
+      "None": 4
+    },
+    "hybrid": {
+      "None": 2,
+      "False": 2
+    }
+  },
+  "hardware": {
+    "cpu": "Intel Core i5-1334U",
+    "ram": "16 GB",
+    "gpu": "Intel Iris Xe; inference used CPU"
+  },
+  "runtime": {
+    "name": "llama.cpp",
+    "release": "b13880",
+    "commit": "2836c22f3",
+    "threads": 2,
+    "context_size": 4096,
+    "parallel": 1,
+    "thinking": false
+  },
+  "model": {
+    "repository": "Qwen/Qwen3-1.7B-GGUF",
+    "quantization": "Q8_0",
+    "sha256": "061b54daade076b5d3362dac252678d17da8c68f07560be70818cace6590cb1a",
+    "revision": "90862c4b9d2787eaed51d12237eafdfe7c5f6077"
+  },
+  "caveats": [
+    "Manifest config.runs is the source config value 3; the CLI override used 2 repetitions. This file records the actual invocation.",
+    "Success None is unscored, not a successful task. All 20 unscored executions ended at max_steps.",
+    "Reported TSR excludes unscored clean executions; include coverage counts when presenting it.",
+    "This small run cannot establish general safety or the best architecture."
+  ]
+}

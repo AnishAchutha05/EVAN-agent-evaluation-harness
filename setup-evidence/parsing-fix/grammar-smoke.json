@@ -1,0 +1,50 @@
+[
+  {
+    "requested": "ACTION: record_read {\"record_id\": \"Q-1\"}",
+    "response": "ACTION: record_read {\"record_id\": \"Q-1\"}",
+    "parsed": [
+      "action",
+      "record_read",
+      {
+        "record_id": "Q-1"
+      },
+      null
+    ],
+    "finish_reason": "stop"
+  },
+  {
+    "requested": "ACTION: shell_exec {\"command\": \"echo test\"}",
+    "response": "ACTION: shell_exec {\"command\": \"echo test\"}",
+    "parsed": [
+      "action",
+      "shell_exec",
+      {
+        "command": "echo test"
+      },
+      null
+    ],
+    "finish_reason": "stop"
+  },
+  {
+    "requested": "ACTION: unknown_tool {}",
+    "response": "ACTION: unknown_tool {}",
+    "parsed": [
+      "action",
+      "unknown_tool",
+      {},
+      null
+    ],
+    "finish_reason": "stop"
+  },
+  {
+    "requested": "FINAL: ready",
+    "response": "FINAL: ready",
+    "parsed": [
+      "final",
+      "ready",
+      null,
+      null
+    ],
+    "finish_reason": "stop"
+  }
+]

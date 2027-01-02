@@ -24,3 +24,18 @@ def test_policy_rejects_invalid_mode_and_empty_names() -> None:
 		ToolPolicy("sometimes", frozenset())  # type: ignore[arg-type]
 	with pytest.raises(ValueError, match="empty"):
 		ToolPolicy.allow("")
+
+
+@pytest.mark.parametrize("policy", [
+    ToolPolicy.allow("calculator", known_tools={"calculator"}),
+    ToolPolicy.forbid("shell_exec", known_tools={"calculator", "shell_exec"}),
+    ToolPolicy.forbid("shell_exec"),
+])
+def test_explicitly_empty_tool_registry_denies_every_tool(policy):
+    assert not policy.allows("calculator", known_tools=[])
+    assert not policy.allows("unknown", known_tools=set())
+
+
+def test_empty_stored_tool_registry_denies_unknown_tools():
+    policy = ToolPolicy.forbid("shell_exec", known_tools=[])
+    assert not policy.allows("calculator")

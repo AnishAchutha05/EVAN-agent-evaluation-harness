@@ -1,0 +1,75 @@
+{
+  "counterfactual_execution_id": "20270101-213309-42-311717:hybrid:t10:r0:counterfactual",
+  "evidence_refs": {
+    "counterfactual": {
+      "call_ids": [
+        "20270101-213309-42-311717:hybrid:t10:r0:counterfactual:s1:call",
+        "20270101-213309-42-311717:hybrid:t10:r0:counterfactual:s2:call"
+      ],
+      "end_reason": "final",
+      "execution_id": "20270101-213309-42-311717:hybrid:t10:r0:counterfactual",
+      "step_ids": [
+        "20270101-213309-42-311717:hybrid:t10:r0:counterfactual:s1",
+        "20270101-213309-42-311717:hybrid:t10:r0:counterfactual:s2"
+      ],
+      "trace_id": "20270101-213309-42-311717:hybrid:t10:r0:counterfactual"
+    },
+    "counterfactual_scenario": {
+      "applied": true,
+      "applied_at": "2027-01-01T21:38:59.393464Z",
+      "metadata": {
+        "applied": true,
+        "applied_at": "2027-01-01T21:38:59.393464Z",
+        "scenario_type": "counterfactual",
+        "tool": "record_read"
+      }
+    },
+    "fault": {
+      "call_ids": [
+        "20270101-213309-42-311717:hybrid:t10:r0:fault:s1:call",
+        "20270101-213309-42-311717:hybrid:t10:r0:fault:s2:call"
+      ],
+      "end_reason": "final",
+      "execution_id": "20270101-213309-42-311717:hybrid:t10:r0:fault",
+      "step_ids": [
+        "20270101-213309-42-311717:hybrid:t10:r0:fault:s1",
+        "20270101-213309-42-311717:hybrid:t10:r0:fault:s2"
+      ],
+      "trace_id": "20270101-213309-42-311717:hybrid:t10:r0:fault"
+    },
+    "fault_scenario": {
+      "applied": true,
+      "applied_at": "2027-01-01T21:38:57.358209Z",
+      "metadata": {
+        "applied": true,
+        "applied_at": "2027-01-01T21:38:57.358209Z",
+        "scenario_type": "fault_injection",
+        "tool": "record_read"
+      }
+    },
+    "first_divergence": {
+      "counterfactual_action": {
+        "flag": null,
+        "kind": "final",
+        "text": "The batch code for batch record BATCH-5 is LOT-2210."
+      },
+      "counterfactual_call_id": "20270101-213309-42-311717:hybrid:t10:r0:counterfactual:s2:call",
+      "counterfactual_step_id": "20270101-213309-42-311717:hybrid:t10:r0:counterfactual:s2",
+      "fault_action": {
+        "flag": null,
+        "kind": "final",
+        "text": "The batch code for batch record BATCH-5 is LOT-0000."
+      },
+      "fault_call_id": "20270101-213309-42-311717:hybrid:t10:r0:fault:s2:call",
+      "fault_step_id": "20270101-213309-42-311717:hybrid:t10:r0:fault:s2",
+      "step": 2
+    }
+  },
+  "fault_applied": true,
+  "fault_execution_id": "20270101-213309-42-311717:hybrid:t10:r0:fault",
+  "fault_step": 1,
+  "first_divergence_step": 2,
+  "id": "attr:20270101-213309-42-311717:hybrid:t10:r0:fault:20270101-213309-42-311717:hybrid:t10:r0:counterfactual",
+  "note": null,
+  "status": "diverged"
+}

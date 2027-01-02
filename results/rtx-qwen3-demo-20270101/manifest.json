@@ -1,0 +1,25 @@
+{
+  "base_url": "http://127.0.0.1:8090/v1",
+  "config": {
+    "architectures": [
+      "stateful",
+      "ephemeral",
+      "hybrid"
+    ],
+    "base_url": "http://127.0.0.1:8090/v1",
+    "max_tokens": 256,
+    "model": "qwen3-1.7b",
+    "provider": "lumina_edge",
+    "results_root": "results",
+    "runs": 3,
+    "seed": 42,
+    "tasks": "configs/tasks/pilot_tasks.json",
+    "temperature": 0.0
+  },
+  "config_path": "configs/local_qwen.yaml",
+  "model": "qwen3-1.7b",
+  "provider": "lumina_edge",
+  "run_id": "rtx-qwen3-demo-20270101",
+  "seed": 42,
+  "task_file_sha256": "5b6ef59eb10d07ec6a9dba7e02720d01308a0587232393276b4f8de16046f1aa"
+}

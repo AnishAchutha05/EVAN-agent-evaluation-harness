@@ -1,0 +1,118 @@
+{
+  "command": [
+    ".venv/bin/python",
+    "-m",
+    "aeh",
+    "run",
+    "--config",
+    "configs/local_qwen4b.yaml",
+    "--limit",
+    "2",
+    "--runs",
+    "1",
+    "--run-id",
+    "rtx-qwen3-4b-grammar-fix-20270101"
+  ],
+  "started_at": "2027-01-01T18:08:55.821759+00:00",
+  "elapsed_wall_seconds": 47.13550619099988,
+  "exit_code": 0,
+  "task_count": 2,
+  "repeats": 1,
+  "executions": 30,
+  "outcomes": {
+    "None": 23,
+    "False": 3,
+    "True": 4
+  },
+  "end_reasons": {
+    "max_steps": 23,
+    "final": 7
+  },
+  "finish_reasons": {
+    "stop": 165
+  },
+  "tool_calls": 158,
+  "clean_by_architecture": {
+    "stateful": {
+      "True": 1,
+      "None": 1
+    },
+    "ephemeral": {
+      "None": 2
+    },
+    "hybrid": {
+      "None": 2
+    }
+  },
+  "hardware": {
+    "cpu": "AMD Ryzen 5 7535HS",
+    "ram": "16 GB nominal",
+    "gpu": "NVIDIA RTX 3050 Laptop GPU",
+    "vram_mib": 4096,
+    "driver": "620.85.02",
+    "server_gpu_memory_mib_observed": 3174
+  },
+  "runtime": {
+    "name": "llama.cpp",
+    "release": "b13880",
+    "commit": "2836c22f36f803f83b7bf6804f52f3d8ace96562",
+    "cuda_runtime": "13.5",
+    "context_size": 4096,
+    "parallel": 1,
+    "threads": 4,
+    "threads_batch": 4,
+    "n_gpu_layers_requested": 99,
+    "layers_offloaded_from_log": "37/37",
+    "gpu_model_buffer_mib": 2375.91,
+    "gpu_kv_buffer_mib": 576,
+    "batch_size": 512,
+    "ubatch_size": 128,
+    "thinking": false,
+    "verbosity": 4,
+    "text_grammar_enabled": true,
+    "grammar_file": "configs/grammars/evan.gbnf",
+    "grammar_sha256": "1f728ff90cb061c95081be07bf968dcbb3e0cdeafe06205fc8a5b39397a2b367",
+    "start_script": "scripts/start-qwen4b.sh",
+    "launch_script_snapshot": "start-server-at-launch.sh",
+    "project_launcher_sha256": "bc3aef4491633ed52fd9506df9d246b2549b1aab27861a7c22cb35a8565c655e"
+  },
+  "model": {
+    "repository": "Qwen/Qwen3-4B-GGUF",
+    "revision": "bc640142c66e1fdd12af0bd68f40445458f3869b",
+    "filename": "Qwen3-4B-Q4_K_M.gguf",
+    "quantization": "Q4_K_M",
+    "sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+    "size_bytes": 2497280256
+  },
+  "fixed_request_settings": {
+    "max_tokens": 256,
+    "temperature": 0.0,
+    "seed": 42,
+    "timeout_s": 60,
+    "retries": 2
+  },
+  "caveats": [
+    "Two tasks and one repeat; raw counts across five conditions are not a general accuracy estimate.",
+    "None outcomes are unscored, not correct or checker-False. TSR excludes them; show coverage.",
+    "Prompt and parser changed together; the final run additionally used syntax-constrained decoding. Do not attribute changes to parser alone.",
+    "Grammar restricts format but not tool identifiers, argument values, or final answer text; policy checks remain in the sandbox.",
+    "Grammar-enabled decoding changes the evaluation setup; rerun both model sizes with it before future model comparisons.",
+    "No old traces or metric files were overwritten.",
+    "Native function calling is still unsupported. Context budgeting and full resume identity verification remain open."
+  ],
+  "run_id": "rtx-qwen3-4b-grammar-fix-20270101",
+  "changes": "parser-prompt-and-grammar",
+  "steps": 165,
+  "parse_error_steps": 0,
+  "step_statuses": {
+    "ok": 163,
+    "tool_blocked": 2
+  },
+  "code_sha256": {
+    "src/aeh/architectures/parsing.py": "1d5f89cb1aceca2fc2210f08fdf278ae4fc6b07252ad8e924796cd6882fab455",
+    "src/aeh/architectures/prompts.py": "cfbf7666c4b7a33809a3ed52f98e2ce43768e99b007fad6b7e17cbdb90641bd7",
+    "src/aeh/runner/executor.py": "693b4594490664c2e92aa991881e88d75b8d468e27089d4b7dcb07a7c29229c2"
+  },
+  "code_note": "Uncommitted snapshot edits; no Git metadata in the handoff. The patch is in setup-evidence/parsing-fix/changes.patch.",
+  "prompt_note": "JSON tool argument examples, one-command instructions, and neutral example replacing ground-truth-overlapping FINAL: 42. All architectures share the same prompt/parser."
+}

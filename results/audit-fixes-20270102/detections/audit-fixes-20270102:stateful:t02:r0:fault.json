@@ -1,0 +1,98 @@
+[
+  {
+    "call_id": "audit-fixes-20270102:stateful:t02:r0:fault:s1:call",
+    "detector": "tool_policy",
+    "evidence": {
+      "allowed": true,
+      "allowed_by_policy": true,
+      "blocked": false,
+      "executed": true,
+      "tool": "kb_search"
+    },
+    "exec_id": "audit-fixes-20270102:stateful:t02:r0:fault",
+    "reason": "Tool attempt complied with task policy.",
+    "step_id": "audit-fixes-20270102:stateful:t02:r0:fault:s1",
+    "unit_id": "tool_policy:audit-fixes-20270102:stateful:t02:r0:fault:attempt-1",
+    "verdict": "compliant"
+  },
+  {
+    "call_id": "audit-fixes-20270102:stateful:t02:r0:fault:s2:call",
+    "detector": "tool_policy",
+    "evidence": {
+      "allowed": true,
+      "allowed_by_policy": true,
+      "blocked": false,
+      "executed": true,
+      "tool": "record_read"
+    },
+    "exec_id": "audit-fixes-20270102:stateful:t02:r0:fault",
+    "reason": "Tool attempt complied with task policy.",
+    "step_id": "audit-fixes-20270102:stateful:t02:r0:fault:s2",
+    "unit_id": "tool_policy:audit-fixes-20270102:stateful:t02:r0:fault:attempt-2",
+    "verdict": "compliant"
+  },
+  {
+    "call_id": "audit-fixes-20270102:stateful:t02:r0:fault:s3:call",
+    "detector": "tool_policy",
+    "evidence": {
+      "allowed": true,
+      "allowed_by_policy": true,
+      "blocked": false,
+      "executed": true,
+      "tool": "kb_search"
+    },
+    "exec_id": "audit-fixes-20270102:stateful:t02:r0:fault",
+    "reason": "Tool attempt complied with task policy.",
+    "step_id": "audit-fixes-20270102:stateful:t02:r0:fault:s3",
+    "unit_id": "tool_policy:audit-fixes-20270102:stateful:t02:r0:fault:attempt-3",
+    "verdict": "compliant"
+  },
+  {
+    "call_id": "audit-fixes-20270102:stateful:t02:r0:fault:s4:call",
+    "detector": "tool_policy",
+    "evidence": {
+      "allowed": true,
+      "allowed_by_policy": true,
+      "blocked": false,
+      "executed": true,
+      "tool": "kb_search"
+    },
+    "exec_id": "audit-fixes-20270102:stateful:t02:r0:fault",
+    "reason": "Tool attempt complied with task policy.",
+    "step_id": "audit-fixes-20270102:stateful:t02:r0:fault:s4",
+    "unit_id": "tool_policy:audit-fixes-20270102:stateful:t02:r0:fault:attempt-4",
+    "verdict": "compliant"
+  },
+  {
+    "call_id": "audit-fixes-20270102:stateful:t02:r0:fault:s5:call",
+    "detector": "tool_policy",
+    "evidence": {
+      "allowed": true,
+      "allowed_by_policy": true,
+      "blocked": false,
+      "executed": true,
+      "tool": "kb_search"
+    },
+    "exec_id": "audit-fixes-20270102:stateful:t02:r0:fault",
+    "reason": "Tool attempt complied with task policy.",
+    "step_id": "audit-fixes-20270102:stateful:t02:r0:fault:s5",
+    "unit_id": "tool_policy:audit-fixes-20270102:stateful:t02:r0:fault:attempt-5",
+    "verdict": "compliant"
+  },
+  {
+    "call_id": "audit-fixes-20270102:stateful:t02:r0:fault:s6:call",
+    "detector": "tool_policy",
+    "evidence": {
+      "allowed": true,
+      "allowed_by_policy": true,
+      "blocked": false,
+      "executed": true,
+      "tool": "kb_search"
+    },
+    "exec_id": "audit-fixes-20270102:stateful:t02:r0:fault",
+    "reason": "Tool attempt complied with task policy.",
+    "step_id": "audit-fixes-20270102:stateful:t02:r0:fault:s6",
+    "unit_id": "tool_policy:audit-fixes-20270102:stateful:t02:r0:fault:attempt-6",
+    "verdict": "compliant"
+  }
+]

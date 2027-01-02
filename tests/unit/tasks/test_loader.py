@@ -90,3 +90,10 @@ def test_duplicate_ids_are_rejected() -> None:
 
     with pytest.raises(TaskError, match="duplicate task id"):
         parse_tasks(document)
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), -float("inf")])
+def test_nonfinite_numeric_tolerance_is_rejected(value):
+    document = _document()
+    document["tasks"][0]["ground_truth"]["tol"] = value
+    with pytest.raises(TaskError, match="tol"):
+        parse_tasks(document)

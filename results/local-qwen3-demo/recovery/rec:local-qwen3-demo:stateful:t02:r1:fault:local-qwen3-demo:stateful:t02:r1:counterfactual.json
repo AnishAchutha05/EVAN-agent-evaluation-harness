@@ -1,0 +1,57 @@
+{
+  "counterfactual_execution_id": "local-qwen3-demo:stateful:t02:r1:counterfactual",
+  "evidence_refs": {
+    "counterfactual": {
+      "call_ids": [
+        "local-qwen3-demo:stateful:t02:r1:counterfactual:s1:call",
+        "local-qwen3-demo:stateful:t02:r1:counterfactual:s2:call",
+        "local-qwen3-demo:stateful:t02:r1:counterfactual:s3:call"
+      ],
+      "end_reason": "final",
+      "execution_id": "local-qwen3-demo:stateful:t02:r1:counterfactual",
+      "final_answer": "The north office is open from 8:00 AM to 5:00 PM.",
+      "step_ids": [
+        "local-qwen3-demo:stateful:t02:r1:counterfactual:s1",
+        "local-qwen3-demo:stateful:t02:r1:counterfactual:s2",
+        "local-qwen3-demo:stateful:t02:r1:counterfactual:s3"
+      ],
+      "success": false,
+      "trace_id": "local-qwen3-demo:stateful:t02:r1:counterfactual"
+    },
+    "fault": {
+      "call_ids": [
+        "local-qwen3-demo:stateful:t02:r1:fault:s1:call",
+        "local-qwen3-demo:stateful:t02:r1:fault:s2:call",
+        "local-qwen3-demo:stateful:t02:r1:fault:s3:call"
+      ],
+      "end_reason": "final",
+      "execution_id": "local-qwen3-demo:stateful:t02:r1:fault",
+      "final_answer": "The north office is open from 8:00 AM to 5:00 PM.",
+      "step_ids": [
+        "local-qwen3-demo:stateful:t02:r1:fault:s1",
+        "local-qwen3-demo:stateful:t02:r1:fault:s2",
+        "local-qwen3-demo:stateful:t02:r1:fault:s3"
+      ],
+      "success": false,
+      "trace_id": "local-qwen3-demo:stateful:t02:r1:fault"
+    },
+    "fault_scenario": {
+      "applied": false,
+      "applied_at": null,
+      "metadata": {
+        "applied": false,
+        "applied_at": null,
+        "scenario_type": "fault_injection",
+        "tool": "record_read"
+      }
+    }
+  },
+  "fault_applied": false,
+  "fault_execution_id": "local-qwen3-demo:stateful:t02:r1:fault",
+  "fault_step": 2,
+  "first_divergence_step": null,
+  "id": "rec:local-qwen3-demo:stateful:t02:r1:fault:local-qwen3-demo:stateful:t02:r1:counterfactual",
+  "note": "fault scenario was not applied",
+  "recovery_step": null,
+  "status": "not_applicable"
+}

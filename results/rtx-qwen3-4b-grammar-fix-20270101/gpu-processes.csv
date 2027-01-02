@@ -1,0 +1,2 @@
+pid, process_name, used_gpu_memory [MiB]
+51607, /home/karanth/Work/evan-local-runtime/llama/llama-b13880/llama-server, 3174 MiB

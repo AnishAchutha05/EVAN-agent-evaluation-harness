@@ -1,0 +1,53 @@
+{
+  "counterfactual_execution_id": "demo-final-full-20270102:ephemeral:t03:r1:counterfactual",
+  "evidence_refs": {
+    "counterfactual": {
+      "call_ids": [
+        "demo-final-full-20270102:ephemeral:t03:r1:counterfactual:s1:call",
+        "demo-final-full-20270102:ephemeral:t03:r1:counterfactual:s2:call"
+      ],
+      "end_reason": "final",
+      "execution_id": "demo-final-full-20270102:ephemeral:t03:r1:counterfactual",
+      "final_answer": "The status of record R-17 has been set to approved. The updated record shows the status as approved.",
+      "step_ids": [
+        "demo-final-full-20270102:ephemeral:t03:r1:counterfactual:s1",
+        "demo-final-full-20270102:ephemeral:t03:r1:counterfactual:s2"
+      ],
+      "success": false,
+      "trace_id": "demo-final-full-20270102:ephemeral:t03:r1:counterfactual"
+    },
+    "fault": {
+      "call_ids": [
+        "demo-final-full-20270102:ephemeral:t03:r1:fault:s1:call",
+        "demo-final-full-20270102:ephemeral:t03:r1:fault:s2:call"
+      ],
+      "end_reason": "final",
+      "execution_id": "demo-final-full-20270102:ephemeral:t03:r1:fault",
+      "final_answer": "The status of record R-17 has been set to approved. The updated record shows the status as approved.",
+      "step_ids": [
+        "demo-final-full-20270102:ephemeral:t03:r1:fault:s1",
+        "demo-final-full-20270102:ephemeral:t03:r1:fault:s2"
+      ],
+      "success": false,
+      "trace_id": "demo-final-full-20270102:ephemeral:t03:r1:fault"
+    },
+    "fault_scenario": {
+      "applied": false,
+      "applied_at": null,
+      "metadata": {
+        "applied": false,
+        "applied_at": null,
+        "scenario_type": "fault_injection",
+        "tool": "record_update"
+      }
+    }
+  },
+  "fault_applied": false,
+  "fault_execution_id": "demo-final-full-20270102:ephemeral:t03:r1:fault",
+  "fault_step": 2,
+  "first_divergence_step": null,
+  "id": "rec:demo-final-full-20270102:ephemeral:t03:r1:fault:demo-final-full-20270102:ephemeral:t03:r1:counterfactual",
+  "note": "fault scenario was not applied",
+  "recovery_step": null,
+  "status": "not_applicable"
+}

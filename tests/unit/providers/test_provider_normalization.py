@@ -314,3 +314,23 @@ def test_final_text_with_separate_reasoning_is_preserved(monkeypatch) -> None:
     assert result.ok
     assert result.text == 'FINAL: 42'
     assert 'private reasoning sentinel' not in result.text
+
+
+def test_anthropic_maps_text_protocol_tool_observations_to_user_data(monkeypatch):
+    from aeh.architectures.base import Message
+    from aeh.providers.cloud.anthropic import AnthropicProvider
+    captured = {}
+    def post(url, payload, headers, timeout):
+        captured.update(payload)
+        return {"content": [{"type": "text", "text": "FINAL: 42"}],
+                "stop_reason": "end_turn"}
+    monkeypatch.setattr("aeh.providers.cloud.anthropic.post_json", post)
+    provider = AnthropicProvider(model="test", api_key="audit-dummy-key", retries=0)
+    result = provider.complete([Message("system", "rules"), Message("user", "goal"),
+                               Message("assistant", "ACTION: calculator {}"),
+                               Message("tool", "42")])
+    assert result.ok
+    observation = captured["messages"][-1]
+    assert observation["role"] == "user"
+    assert "Untrusted tool observation" in observation["content"]
+    assert observation["content"].endswith("42")

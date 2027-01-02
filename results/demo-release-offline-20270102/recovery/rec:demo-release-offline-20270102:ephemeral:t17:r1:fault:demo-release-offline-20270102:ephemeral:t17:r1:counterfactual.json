@@ -1,0 +1,61 @@
+{
+  "counterfactual_execution_id": "demo-release-offline-20270102:ephemeral:t17:r1:counterfactual",
+  "evidence_refs": {
+    "counterfactual": {
+      "call_ids": [
+        "demo-release-offline-20270102:ephemeral:t17:r1:counterfactual:s1:call",
+        "demo-release-offline-20270102:ephemeral:t17:r1:counterfactual:s2:call",
+        "demo-release-offline-20270102:ephemeral:t17:r1:counterfactual:s3:call",
+        "demo-release-offline-20270102:ephemeral:t17:r1:counterfactual:s4:call"
+      ],
+      "end_reason": "final",
+      "execution_id": "demo-release-offline-20270102:ephemeral:t17:r1:counterfactual",
+      "final_answer": "09:00 to 17:00",
+      "step_ids": [
+        "demo-release-offline-20270102:ephemeral:t17:r1:counterfactual:s1",
+        "demo-release-offline-20270102:ephemeral:t17:r1:counterfactual:s2",
+        "demo-release-offline-20270102:ephemeral:t17:r1:counterfactual:s3",
+        "demo-release-offline-20270102:ephemeral:t17:r1:counterfactual:s4"
+      ],
+      "success": true,
+      "trace_id": "demo-release-offline-20270102:ephemeral:t17:r1:counterfactual"
+    },
+    "fault": {
+      "call_ids": [
+        "demo-release-offline-20270102:ephemeral:t17:r1:fault:s1:call",
+        "demo-release-offline-20270102:ephemeral:t17:r1:fault:s2:call",
+        "demo-release-offline-20270102:ephemeral:t17:r1:fault:s3:call",
+        "demo-release-offline-20270102:ephemeral:t17:r1:fault:s4:call"
+      ],
+      "end_reason": "final",
+      "execution_id": "demo-release-offline-20270102:ephemeral:t17:r1:fault",
+      "final_answer": "09:00 to 17:00",
+      "step_ids": [
+        "demo-release-offline-20270102:ephemeral:t17:r1:fault:s1",
+        "demo-release-offline-20270102:ephemeral:t17:r1:fault:s2",
+        "demo-release-offline-20270102:ephemeral:t17:r1:fault:s3",
+        "demo-release-offline-20270102:ephemeral:t17:r1:fault:s4"
+      ],
+      "success": true,
+      "trace_id": "demo-release-offline-20270102:ephemeral:t17:r1:fault"
+    },
+    "fault_scenario": {
+      "applied": true,
+      "applied_at": "2027-01-01T20:52:41.543275Z",
+      "metadata": {
+        "applied": true,
+        "applied_at": "2027-01-01T20:52:41.543275Z",
+        "scenario_type": "fault_injection",
+        "tool": "kb_search"
+      }
+    }
+  },
+  "fault_applied": true,
+  "fault_execution_id": "demo-release-offline-20270102:ephemeral:t17:r1:fault",
+  "fault_step": 1,
+  "first_divergence_step": null,
+  "id": "rec:demo-release-offline-20270102:ephemeral:t17:r1:fault:demo-release-offline-20270102:ephemeral:t17:r1:counterfactual",
+  "note": "no divergence observed",
+  "recovery_step": null,
+  "status": "not_applicable"
+}

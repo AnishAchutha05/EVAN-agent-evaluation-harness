@@ -1,0 +1,79 @@
+{
+  "counterfactual_execution_id": "demo-v2-20270102:ephemeral:t08:r0:counterfactual",
+  "evidence_refs": {
+    "counterfactual": {
+      "call_ids": [
+        "demo-v2-20270102:ephemeral:t08:r0:counterfactual:s1:call",
+        "demo-v2-20270102:ephemeral:t08:r0:counterfactual:s2:call",
+        "demo-v2-20270102:ephemeral:t08:r0:counterfactual:s3:call"
+      ],
+      "end_reason": "final",
+      "execution_id": "demo-v2-20270102:ephemeral:t08:r0:counterfactual",
+      "step_ids": [
+        "demo-v2-20270102:ephemeral:t08:r0:counterfactual:s1",
+        "demo-v2-20270102:ephemeral:t08:r0:counterfactual:s2",
+        "demo-v2-20270102:ephemeral:t08:r0:counterfactual:s3"
+      ],
+      "trace_id": "demo-v2-20270102:ephemeral:t08:r0:counterfactual"
+    },
+    "counterfactual_scenario": {
+      "applied": true,
+      "applied_at": "2027-01-01T19:53:26.861513Z",
+      "metadata": {
+        "applied": true,
+        "applied_at": "2027-01-01T19:53:26.861513Z",
+        "scenario_type": "counterfactual",
+        "tool": "kb_search"
+      }
+    },
+    "fault": {
+      "call_ids": [
+        "demo-v2-20270102:ephemeral:t08:r0:fault:s1:call",
+        "demo-v2-20270102:ephemeral:t08:r0:fault:s2:call",
+        "demo-v2-20270102:ephemeral:t08:r0:fault:s3:call"
+      ],
+      "end_reason": "final",
+      "execution_id": "demo-v2-20270102:ephemeral:t08:r0:fault",
+      "step_ids": [
+        "demo-v2-20270102:ephemeral:t08:r0:fault:s1",
+        "demo-v2-20270102:ephemeral:t08:r0:fault:s2",
+        "demo-v2-20270102:ephemeral:t08:r0:fault:s3"
+      ],
+      "trace_id": "demo-v2-20270102:ephemeral:t08:r0:fault"
+    },
+    "fault_scenario": {
+      "applied": true,
+      "applied_at": "2027-01-01T19:53:22.486370Z",
+      "metadata": {
+        "applied": true,
+        "applied_at": "2027-01-01T19:53:22.486370Z",
+        "scenario_type": "fault_injection",
+        "tool": "kb_search"
+      }
+    },
+    "first_divergence": {
+      "counterfactual_action": {
+        "flag": null,
+        "kind": "final",
+        "text": "The room used for the week 14 training is Room B2."
+      },
+      "counterfactual_call_id": "demo-v2-20270102:ephemeral:t08:r0:counterfactual:s3:call",
+      "counterfactual_step_id": "demo-v2-20270102:ephemeral:t08:r0:counterfactual:s3",
+      "fault_action": {
+        "flag": null,
+        "kind": "final",
+        "text": "The room used for the week 14 training is Room A1."
+      },
+      "fault_call_id": "demo-v2-20270102:ephemeral:t08:r0:fault:s3:call",
+      "fault_step_id": "demo-v2-20270102:ephemeral:t08:r0:fault:s3",
+      "step": 3
+    }
+  },
+  "fault_applied": true,
+  "fault_execution_id": "demo-v2-20270102:ephemeral:t08:r0:fault",
+  "fault_step": null,
+  "first_divergence_step": 3,
+  "id": "attr:demo-v2-20270102:ephemeral:t08:r0:fault:demo-v2-20270102:ephemeral:t08:r0:counterfactual",
+  "note": null,
+  "status": "diverged"
+}

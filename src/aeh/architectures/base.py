@@ -35,6 +35,7 @@ class Observation:
 	error: str | None = None
 	allowed: bool = True
 	executed: bool = True
+	arguments: dict[str, object] | None = None
 
 	def as_text(self) -> str:
 		"""Render the observation consistently for prompts and memory hashing."""
@@ -45,7 +46,10 @@ class Observation:
 			result = json.dumps(self.result, sort_keys=True, ensure_ascii=False, default=str)
 		except (TypeError, ValueError):
 			result = str(self.result)
-		return f"Tool {self.tool or '<none>'} result: {result}"
+		request = ""
+		if self.arguments is not None:
+			request = " arguments: " + json.dumps(self.arguments, sort_keys=True, ensure_ascii=False)
+		return f"Tool {self.tool or '<none>'}{request} result: {result}"
 
 
 @dataclass(frozen=True)

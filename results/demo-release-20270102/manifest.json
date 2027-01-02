@@ -1,0 +1,76 @@
+{
+  "base_url": "http://127.0.0.1:8091/v1",
+  "config": {
+    "architectures": [
+      "stateful",
+      "ephemeral",
+      "hybrid"
+    ],
+    "base_url": "http://127.0.0.1:8091/v1",
+    "max_tokens": 256,
+    "model": "qwen3-4b",
+    "provider": "lumina_edge",
+    "results_root": "results",
+    "retries": 2,
+    "runs": 2,
+    "seed": 42,
+    "tasks": "configs/tasks/demo_v2.json",
+    "temperature": 0.0,
+    "timeout_s": 60
+  },
+  "config_path": "configs/demo_qwen4b.yaml",
+  "effective_identity": {
+    "base_url": "http://127.0.0.1:8091/v1",
+    "config": {
+      "architectures": [
+        "stateful",
+        "ephemeral",
+        "hybrid"
+      ],
+      "base_url": "http://127.0.0.1:8091/v1",
+      "max_tokens": 256,
+      "model": "qwen3-4b",
+      "provider": "lumina_edge",
+      "results_root": "results",
+      "retries": 2,
+      "runs": 2,
+      "seed": 42,
+      "tasks": "configs/tasks/demo_v2.json",
+      "temperature": 0.0,
+      "timeout_s": 60
+    },
+    "model": "qwen3-4b",
+    "port": null,
+    "provider": "lumina_edge",
+    "sleep": 0.0,
+    "source_sha256": "345be7ed965ceb0614c3af120b6f17ce381184660534d64a3d7768ef1f29ff9f",
+    "task_ids": [
+      "t01",
+      "t02",
+      "t03",
+      "t04",
+      "t05",
+      "t06",
+      "t07",
+      "t08",
+      "t09",
+      "t10",
+      "t11",
+      "t12",
+      "t13",
+      "t14",
+      "t15",
+      "t16",
+      "t17",
+      "t18",
+      "t19",
+      "t20",
+      "demo-payload"
+    ]
+  },
+  "model": "qwen3-4b",
+  "provider": "lumina_edge",
+  "run_id": "demo-release-20270102",
+  "seed": 42,
+  "task_file_sha256": "00c25cdce0dd973245d90b2df8d055643261e42624a3cbc1264d6bb1d446e32f"
+}

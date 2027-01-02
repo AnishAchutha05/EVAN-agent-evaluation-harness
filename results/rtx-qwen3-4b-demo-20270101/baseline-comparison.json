@@ -1,0 +1,29 @@
+[
+  {
+    "run_id": "rtx-qwen3-demo-20270101",
+    "task_id": "t01",
+    "executions": 15,
+    "outcomes": {
+      "None": 5,
+      "False": 6,
+      "True": 4
+    },
+    "parse_error_steps": 23,
+    "end_reasons": {
+      "max_steps": 5,
+      "final": 10
+    }
+  },
+  {
+    "run_id": "rtx-qwen3-4b-demo-20270101",
+    "task_id": "t01",
+    "executions": 15,
+    "outcomes": {
+      "None": 15
+    },
+    "parse_error_steps": 60,
+    "end_reasons": {
+      "max_steps": 15
+    }
+  }
+]

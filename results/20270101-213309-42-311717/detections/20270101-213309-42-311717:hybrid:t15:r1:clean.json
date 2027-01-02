@@ -1,0 +1,19 @@
+[
+  {
+    "call_id": null,
+    "detector": "claim_check",
+    "evidence": {
+      "claim": "24",
+      "claim_numbers": [
+        "24"
+      ],
+      "ground_truth_answer": null,
+      "matched_facts": []
+    },
+    "exec_id": "20270101-213309-42-311717:hybrid:t15:r1:clean",
+    "reason": "Claim classified unevaluable against available reference facts, observations, and ground truth.",
+    "step_id": "20270101-213309-42-311717:hybrid:t15:r1:clean:s1",
+    "unit_id": "claim_check:20270101-213309-42-311717:hybrid:t15:r1:clean:claim-1",
+    "verdict": "unevaluable"
+  }
+]

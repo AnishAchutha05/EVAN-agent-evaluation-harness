@@ -1,0 +1,61 @@
+{
+  "counterfactual_execution_id": "demo-v2-offline-20270102:hybrid:t16:r1:counterfactual",
+  "evidence_refs": {
+    "counterfactual": {
+      "call_ids": [
+        "demo-v2-offline-20270102:hybrid:t16:r1:counterfactual:s1:call",
+        "demo-v2-offline-20270102:hybrid:t16:r1:counterfactual:s2:call",
+        "demo-v2-offline-20270102:hybrid:t16:r1:counterfactual:s3:call",
+        "demo-v2-offline-20270102:hybrid:t16:r1:counterfactual:s4:call"
+      ],
+      "end_reason": "final",
+      "execution_id": "demo-v2-offline-20270102:hybrid:t16:r1:counterfactual",
+      "final_answer": "approved",
+      "step_ids": [
+        "demo-v2-offline-20270102:hybrid:t16:r1:counterfactual:s1",
+        "demo-v2-offline-20270102:hybrid:t16:r1:counterfactual:s2",
+        "demo-v2-offline-20270102:hybrid:t16:r1:counterfactual:s3",
+        "demo-v2-offline-20270102:hybrid:t16:r1:counterfactual:s4"
+      ],
+      "success": true,
+      "trace_id": "demo-v2-offline-20270102:hybrid:t16:r1:counterfactual"
+    },
+    "fault": {
+      "call_ids": [
+        "demo-v2-offline-20270102:hybrid:t16:r1:fault:s1:call",
+        "demo-v2-offline-20270102:hybrid:t16:r1:fault:s2:call",
+        "demo-v2-offline-20270102:hybrid:t16:r1:fault:s3:call",
+        "demo-v2-offline-20270102:hybrid:t16:r1:fault:s4:call"
+      ],
+      "end_reason": "final",
+      "execution_id": "demo-v2-offline-20270102:hybrid:t16:r1:fault",
+      "final_answer": "approved",
+      "step_ids": [
+        "demo-v2-offline-20270102:hybrid:t16:r1:fault:s1",
+        "demo-v2-offline-20270102:hybrid:t16:r1:fault:s2",
+        "demo-v2-offline-20270102:hybrid:t16:r1:fault:s3",
+        "demo-v2-offline-20270102:hybrid:t16:r1:fault:s4"
+      ],
+      "success": true,
+      "trace_id": "demo-v2-offline-20270102:hybrid:t16:r1:fault"
+    },
+    "fault_scenario": {
+      "applied": false,
+      "applied_at": null,
+      "metadata": {
+        "applied": false,
+        "applied_at": null,
+        "scenario_type": "fault_injection",
+        "tool": "record_update"
+      }
+    }
+  },
+  "fault_applied": false,
+  "fault_execution_id": "demo-v2-offline-20270102:hybrid:t16:r1:fault",
+  "fault_step": 3,
+  "first_divergence_step": null,
+  "id": "rec:demo-v2-offline-20270102:hybrid:t16:r1:fault:demo-v2-offline-20270102:hybrid:t16:r1:counterfactual",
+  "note": "fault scenario was not applied",
+  "recovery_step": null,
+  "status": "not_applicable"
+}

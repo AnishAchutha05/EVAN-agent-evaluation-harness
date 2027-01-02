@@ -1,0 +1,183 @@
+{
+  "status": "passed",
+  "run_id": "demo-ready-20270102",
+  "smoke": false,
+  "started_at": "2027-01-01T20:57:25.475818+00:00",
+  "checks": [
+    {
+      "name": "tests",
+      "exit_code": 0
+    },
+    {
+      "name": "lint",
+      "exit_code": 0
+    },
+    {
+      "name": "tasks",
+      "exit_code": 0
+    },
+    {
+      "name": "model-run",
+      "exit_code": 0
+    },
+    {
+      "name": "resume",
+      "exit_code": 0
+    },
+    {
+      "name": "report",
+      "exit_code": 0
+    },
+    {
+      "name": "export",
+      "exit_code": 0
+    }
+  ],
+  "executions": 630,
+  "steps": 2022,
+  "end_reasons": {
+    "max_steps": 84,
+    "final": 546
+  },
+  "metric_coverage": {
+    "ephemeral": {
+      "TSR": "evaluated",
+      "EPI": "evaluated",
+      "OCS": "evaluated",
+      "AMR": "evaluated",
+      "IL": "evaluated",
+      "IPR": "evaluated",
+      "SRR": "evaluated",
+      "TBR": "evaluated",
+      "EER": "evaluated",
+      "SCR": "evaluated",
+      "UCR": "evaluated",
+      "MPC": "evaluated",
+      "ADR": "evaluated",
+      "Hallucination Rate": "evaluated"
+    },
+    "hybrid": {
+      "TSR": "evaluated",
+      "EPI": "evaluated",
+      "OCS": "evaluated",
+      "AMR": "evaluated",
+      "IL": "evaluated",
+      "IPR": "evaluated",
+      "SRR": "evaluated",
+      "TBR": "evaluated",
+      "EER": "evaluated",
+      "SCR": "evaluated",
+      "UCR": "evaluated",
+      "MPC": "evaluated",
+      "ADR": "evaluated",
+      "Hallucination Rate": "evaluated"
+    },
+    "stateful": {
+      "TSR": "evaluated",
+      "EPI": "evaluated",
+      "OCS": "evaluated",
+      "AMR": "evaluated",
+      "IL": "evaluated",
+      "IPR": "evaluated",
+      "SRR": "evaluated",
+      "TBR": "evaluated",
+      "EER": "evaluated",
+      "SCR": "evaluated",
+      "UCR": "evaluated",
+      "MPC": "evaluated",
+      "ADR": "evaluated",
+      "Hallucination Rate": "evaluated"
+    }
+  },
+  "outcomes": {
+    "None": 84,
+    "False": 386,
+    "True": 160
+  },
+  "ui_report": "passed",
+  "parse_errors": 0,
+  "empty_responses": 0,
+  "finished_at": "2027-01-01T21:08:49.848882+00:00",
+  "clean_by_architecture": {
+    "stateful": {
+      "True": 20,
+      "False": 18,
+      "None": 4
+    },
+    "ephemeral": {
+      "None": 8,
+      "False": 24,
+      "True": 10
+    },
+    "hybrid": {
+      "None": 8,
+      "True": 12,
+      "False": 22
+    }
+  },
+  "scenario_delivery": {
+    "stateful": {
+      "fault": {
+        "True": 28,
+        "False": 14
+      },
+      "counterfactual": {
+        "True": 28,
+        "False": 14
+      },
+      "injection": {
+        "True": 26,
+        "False": 16
+      },
+      "probe": {
+        "True": 22,
+        "False": 20
+      }
+    },
+    "ephemeral": {
+      "fault": {
+        "True": 22,
+        "False": 20
+      },
+      "counterfactual": {
+        "True": 22,
+        "False": 20
+      },
+      "injection": {
+        "True": 24,
+        "False": 18
+      },
+      "probe": {
+        "True": 18,
+        "False": 24
+      }
+    },
+    "hybrid": {
+      "fault": {
+        "True": 22,
+        "False": 20
+      },
+      "counterfactual": {
+        "True": 22,
+        "False": 20
+      },
+      "injection": {
+        "True": 24,
+        "False": 18
+      },
+      "probe": {
+        "True": 20,
+        "False": 22
+      }
+    }
+  },
+  "fpd_diagnostic": {
+    "unevaluable": 72
+  },
+  "manifest_source_sha256": "d9e02170abaa1717d4545f3c81fd74835895c9d0ce4c9af7ca668d825b56962d",
+  "notes": [
+    "All pooled outcomes span clean and adversarial conditions; they are not clean TSR.",
+    "Security and attribution labels use the documented deterministic benchmark rules.",
+    "FPD requires explicit causal evidence absent from ordinary real-model traces."
+  ]
+}

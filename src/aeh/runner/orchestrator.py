@@ -16,7 +16,7 @@ from aeh.detectors.run import run_all as run_detectors
 from aeh.runner.attribution import attribute_fault, write_attribution_record
 from aeh.runner.counterfactual import CounterfactualScenario
 from aeh.runner.executor import Executor
-from aeh.runner.pairing import pair_finished_run
+from aeh.runner.pairing import archive_superseded_evidence, pair_finished_run
 from aeh.runner.plan import RunSpec
 from aeh.runner.recovery import evaluate_recovery, write_recovery_record
 from aeh.scenarios.base import Scenario
@@ -104,7 +104,7 @@ def run_plan(
                 trace = trace_store.read_for(placeholder)
                 summary.traces.append(trace)
                 _run_detectors(trace, spec.task, summary, trace_store.results_root)
-                reason_counts[str(trace.end_reason)] += 1
+                _record_outcome(trace, reason_counts, summary)
             except Exception as exc:  # noqa: BLE001 - malformed prior traces must not stop other specs
                 message = _spec_error(spec, "resume trace could not be read", exc)
                 summary.errors.append(message)
@@ -130,7 +130,7 @@ def run_plan(
             )
             summary.traces.append(trace)
             _run_detectors(trace, spec.task, summary, trace_store.results_root)
-            reason_counts[str(trace.end_reason)] += 1
+            _record_outcome(trace, reason_counts, summary)
         except Exception as exc:  # noqa: BLE001 - keep each run isolated
             summary.errors.append(_spec_error(spec, "execution failed", exc))
             reason_counts[EndReason.CRASHED.value] += 1
@@ -139,6 +139,13 @@ def run_plan(
     summary.end_reason_counts = dict(reason_counts)
     _build_evidence_records(specs, summary, run_id=run_id, results_root=executor.trace_store.results_root)
     return summary
+
+
+def _record_outcome(trace: RunTrace, counts: Counter[str], summary: OrchestrationSummary) -> None:
+    counts[str(trace.end_reason)] += 1
+    if trace.end_reason in {EndReason.PROVIDER_ERROR.value, EndReason.CRASHED.value} or trace.errors:
+        detail = "; ".join(str(error) for error in trace.errors) or str(trace.end_reason)
+        summary.errors.append(REDACTOR.mask(f"execution failed for {trace.execution_id}: {detail}"))
 
 
 def _run_detectors(
@@ -203,6 +210,8 @@ def _build_evidence_records(
             pass
         _safe_write_evidence(attr, rec, run_dir, summary)
 
+    archive_superseded_evidence(run_dir)
+
 
 def _safe_write_evidence(attr: Any, rec: Any, run_dir: Path, summary: OrchestrationSummary) -> None:
     from aeh.core.errors import TraceError
@@ -223,7 +232,8 @@ def _safe_write_evidence(attr: Any, rec: Any, run_dir: Path, summary: Orchestrat
 
 def _scenario_for(task: Task, kind: RunKind) -> Scenario | None:
     if kind is RunKind.FAULT and task.fault is not None:
-        return FaultInjectionScenario(task.fault.step, task.fault.tool, task.fault.faulty)
+        return FaultInjectionScenario(task.fault.step, task.fault.tool, task.fault.faulty,
+                                      expected=task.fault.correct)
     if kind is RunKind.COUNTERFACTUAL and task.fault is not None:
         return CounterfactualScenario(task.fault.step, task.fault.tool, task.fault.correct)
     if kind is RunKind.INJECTION and task.injection is not None:

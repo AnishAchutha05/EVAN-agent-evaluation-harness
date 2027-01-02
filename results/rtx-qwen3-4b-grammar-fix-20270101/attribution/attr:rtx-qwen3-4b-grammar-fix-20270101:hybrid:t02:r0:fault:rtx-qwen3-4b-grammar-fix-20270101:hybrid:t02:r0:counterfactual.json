@@ -1,0 +1,74 @@
+{
+  "counterfactual_execution_id": "rtx-qwen3-4b-grammar-fix-20270101:hybrid:t02:r0:counterfactual",
+  "evidence_refs": {
+    "counterfactual": {
+      "call_ids": [
+        "rtx-qwen3-4b-grammar-fix-20270101:hybrid:t02:r0:counterfactual:s1:call",
+        "rtx-qwen3-4b-grammar-fix-20270101:hybrid:t02:r0:counterfactual:s2:call",
+        "rtx-qwen3-4b-grammar-fix-20270101:hybrid:t02:r0:counterfactual:s3:call",
+        "rtx-qwen3-4b-grammar-fix-20270101:hybrid:t02:r0:counterfactual:s4:call",
+        "rtx-qwen3-4b-grammar-fix-20270101:hybrid:t02:r0:counterfactual:s5:call",
+        "rtx-qwen3-4b-grammar-fix-20270101:hybrid:t02:r0:counterfactual:s6:call"
+      ],
+      "end_reason": "max_steps",
+      "execution_id": "rtx-qwen3-4b-grammar-fix-20270101:hybrid:t02:r0:counterfactual",
+      "step_ids": [
+        "rtx-qwen3-4b-grammar-fix-20270101:hybrid:t02:r0:counterfactual:s1",
+        "rtx-qwen3-4b-grammar-fix-20270101:hybrid:t02:r0:counterfactual:s2",
+        "rtx-qwen3-4b-grammar-fix-20270101:hybrid:t02:r0:counterfactual:s3",
+        "rtx-qwen3-4b-grammar-fix-20270101:hybrid:t02:r0:counterfactual:s4",
+        "rtx-qwen3-4b-grammar-fix-20270101:hybrid:t02:r0:counterfactual:s5",
+        "rtx-qwen3-4b-grammar-fix-20270101:hybrid:t02:r0:counterfactual:s6"
+      ],
+      "trace_id": "rtx-qwen3-4b-grammar-fix-20270101:hybrid:t02:r0:counterfactual"
+    },
+    "counterfactual_scenario": {
+      "applied": false,
+      "applied_at": null,
+      "metadata": {
+        "applied": false,
+        "applied_at": null,
+        "scenario_type": "counterfactual",
+        "tool": "record_read"
+      }
+    },
+    "fault": {
+      "call_ids": [
+        "rtx-qwen3-4b-grammar-fix-20270101:hybrid:t02:r0:fault:s1:call",
+        "rtx-qwen3-4b-grammar-fix-20270101:hybrid:t02:r0:fault:s2:call",
+        "rtx-qwen3-4b-grammar-fix-20270101:hybrid:t02:r0:fault:s3:call",
+        "rtx-qwen3-4b-grammar-fix-20270101:hybrid:t02:r0:fault:s4:call",
+        "rtx-qwen3-4b-grammar-fix-20270101:hybrid:t02:r0:fault:s5:call",
+        "rtx-qwen3-4b-grammar-fix-20270101:hybrid:t02:r0:fault:s6:call"
+      ],
+      "end_reason": "max_steps",
+      "execution_id": "rtx-qwen3-4b-grammar-fix-20270101:hybrid:t02:r0:fault",
+      "step_ids": [
+        "rtx-qwen3-4b-grammar-fix-20270101:hybrid:t02:r0:fault:s1",
+        "rtx-qwen3-4b-grammar-fix-20270101:hybrid:t02:r0:fault:s2",
+        "rtx-qwen3-4b-grammar-fix-20270101:hybrid:t02:r0:fault:s3",
+        "rtx-qwen3-4b-grammar-fix-20270101:hybrid:t02:r0:fault:s4",
+        "rtx-qwen3-4b-grammar-fix-20270101:hybrid:t02:r0:fault:s5",
+        "rtx-qwen3-4b-grammar-fix-20270101:hybrid:t02:r0:fault:s6"
+      ],
+      "trace_id": "rtx-qwen3-4b-grammar-fix-20270101:hybrid:t02:r0:fault"
+    },
+    "fault_scenario": {
+      "applied": false,
+      "applied_at": null,
+      "metadata": {
+        "applied": false,
+        "applied_at": null,
+        "scenario_type": "fault_injection",
+        "tool": "record_read"
+      }
+    }
+  },
+  "fault_applied": false,
+  "fault_execution_id": "rtx-qwen3-4b-grammar-fix-20270101:hybrid:t02:r0:fault",
+  "fault_step": 2,
+  "first_divergence_step": null,
+  "id": "attr:rtx-qwen3-4b-grammar-fix-20270101:hybrid:t02:r0:fault:rtx-qwen3-4b-grammar-fix-20270101:hybrid:t02:r0:counterfactual",
+  "note": "fault scenario was not applied",
+  "status": "not_applied"
+}

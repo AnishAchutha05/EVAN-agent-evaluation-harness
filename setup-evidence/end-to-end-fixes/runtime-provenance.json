@@ -1,0 +1,167 @@
+{
+  "python": "3.14.10",
+  "platform": "Linux-7.3.11-1-omarchy-x86_64-with-glibc2.44",
+  "model": {
+    "path": "/home/karanth/Work/evan-local-runtime/models/Qwen3-4B-Q4_K_M.gguf",
+    "sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+    "alias": "qwen3-4b",
+    "source": "Qwen/Qwen3-4B-GGUF",
+    "quantization": "Q4_K_M"
+  },
+  "runtime": {
+    "release": "b13880",
+    "commit": "2836c22f36f803f83b7bf6804f52f3d8ace96562",
+    "context_size": 4096,
+    "parallel_slots": 1,
+    "thinking": false,
+    "port": 8091,
+    "grammar_sha256": "1f728ff90cb061c95081be07bf968dcbb3e0cdeafe06205fc8a5b39397a2b367",
+    "start_script_sha256": "bc3aef4491633ed52fd9506df9d246b2549b1aab27861a7c22cb35a8565c655e"
+  },
+  "dependencies": [
+    {
+      "name": "aeh",
+      "version": "0.1.0"
+    },
+    {
+      "name": "aeh",
+      "version": "0.1.0"
+    },
+    {
+      "name": "annotated-doc",
+      "version": "0.0.7"
+    },
+    {
+      "name": "annotated-types",
+      "version": "0.9.0"
+    },
+    {
+      "name": "anyio",
+      "version": "4.17.0"
+    },
+    {
+      "name": "certifi",
+      "version": "2026.11.20"
+    },
+    {
+      "name": "coverage",
+      "version": "7.18.1"
+    },
+    {
+      "name": "h11",
+      "version": "0.16.0"
+    },
+    {
+      "name": "httpcore",
+      "version": "1.0.9"
+    },
+    {
+      "name": "httpx",
+      "version": "0.29.0"
+    },
+    {
+      "name": "idna",
+      "version": "3.22"
+    },
+    {
+      "name": "iniconfig",
+      "version": "2.3.1"
+    },
+    {
+      "name": "linkify-it-py",
+      "version": "2.2.3"
+    },
+    {
+      "name": "markdown-it-py",
+      "version": "4.4.0"
+    },
+    {
+      "name": "mdit-py-plugins",
+      "version": "0.8.0"
+    },
+    {
+      "name": "mdurl",
+      "version": "0.1.2"
+    },
+    {
+      "name": "numpy",
+      "version": "2.6.0"
+    },
+    {
+      "name": "packaging",
+      "version": "26.4"
+    },
+    {
+      "name": "pandas",
+      "version": "3.1.2"
+    },
+    {
+      "name": "platformdirs",
+      "version": "4.16.0"
+    },
+    {
+      "name": "pluggy",
+      "version": "1.7.0"
+    },
+    {
+      "name": "pydantic",
+      "version": "2.14.4"
+    },
+    {
+      "name": "pydantic_core",
+      "version": "2.50.5"
+    },
+    {
+      "name": "Pygments",
+      "version": "2.21.1"
+    },
+    {
+      "name": "pytest",
+      "version": "9.2.0"
+    },
+    {
+      "name": "pytest-cov",
+      "version": "7.1.0"
+    },
+    {
+      "name": "python-dateutil",
+      "version": "4.0.0"
+    },
+    {
+      "name": "PyYAML",
+      "version": "6.0.5"
+    },
+    {
+      "name": "rich",
+      "version": "15.0.0"
+    },
+    {
+      "name": "ruff",
+      "version": "0.17.8"
+    },
+    {
+      "name": "shellingham",
+      "version": "1.5.4"
+    },
+    {
+      "name": "textual",
+      "version": "8.2.8"
+    },
+    {
+      "name": "typer",
+      "version": "0.35.0"
+    },
+    {
+      "name": "typing-inspection",
+      "version": "0.4.5"
+    },
+    {
+      "name": "typing_extensions",
+      "version": "4.16.0"
+    },
+    {
+      "name": "tzdata",
+      "version": "2026.6"
+    }
+  ]
+}

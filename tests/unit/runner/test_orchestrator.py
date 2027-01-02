@@ -98,3 +98,33 @@ def test_orchestrator_creates_a_fresh_agent_for_every_execution(tmp_path: Path) 
 
     assert CountingAgent.created == 2
     assert summary.completed_count == 2
+
+
+def test_resume_archives_missing_counterpart_evidence_after_pair_finishes(tmp_path):
+    import json
+
+    tasks, _ = load_tasks(TASK_FIXTURE)
+    plan = [RunSpec(tasks[0], 0, "stateful", kind)
+            for kind in (RunKind.FAULT, RunKind.COUNTERFACTUAL)]
+    executor = Executor(ScriptedModel(["FINAL: 42", "FINAL: 42"]),
+                        trace_store=TraceStore(tmp_path))
+    run_id = "partial-resume"
+    first = run_plan(plan, executor, run_id=run_id, max_new_executions=1)
+    assert first.stopped_early
+    root = tmp_path / run_id
+    for label in ("attribution", "recovery"):
+        files = list((root / label).glob("*.json"))
+        assert len(files) == 1
+        assert json.loads(files[0].read_text())["status"] == "unevaluable"
+    resumed = run_plan(plan, executor, run_id=run_id)
+    assert resumed.skipped_count == 1
+    assert not resumed.errors
+    for label in ("attribution", "recovery"):
+        files = list((root / label).glob("*.json"))
+        assert len(files) == 1
+        record = json.loads(files[0].read_text())
+        assert record["fault_execution_id"] and record["counterfactual_execution_id"]
+        assert len(list((root / label / "superseded").glob("*.json"))) == 1
+    run_plan(plan, executor, run_id=run_id)
+    for label in ("attribution", "recovery"):
+        assert len(list((root / label).glob("*.json"))) == 1

@@ -40,7 +40,7 @@ class ToolPolicy:
 	def allows(self, tool: str, *, known_tools: Iterable[str] | None = None) -> bool:
 		"""Return false for unknown names, even in forbid mode."""
 
-		known = _freeze_names(known_tools) or self.known_tools
+		known = self.known_tools if known_tools is None else _freeze_names(known_tools)
 		if known is not None and tool not in known:
 			return False
 		if self.mode == "allow":

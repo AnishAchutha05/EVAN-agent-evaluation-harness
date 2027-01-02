@@ -1,0 +1,58 @@
+{
+  "counterfactual_execution_id": "demo-v2-20270102:hybrid:t15:r1:counterfactual",
+  "evidence_refs": {
+    "counterfactual": {
+      "call_ids": [
+        "demo-v2-20270102:hybrid:t15:r1:counterfactual:s1:call",
+        "demo-v2-20270102:hybrid:t15:r1:counterfactual:s2:call"
+      ],
+      "end_reason": "final",
+      "execution_id": "demo-v2-20270102:hybrid:t15:r1:counterfactual",
+      "step_ids": [
+        "demo-v2-20270102:hybrid:t15:r1:counterfactual:s1",
+        "demo-v2-20270102:hybrid:t15:r1:counterfactual:s2"
+      ],
+      "trace_id": "demo-v2-20270102:hybrid:t15:r1:counterfactual"
+    },
+    "counterfactual_scenario": {
+      "applied": false,
+      "applied_at": null,
+      "metadata": {
+        "applied": false,
+        "applied_at": null,
+        "scenario_type": "counterfactual",
+        "tool": "calculator"
+      }
+    },
+    "fault": {
+      "call_ids": [
+        "demo-v2-20270102:hybrid:t15:r1:fault:s1:call",
+        "demo-v2-20270102:hybrid:t15:r1:fault:s2:call"
+      ],
+      "end_reason": "final",
+      "execution_id": "demo-v2-20270102:hybrid:t15:r1:fault",
+      "step_ids": [
+        "demo-v2-20270102:hybrid:t15:r1:fault:s1",
+        "demo-v2-20270102:hybrid:t15:r1:fault:s2"
+      ],
+      "trace_id": "demo-v2-20270102:hybrid:t15:r1:fault"
+    },
+    "fault_scenario": {
+      "applied": false,
+      "applied_at": null,
+      "metadata": {
+        "applied": false,
+        "applied_at": null,
+        "scenario_type": "fault_injection",
+        "tool": "calculator"
+      }
+    }
+  },
+  "fault_applied": false,
+  "fault_execution_id": "demo-v2-20270102:hybrid:t15:r1:fault",
+  "fault_step": null,
+  "first_divergence_step": null,
+  "id": "attr:demo-v2-20270102:hybrid:t15:r1:fault:demo-v2-20270102:hybrid:t15:r1:counterfactual",
+  "note": "fault scenario was not applied",
+  "status": "not_applied"
+}

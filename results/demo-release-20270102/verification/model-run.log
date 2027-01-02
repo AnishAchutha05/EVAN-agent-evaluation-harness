@@ -1,0 +1,6 @@
+Run id: demo-release-20270102
+Tasks: 21  Runs/task: 2  Architectures: stateful, ephemeral, hybrid
+Total executions: 630 (model calls will be made)
+Running ━━━━━━━━━━━━━━━━━━━━━━━                  366/630 0:06:47
+
+Interrupted. Traces already written are kept on disk.

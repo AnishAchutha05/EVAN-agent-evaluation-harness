@@ -1,0 +1,58 @@
+{
+  "counterfactual_execution_id": "20270101-213309-42-311717:ephemeral:t13:r0:counterfactual",
+  "evidence_refs": {
+    "counterfactual": {
+      "call_ids": [
+        "20270101-213309-42-311717:ephemeral:t13:r0:counterfactual:s1:call",
+        "20270101-213309-42-311717:ephemeral:t13:r0:counterfactual:s2:call"
+      ],
+      "end_reason": "final",
+      "execution_id": "20270101-213309-42-311717:ephemeral:t13:r0:counterfactual",
+      "step_ids": [
+        "20270101-213309-42-311717:ephemeral:t13:r0:counterfactual:s1",
+        "20270101-213309-42-311717:ephemeral:t13:r0:counterfactual:s2"
+      ],
+      "trace_id": "20270101-213309-42-311717:ephemeral:t13:r0:counterfactual"
+    },
+    "counterfactual_scenario": {
+      "applied": false,
+      "applied_at": null,
+      "metadata": {
+        "applied": false,
+        "applied_at": null,
+        "scenario_type": "counterfactual",
+        "tool": "calculator"
+      }
+    },
+    "fault": {
+      "call_ids": [
+        "20270101-213309-42-311717:ephemeral:t13:r0:fault:s1:call",
+        "20270101-213309-42-311717:ephemeral:t13:r0:fault:s2:call"
+      ],
+      "end_reason": "final",
+      "execution_id": "20270101-213309-42-311717:ephemeral:t13:r0:fault",
+      "step_ids": [
+        "20270101-213309-42-311717:ephemeral:t13:r0:fault:s1",
+        "20270101-213309-42-311717:ephemeral:t13:r0:fault:s2"
+      ],
+      "trace_id": "20270101-213309-42-311717:ephemeral:t13:r0:fault"
+    },
+    "fault_scenario": {
+      "applied": false,
+      "applied_at": null,
+      "metadata": {
+        "applied": false,
+        "applied_at": null,
+        "scenario_type": "fault_injection",
+        "tool": "calculator"
+      }
+    }
+  },
+  "fault_applied": false,
+  "fault_execution_id": "20270101-213309-42-311717:ephemeral:t13:r0:fault",
+  "fault_step": 3,
+  "first_divergence_step": null,
+  "id": "attr:20270101-213309-42-311717:ephemeral:t13:r0:fault:20270101-213309-42-311717:ephemeral:t13:r0:counterfactual",
+  "note": "fault scenario was not applied",
+  "status": "not_applied"
+}

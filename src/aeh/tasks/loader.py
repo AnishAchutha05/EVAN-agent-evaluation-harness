@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from copy import deepcopy
 from pathlib import Path
 from typing import Any
@@ -150,7 +151,8 @@ def _parse_ground_truth(raw: object, path: str) -> GroundTruth:
 			path=f"{path}.match",
 		)
 	tol = data.get("tol", 0.0)
-	if not isinstance(tol, (int, float)) or isinstance(tol, bool) or tol < 0:
+	if (not isinstance(tol, (int, float)) or isinstance(tol, bool)
+		or not math.isfinite(tol) or tol < 0):
 		raise TaskError(f"{path}.tol: expected a non-negative number", path=f"{path}.tol")
 	expected_state_raw = data.get("expected_state", {})
 	expected_state = _object(expected_state_raw, f"{path}.expected_state")

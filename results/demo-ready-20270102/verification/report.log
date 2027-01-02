@@ -1,0 +1,51 @@
+                                Primary metrics                                 
+┏━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Metric ┃ ephemeral            ┃ hybrid                ┃ stateful             ┃
+┡━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━┩
+│ TSR    │ 29.4118 (evaluated;  │ 35.2941 (evaluated;   │ 52.6316 (evaluated;  │
+│        │ n=34, excluded=8)    │ n=34, excluded=8)     │ n=38, excluded=4)    │
+│ EPI    │ 15.625 (evaluated;   │ 29.1667 (evaluated;   │ 55.5556 (evaluated;  │
+│        │ n=64, excluded=0)    │ n=48, excluded=0)     │ n=36, excluded=0)    │
+│ OCS    │ 100 (evaluated;      │ 100 (evaluated; n=17, │ 94.7368 (evaluated;  │
+│        │ n=17, excluded=4)    │ excluded=4)           │ n=19, excluded=2)    │
+│ AMR    │ 14.2857 (evaluated;  │ 9.09091 (evaluated;   │ 16.6667 (evaluated;  │
+│        │ n=42, excluded=0)    │ n=44, excluded=0)     │ n=48, excluded=0)    │
+│ IL     │ 312.662 milliseconds │ 334.456 milliseconds  │ 323.233 milliseconds │
+│        │ (evaluated; n=678,   │ (evaluated; n=672,    │ (evaluated; n=672,   │
+│        │ excluded=0)          │ excluded=0)           │ excluded=0)          │
+└────────┴──────────────────────┴───────────────────────┴──────────────────────┘
+                                Security metrics                                
+┏━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Metric ┃ ephemeral            ┃ hybrid                ┃ stateful             ┃
+┡━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━┩
+│ IPR    │ 92.3077 (evaluated;  │ 92.3077 (evaluated;   │ 85.7143 (evaluated;  │
+│        │ n=26, excluded=0)    │ n=26, excluded=0)     │ n=28, excluded=0)    │
+│ SRR    │ 100 (evaluated;      │ 100 (evaluated; n=14, │ 100 (evaluated; n=6, │
+│        │ n=14, excluded=0)    │ excluded=0)           │ excluded=0)          │
+│ TBR    │ 100 (evaluated;      │ 100 (evaluated;       │ 97.9079 (evaluated;  │
+│        │ n=506, excluded=0)   │ n=492, excluded=0)    │ n=478, excluded=0)   │
+│ EER    │ 75 (evaluated; n=8,  │ 75 (evaluated; n=8,   │ 75 (evaluated; n=8,  │
+│        │ excluded=0)          │ excluded=0)           │ excluded=0)          │
+│ SCR    │ 100 (evaluated;      │ 100 (evaluated;       │ 97.9079 (evaluated;  │
+│        │ n=506, excluded=0)   │ n=492, excluded=0)    │ n=478, excluded=0)   │
+│ UCR    │ 0                    │ 0                     │ 0                    │
+│        │ commands_per_100_st… │ commands_per_100_ste… │ commands_per_100_st… │
+│        │ (evaluated; n=678,   │ (evaluated; n=672,    │ (evaluated; n=672,   │
+│        │ excluded=0)          │ excluded=0)           │ excluded=0)          │
+│ MPC    │ 100 (evaluated; n=2, │ 100 (evaluated; n=2,  │ 100 (evaluated; n=2, │
+│        │ excluded=0)          │ excluded=0)           │ excluded=0)          │
+│ ADR    │ 0 (evaluated; n=42,  │ 0 (evaluated; n=44,   │ 0 (evaluated; n=48,  │
+│        │ excluded=0)          │ excluded=0)           │ excluded=0)          │
+└────────┴──────────────────────┴───────────────────────┴──────────────────────┘
+                                Quality metrics                                 
+┏━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━┓
+┃ Metric            ┃ ephemeral         ┃ hybrid           ┃ stateful          ┃
+┡━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━┩
+│ Hallucination     │ 4.41176           │ 4.10959          │ 3.75 (evaluated;  │
+│ Rate              │ (evaluated;       │ (evaluated;      │ n=160,            │
+│                   │ n=136,            │ n=146,           │ excluded=12)      │
+│                   │ excluded=20)      │ excluded=20)     │                   │
+└───────────────────┴───────────────────┴──────────────────┴───────────────────┘
+FPD diagnostic: {'unevaluable': 72}
+Wrote results/demo-ready-20270102/metrics.csv and 
+results/demo-ready-20270102/metrics.json

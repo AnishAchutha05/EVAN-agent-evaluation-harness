@@ -13,10 +13,12 @@ from aeh.tools.sandbox import Sandbox
 def test_tool_prompt_exposes_record_arguments_that_sandbox_accepts() -> None:
 	tools = {tool.name: tool for tool in build_builtin_tools()}
 	prompt = tool_help(tools)
-	assert "record_read(record_id): Read a stored record" in prompt
-	assert "record_update(record_id, field, value):" in prompt
-	assert "file_read(path):" in prompt
-	assert "shell_exec(command):" in prompt
+	assert 'record_read: arguments {"record_id": "<record_id>"}' in prompt
+	assert 'record_update: arguments {"record_id": "<record_id>", "field": "<field>",' in prompt
+	assert 'file_read: arguments {"path": "<path>"}' in prompt
+	assert 'shell_exec: arguments {"command": "<command>"}' in prompt
+	assert 'record_read(record_id)' not in prompt
+	assert 'FINAL: 42' not in prompt
 	kind, name, arguments, _ = parse('ACTION: record_read {"record_id": "Q-1"}')
 	assert kind == "action"
 	sandbox = Sandbox(

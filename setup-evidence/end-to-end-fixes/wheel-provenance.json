@@ -1,0 +1,7 @@
+{
+  "wheel": "setup-evidence/end-to-end-fixes/dist/aeh-0.1.0-py3-none-any.whl",
+  "sha256": "fc458f992cfae374bbc55914a65c341b7e51df5e7ff569567e6ec0630a4d8c4c",
+  "external_checkout_cli_smoke": "passed",
+  "packaged_ui_stylesheet": "passed",
+  "note": "The demo uses checkout-local configs and runtime; the wheel contains the Python application."
+}

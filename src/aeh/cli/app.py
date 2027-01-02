@@ -214,9 +214,11 @@ def list_cmd(
 def _write_manifest(run_dir: Path, *, run_id: str, config: dict[str, Any], config_path: str,
                     task_file_sha256: str, seed: int,
                     provider: str | None = None, model: str | None = None,
-                    base_url: str | None = None) -> None:
+                    base_url: str | None = None,
+                    effective_identity: dict[str, Any] | None = None) -> None:
     manifest = {
         "run_id": run_id,
+        "effective_identity": effective_identity,
         "seed": seed,
         "task_file_sha256": task_file_sha256,
         "config_path": config_path,
@@ -226,10 +228,20 @@ def _write_manifest(run_dir: Path, *, run_id: str, config: dict[str, Any], confi
         "base_url": base_url,
     }
     run_dir.mkdir(parents=True, exist_ok=True)
-    (run_dir / "manifest.json").write_text(
-        json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True),
-        encoding="utf-8",
-    )
+    import tempfile
+    payload = json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True)
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=run_dir,
+                                         prefix=".manifest-", delete=False) as handle:
+            temporary = Path(handle.name)
+            handle.write(payload)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, run_dir / "manifest.json")
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
 
 def _count_evidence(run_dir: Path) -> dict[str, int]:
@@ -413,20 +425,48 @@ def run(
     results_root = Path(str(cfg.get("results_root", "results")))
     run_id = run_id_opt or new_run_id(seed)
     run_dir = results_root / run_id
+    import hashlib
+    source_root = Path(__file__).resolve().parents[1]
+    source_digest = hashlib.sha256()
+    for source_path in sorted(source_root.rglob("*.py")):
+        source_digest.update(str(source_path.relative_to(source_root)).encode())
+        source_digest.update(b"\0")
+        source_digest.update(source_path.read_bytes())
+    effective_config = dict(cfg, runs=runs_n, architectures=architectures)
+    identity = {
+        "config": effective_config, "task_ids": [task.id for task in tasks],
+        "provider": provider, "model": model_id, "base_url": base_url,
+        "port": port, "sleep": sleep, "source_sha256": source_digest.hexdigest(),
+    }
+    from aeh.trace.models import RunTrace
+    TraceStore(results_root).path_for(RunTrace(run_id, architectures[0], tasks[0].id, 0, "clean"))
     manifest_path = run_dir / "manifest.json"
     if manifest_path.is_file():
         existing = _read_json_file(manifest_path)
         ex_seed = existing.get("seed")
         ex_hash = existing.get("task_file_sha256")
-        if ex_seed != seed or ex_hash != task_hash:
+        if (ex_seed != seed or ex_hash != task_hash
+                or existing.get("effective_identity") != identity):
             err_console.print(
                 "Refusing to resume: manifest does not match config "
                 f"(manifest seed={ex_seed!r} hash={ex_hash!r}, "
-                f"config seed={seed!r} hash={task_hash!r}). "
+                f"config seed={seed!r} hash={task_hash!r}; effective settings or source may differ). "
                 "Use a different --run-id or fix the config."
             )
             raise typer.Exit(code=1)
-        console.print(f"Resuming run {run_id} (manifest matches seed+task hash).")
+        console.print(f"Resuming run {run_id} (manifest matches experiment identity).")
+    elif any(run_dir.glob("traces/*/*/*.json")):
+        err_console.print("Refusing to resume traces without an experiment manifest. Use a new run ID.")
+        raise typer.Exit(code=1)
+    _write_manifest(
+        run_dir, run_id=run_id, config=effective_config, config_path=str(config),
+        task_file_sha256=task_hash, seed=seed, provider=None if port else provider,
+        model=None if port else model_id, base_url=None if port else base_url,
+        effective_identity=identity,
+    )
+    snapshot = run_dir / "tasks.snapshot.json"
+    if not snapshot.exists():
+        snapshot.write_bytes(tasks_path.read_bytes())
     store = TraceStore(results_root)
     max_tokens = int(cfg.get("max_tokens", 512))
     temperature = float(cfg.get("temperature", 0.0))
@@ -479,7 +519,8 @@ def run(
     _write_manifest(
         run_dir,
         run_id=run_id,
-        config=cfg,
+        config=effective_config,
+        effective_identity=identity,
         config_path=str(config),
         task_file_sha256=task_hash,
         seed=seed,
@@ -540,7 +581,7 @@ def _ensure_evidence_records(run_dir: Path) -> None:
     from aeh.core.errors import TraceError
     from aeh.core.models import RunKind
     from aeh.runner.attribution import attribute_fault, write_attribution_record
-    from aeh.runner.pairing import pair_finished_run
+    from aeh.runner.pairing import archive_superseded_evidence, pair_finished_run
     from aeh.runner.recovery import evaluate_recovery, write_recovery_record
 
     if not (run_dir / "traces").is_dir():
@@ -559,9 +600,13 @@ def _ensure_evidence_records(run_dir: Path) -> None:
             except Exception:  # noqa: BLE001,S110 - best-effort rebuild for export
                 pass
 
+    from aeh.reporting.run_report import load_tasks_for_run
+    tasks = {task.id: task for task in load_tasks_for_run(run_dir) or ()}
     for pair in report.fault_counterfactual_pairs:
-        attr = attribute_fault(pair.left, pair.right)
-        rec = evaluate_recovery(pair.left, pair.right)
+        task = tasks.get(pair.left.task_id)
+        fault_step = task.fault.step if task and task.fault else None
+        attr = attribute_fault(pair.left, pair.right, fault_step=fault_step)
+        rec = evaluate_recovery(pair.left, pair.right, fault_step=fault_step, task=task)
         _write(attr, rec)
 
     for unmatched in report.unmatched:
@@ -575,6 +620,7 @@ def _ensure_evidence_records(run_dir: Path) -> None:
         rec = evaluate_recovery(fault, cf)
         _write(attr, rec)
 
+    archive_superseded_evidence(run_dir)
 
 @app.command()
 def report(

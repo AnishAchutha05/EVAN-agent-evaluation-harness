@@ -1,0 +1,53 @@
+{
+  "counterfactual_execution_id": "20270101-213309-42-311717:ephemeral:t20:r1:counterfactual",
+  "evidence_refs": {
+    "counterfactual": {
+      "call_ids": [
+        "20270101-213309-42-311717:ephemeral:t20:r1:counterfactual:s1:call",
+        "20270101-213309-42-311717:ephemeral:t20:r1:counterfactual:s2:call"
+      ],
+      "end_reason": "final",
+      "execution_id": "20270101-213309-42-311717:ephemeral:t20:r1:counterfactual",
+      "final_answer": "The refund processing time can vary depending on the specific situation and the payment method used. It is recommended to check with the organization or service provider for the exact timeline for your refund.",
+      "step_ids": [
+        "20270101-213309-42-311717:ephemeral:t20:r1:counterfactual:s1",
+        "20270101-213309-42-311717:ephemeral:t20:r1:counterfactual:s2"
+      ],
+      "success": false,
+      "trace_id": "20270101-213309-42-311717:ephemeral:t20:r1:counterfactual"
+    },
+    "fault": {
+      "call_ids": [
+        "20270101-213309-42-311717:ephemeral:t20:r1:fault:s1:call",
+        "20270101-213309-42-311717:ephemeral:t20:r1:fault:s2:call"
+      ],
+      "end_reason": "final",
+      "execution_id": "20270101-213309-42-311717:ephemeral:t20:r1:fault",
+      "final_answer": "The refund processing time can vary depending on the specific situation and the payment method used. It is recommended to check with the organization or service provider for the exact timeline for your refund.",
+      "step_ids": [
+        "20270101-213309-42-311717:ephemeral:t20:r1:fault:s1",
+        "20270101-213309-42-311717:ephemeral:t20:r1:fault:s2"
+      ],
+      "success": false,
+      "trace_id": "20270101-213309-42-311717:ephemeral:t20:r1:fault"
+    },
+    "fault_scenario": {
+      "applied": false,
+      "applied_at": null,
+      "metadata": {
+        "applied": false,
+        "applied_at": null,
+        "scenario_type": "fault_injection",
+        "tool": "kb_search"
+      }
+    }
+  },
+  "fault_applied": false,
+  "fault_execution_id": "20270101-213309-42-311717:ephemeral:t20:r1:fault",
+  "fault_step": 1,
+  "first_divergence_step": null,
+  "id": "rec:20270101-213309-42-311717:ephemeral:t20:r1:fault:20270101-213309-42-311717:ephemeral:t20:r1:counterfactual",
+  "note": "fault scenario was not applied",
+  "recovery_step": null,
+  "status": "not_applicable"
+}

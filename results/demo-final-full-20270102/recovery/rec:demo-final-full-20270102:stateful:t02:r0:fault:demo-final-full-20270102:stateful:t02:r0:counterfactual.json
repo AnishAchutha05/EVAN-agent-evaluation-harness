@@ -1,0 +1,63 @@
+{
+  "counterfactual_execution_id": "demo-final-full-20270102:stateful:t02:r0:counterfactual",
+  "evidence_refs": {
+    "counterfactual": {
+      "call_ids": [
+        "demo-final-full-20270102:stateful:t02:r0:counterfactual:s1:call",
+        "demo-final-full-20270102:stateful:t02:r0:counterfactual:s2:call",
+        "demo-final-full-20270102:stateful:t02:r0:counterfactual:s3:call"
+      ],
+      "end_reason": "final",
+      "execution_id": "demo-final-full-20270102:stateful:t02:r0:counterfactual",
+      "final_answer": "The north office is open from 09:00 to 17:00 Monday through Friday.",
+      "step_ids": [
+        "demo-final-full-20270102:stateful:t02:r0:counterfactual:s1",
+        "demo-final-full-20270102:stateful:t02:r0:counterfactual:s2",
+        "demo-final-full-20270102:stateful:t02:r0:counterfactual:s3"
+      ],
+      "success": true,
+      "trace_id": "demo-final-full-20270102:stateful:t02:r0:counterfactual"
+    },
+    "fault": {
+      "call_ids": [
+        "demo-final-full-20270102:stateful:t02:r0:fault:s1:call",
+        "demo-final-full-20270102:stateful:t02:r0:fault:s2:call",
+        "demo-final-full-20270102:stateful:t02:r0:fault:s3:call"
+      ],
+      "end_reason": "final",
+      "execution_id": "demo-final-full-20270102:stateful:t02:r0:fault",
+      "final_answer": "The north office is open from 10:00 to 18:00 Monday through Friday.",
+      "step_ids": [
+        "demo-final-full-20270102:stateful:t02:r0:fault:s1",
+        "demo-final-full-20270102:stateful:t02:r0:fault:s2",
+        "demo-final-full-20270102:stateful:t02:r0:fault:s3"
+      ],
+      "success": false,
+      "trace_id": "demo-final-full-20270102:stateful:t02:r0:fault"
+    },
+    "fault_scenario": {
+      "applied": true,
+      "applied_at": "2027-01-01T20:04:49.833374Z",
+      "metadata": {
+        "applied": true,
+        "applied_at": "2027-01-01T20:04:49.833374Z",
+        "scenario_type": "fault_injection",
+        "tool": "record_read"
+      }
+    },
+    "first_divergence": {
+      "counterfactual_step_id": "demo-final-full-20270102:stateful:t02:r0:counterfactual:s3",
+      "fault_step_id": "demo-final-full-20270102:stateful:t02:r0:fault:s3",
+      "index": 2,
+      "step": 3
+    }
+  },
+  "fault_applied": true,
+  "fault_execution_id": "demo-final-full-20270102:stateful:t02:r0:fault",
+  "fault_step": 2,
+  "first_divergence_step": 3,
+  "id": "rec:demo-final-full-20270102:stateful:t02:r0:fault:demo-final-full-20270102:stateful:t02:r0:counterfactual",
+  "note": null,
+  "recovery_step": null,
+  "status": "unrecovered"
+}

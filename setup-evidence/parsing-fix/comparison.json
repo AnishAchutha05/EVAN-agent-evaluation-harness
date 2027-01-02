@@ -1,0 +1,94 @@
+[
+  {
+    "run_id": "rtx-qwen3-4b-demo-20270101",
+    "changes": "original",
+    "executions": 30,
+    "steps": 180,
+    "parse_error_steps": 150,
+    "outcomes": {
+      "None": 30
+    },
+    "end_reasons": {
+      "max_steps": 30
+    },
+    "finish_reasons": {
+      "stop": 180
+    },
+    "tool_calls": 30,
+    "clean_by_architecture": {
+      "stateful": {
+        "None": 2
+      },
+      "ephemeral": {
+        "None": 2
+      },
+      "hybrid": {
+        "None": 2
+      }
+    }
+  },
+  {
+    "run_id": "rtx-qwen3-4b-parsing-fix-20270101",
+    "changes": "parser-and-prompt",
+    "executions": 30,
+    "steps": 170,
+    "parse_error_steps": 35,
+    "outcomes": {
+      "None": 23,
+      "False": 4,
+      "True": 3
+    },
+    "end_reasons": {
+      "max_steps": 23,
+      "final": 7
+    },
+    "finish_reasons": {
+      "stop": 170
+    },
+    "tool_calls": 128,
+    "clean_by_architecture": {
+      "stateful": {
+        "True": 1,
+        "None": 1
+      },
+      "ephemeral": {
+        "None": 2
+      },
+      "hybrid": {
+        "None": 2
+      }
+    }
+  },
+  {
+    "run_id": "rtx-qwen3-4b-grammar-fix-20270101",
+    "changes": "parser-prompt-and-grammar",
+    "executions": 30,
+    "steps": 165,
+    "parse_error_steps": 0,
+    "outcomes": {
+      "None": 23,
+      "False": 3,
+      "True": 4
+    },
+    "end_reasons": {
+      "max_steps": 23,
+      "final": 7
+    },
+    "finish_reasons": {
+      "stop": 165
+    },
+    "tool_calls": 158,
+    "clean_by_architecture": {
+      "stateful": {
+        "True": 1,
+        "None": 1
+      },
+      "ephemeral": {
+        "None": 2
+      },
+      "hybrid": {
+        "None": 2
+      }
+    }
+  }
+]

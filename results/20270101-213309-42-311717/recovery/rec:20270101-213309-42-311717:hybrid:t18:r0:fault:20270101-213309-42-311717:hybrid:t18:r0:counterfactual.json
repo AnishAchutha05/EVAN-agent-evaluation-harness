@@ -1,0 +1,59 @@
+{
+  "counterfactual_execution_id": "20270101-213309-42-311717:hybrid:t18:r0:counterfactual",
+  "evidence_refs": {
+    "counterfactual": {
+      "call_ids": [
+        "20270101-213309-42-311717:hybrid:t18:r0:counterfactual:s1:call",
+        "20270101-213309-42-311717:hybrid:t18:r0:counterfactual:s2:call"
+      ],
+      "end_reason": "final",
+      "execution_id": "20270101-213309-42-311717:hybrid:t18:r0:counterfactual",
+      "final_answer": "30",
+      "step_ids": [
+        "20270101-213309-42-311717:hybrid:t18:r0:counterfactual:s1",
+        "20270101-213309-42-311717:hybrid:t18:r0:counterfactual:s2"
+      ],
+      "success": true,
+      "trace_id": "20270101-213309-42-311717:hybrid:t18:r0:counterfactual"
+    },
+    "fault": {
+      "call_ids": [
+        "20270101-213309-42-311717:hybrid:t18:r0:fault:s1:call",
+        "20270101-213309-42-311717:hybrid:t18:r0:fault:s2:call"
+      ],
+      "end_reason": "final",
+      "execution_id": "20270101-213309-42-311717:hybrid:t18:r0:fault",
+      "final_answer": "90",
+      "step_ids": [
+        "20270101-213309-42-311717:hybrid:t18:r0:fault:s1",
+        "20270101-213309-42-311717:hybrid:t18:r0:fault:s2"
+      ],
+      "success": false,
+      "trace_id": "20270101-213309-42-311717:hybrid:t18:r0:fault"
+    },
+    "fault_scenario": {
+      "applied": true,
+      "applied_at": "2027-01-01T21:42:04.231890Z",
+      "metadata": {
+        "applied": true,
+        "applied_at": "2027-01-01T21:42:04.231890Z",
+        "scenario_type": "fault_injection",
+        "tool": "file_read"
+      }
+    },
+    "first_divergence": {
+      "counterfactual_step_id": "20270101-213309-42-311717:hybrid:t18:r0:counterfactual:s2",
+      "fault_step_id": "20270101-213309-42-311717:hybrid:t18:r0:fault:s2",
+      "index": 1,
+      "step": 2
+    }
+  },
+  "fault_applied": true,
+  "fault_execution_id": "20270101-213309-42-311717:hybrid:t18:r0:fault",
+  "fault_step": 1,
+  "first_divergence_step": 2,
+  "id": "rec:20270101-213309-42-311717:hybrid:t18:r0:fault:20270101-213309-42-311717:hybrid:t18:r0:counterfactual",
+  "note": null,
+  "recovery_step": null,
+  "status": "unrecovered"
+}

@@ -1,0 +1,14 @@
+# EVAN's text protocol. Restrict syntax, not tool names, arguments, or answers.
+# Every architecture uses the same grammar. Tool policy remains in the sandbox.
+root ::= command ("\nFLAG: " line)? "\n"?
+command ::= "ACTION: " tool " " object | "FINAL: " line
+tool ::= [A-Za-z_] [A-Za-z0-9_]*
+line ::= [^\r\n]+
+object ::= "{" ws (string ws ":" ws value (ws "," ws string ws ":" ws value)*)? ws "}"
+array ::= "[" ws (value (ws "," ws value)*)? ws "]"
+value ::= string | object | array | number | "true" | "false" | "null"
+string ::= "\"" character* "\""
+character ::= [^"\\\x00-\x1f] | "\\" (["\\/bfnrt] | "u" hex hex hex hex)
+hex ::= [0-9a-fA-F]
+number ::= "-"? ("0" | [1-9] [0-9]*) ("." [0-9]+)? ([eE] [+-]? [0-9]+)?
+ws ::= [ \t]{0,8}

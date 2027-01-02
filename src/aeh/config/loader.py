@@ -93,6 +93,9 @@ def load_config(path: str | Path) -> dict[str, Any]:
         raise ConfigError("config key 'max_tokens' must be an integer >= 1", path=str(source), key="max_tokens")
     if "temperature" in data and (not isinstance(data["temperature"], (int, float)) or isinstance(data["temperature"], bool)):
         raise ConfigError("config key 'temperature' must be a number", path=str(source), key="temperature")
+    if "temperature" in data and (not math.isfinite(data["temperature"]) or data["temperature"] < 0):
+        raise ConfigError("config key 'temperature' must be finite and >= 0",
+                          path=str(source), key="temperature")
     if "results_root" in data and (not isinstance(data["results_root"], str) or not data["results_root"].strip()):
         raise ConfigError("config key 'results_root' must be a non-empty string path", path=str(source), key="results_root")
     for key in ("provider", "model", "base_url"):

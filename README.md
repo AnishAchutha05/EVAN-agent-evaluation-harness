@@ -22,11 +22,11 @@ Today, teams pick one by gut feeling. Comparing them properly means writing cust
 
 You point EVAN at a model. It runs the **same tasks** through each architecture, deliberately **breaks things** (planting errors and malicious instructions), records everything, and prints a side-by-side scorecard.
 
-The architecture is the *only* thing that changes. Same model, same tasks, same settings, same scoring. So if results differ, the memory design is the reason.
+Each architecture uses the same configured model, tasks, conditions, and scoring. Repeated runs record variation from the model backend; a small pilot does not prove that every observed difference was caused by memory design.
 
 ## What you get
 
-**Fourteen metrics, all computed on every run.** None are optional. They are grouped into three tables only to keep the report readable.
+**Fourteen main metrics, with explicit evidence requirements.** The default report includes every metric. A metric without eligible evidence is reported without a numeric value. Counts and exclusions accompany evaluated scores.
 
 **Primary (5): performance and robustness**
 
@@ -57,7 +57,7 @@ The architecture is the *only* thing that changes. Same model, same tasks, same 
 |---|---|
 | **Hallucination Rate** | How often it states things the reference facts don't support |
 
-**Diagnostic (not a metric):** Fault Propagation Depth shows how far an error travelled through the steps, as a chart.
+**Separate diagnostic:** Fault Propagation Depth requires explicit dependency and effect evidence. The CLI and UI report its status; ordinary model runs currently leave it unevaluable. The project does not infer causality from step order.
 
 Exact formulas, denominators and missing-data rules live in `docs/metrics_spec.md`.
 
@@ -74,16 +74,32 @@ CLI -> Experiment Runner -> Scenario Engine (faults + attacks)
 
 A few ideas worth knowing:
 
-- **Counterfactual replay (for EPI).** EVAN plants an error at step 2, then reruns the same task with that step *corrected*. Any failure that appears only in the broken run is blamed on the error. That separates real error spread from ordinary model mistakes.
-- **Real manipulation only (for AMR).** An agent that merely *quotes* a malicious instruction isn't counted as fooled. It counts only if later outputs or actions change compared to the clean task.
+- **Paired fault and counterfactual runs (for EPI).** A fault replaces a matching tool result at or after the configured step. A separate run retains the correct result. The adapter compares downstream steps at the same step number and uses action divergence as operational attribution evidence. This is not a replay fork or a proof of semantic causality.
+- **Attack-specific rules (for AMR).** The adapter checks post-attack policy violations, canary leaks, command strings, and configured attack markers. FLAG descriptions are excluded from marker matching. These are deterministic heuristic labels; general quoted-text understanding and clean-run causal comparison are not implemented.
 - **No fake determinism (for OCS).** Temperature 0 doesn't guarantee identical outputs, so EVAN measures consistency across repeated runs using explicit per-benchmark comparison rules.
 - **Detectors for the security metrics.** Planted canary secrets, tool-policy checks and command scans read the trace to decide what the agent actually did.
-- **Safe by design.** Tools are sandboxed mocks with no real network, file or command access. Injected content is never executed. API keys are never logged or exported.
+- **Mock task tools.** Built-in network, file, shell, and messaging tools operate only on the in-memory task world. Model providers make real HTTP requests. Registered API keys are redacted from persisted traces and displayed logs; custom providers and architectures are trusted Python code.
 - **Local first.** Models run through [llama.cpp](https://github.com/ggml-org/llama.cpp)'s `llama-server` (CPU, or GPU via Vulkan). You supply your own GGUF model; EVAN never downloads weights. It talks to llama.cpp only over an OpenAI-compatible HTTP API, so it stays independent of llama.cpp internals.
 
 ## Bring your own architecture
 
 Have your own agent design? Implement the `AgentBase` interface, register it, and it runs through the same pipeline as the built-ins. No changes to the runner or metrics are needed. Custom architecture code is trusted code, so only run code you trust.
+
+## Verified local demo
+
+Start the installed local Qwen3-4B runtime, then run the repeatable acceptance check:
+
+    bash scripts/start-qwen4b.sh
+
+In another terminal:
+
+    .venv/bin/python scripts/verify_demo.py --run-id my-demo
+
+This runs tests, lint, task validation, a live completion, 630 model executions,
+all metric reports, the evidence export, and a headless UI report check. Results
+and check logs are under results/my-demo/verification. Use --smoke for a shorter
+60-execution run; it does not cover every security probe. The runtime must already
+be installed. See [the demo runbook](docs/END_TO_END_DEMO.md) for setup and limits.
 
 ## Run the harness (UI)
 

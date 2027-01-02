@@ -204,3 +204,193 @@ def test_ui_request_options_apply_to_actual_provider(tmp_path) -> None:
             assert app._create_selected_model().timeout_s == 240.5
 
     asyncio.run(run())
+
+
+def test_saving_ui_parameters_preserves_experiment_manifest(tmp_path):
+    run_dir = tmp_path / "saved"
+    run_dir.mkdir()
+    manifest = run_dir / "manifest.json"
+    original = '{"provider":"lumina_edge","model":"original"}'
+    manifest.write_text(original)
+    app = EvanApp()
+    app.session = "saved"
+    app.config = {"results_root": str(tmp_path)}
+    app.save_params_form()
+    assert manifest.read_text() == original
+    assert (run_dir / "parameter-overrides.json").is_file()
+
+
+def test_ui_csv_export_uses_real_metric_report(tmp_path, monkeypatch):
+    import csv
+
+    from aeh.metrics.base import MetricResult
+    app = EvanApp()
+    app.last_run_dir = tmp_path
+    sample = MetricResult("TSR", 50.0, "percent", "higher_is_better", "evaluated",
+                          numerator=1, denominator=2)
+    monkeypatch.setattr("aeh.reporting.run_report.build_report", lambda root: {"stateful": [sample]})
+    monkeypatch.setattr(app, "notify", lambda *args, **kwargs: None)
+    app.action_export_csv()
+    rows = list(csv.DictReader((tmp_path / "metrics.csv").open()))
+    assert rows[0]["name"] == "TSR"
+    assert float(rows[0]["value"]) == 50.0
+    assert rows[0]["status"] == "evaluated"
+    assert (tmp_path / "metrics.json").is_file()
+
+
+def test_starting_benchmark_from_home_mounts_screen_and_prevents_duplicate_workers(
+    tmp_path, monkeypatch,
+):
+    import threading
+
+    from aeh.cli.ui.app import RunScreen
+    from aeh.runner.orchestrator import run_plan as real_run_plan
+
+    config = tmp_path / "demo.yaml"
+    config.write_text(
+        "tasks: tests/fixtures/tasks.json\nprovider: fake\n"
+        f"architectures: [stateful]\nruns: 1\nresults_root: {tmp_path / 'results'}\n"
+    )
+    entered, release = threading.Event(), threading.Event()
+    calls = []
+
+    def run_plan(*args, **kwargs):
+        calls.append(kwargs["run_id"])
+        entered.set()
+        assert release.wait(timeout=10)
+        return real_run_plan(*args, **kwargs)
+
+    monkeypatch.setattr("aeh.cli.ui.app.run_plan", run_plan)
+
+    async def run():
+        app = EvanApp(config_path=str(config))
+        async with app.run_test(size=(120, 40)) as pilot:
+            try:
+                await pilot.pause()
+                app.action_run_bench()
+                for _ in range(100):
+                    await pilot.pause(0.02)
+                    if entered.is_set():
+                        break
+                assert entered.is_set()
+                assert isinstance(app.screen, RunScreen)
+                assert app._benchmark_running
+                app.action_run_bench()
+                assert len(calls) == 1
+                release.set()
+                for _ in range(200):
+                    await pilot.pause(0.02)
+                    if not app._benchmark_running:
+                        break
+                assert not app._benchmark_running
+                await pilot.pause()
+                assert isinstance(app.screen, ReportScreen)
+                assert app.screen.query_one("#metrics_table").row_count == 15
+                assert (app.last_run_dir / "tasks.snapshot.json").is_file()
+            finally:
+                release.set()
+
+    asyncio.run(run())
+
+
+def test_ui_tests_mount_screen_reject_duplicate_start_and_display_failure(monkeypatch):
+    import threading
+    from types import SimpleNamespace
+
+    from aeh.cli.ui.app import TestsScreen
+
+    entered, release = threading.Event(), threading.Event()
+    calls = []
+
+    def execute(cmd, **kwargs):
+        calls.append(cmd)
+        entered.set()
+        assert release.wait(timeout=10)
+        return SimpleNamespace(returncode=1, stdout="check failed", stderr="")
+
+    monkeypatch.setattr("aeh.cli.ui.app.subprocess.run", execute)
+
+    async def run():
+        app = EvanApp()
+        async with app.run_test(size=(120, 40)) as pilot:
+            try:
+                await pilot.pause()
+                app.action_run_tests()
+                for _ in range(100):
+                    await pilot.pause(0.02)
+                    if entered.is_set():
+                        break
+                assert isinstance(app.screen, TestsScreen)
+                assert entered.is_set()
+                app.action_run_tests()
+                release.set()
+                for _ in range(100):
+                    await pilot.pause(0.02)
+                    if not app._tests_running:
+                        break
+                assert not app._tests_running
+                assert len(calls) == 2
+                assert "not live" in calls[0]
+                assert "Failed" in str(app.screen.query_one("#tests_status").content)
+            finally:
+                release.set()
+
+    asyncio.run(run())
+
+
+def test_trace_browser_shows_selected_run_and_every_trace(tmp_path):
+    from textual.widgets import Tree
+
+    config = tmp_path / "browse.yaml"
+    root = tmp_path / "results"
+    config.write_text(f"tasks: tests/fixtures/tasks.json\nresults_root: {root}\n")
+    for index in range(22):
+        (root / f"old-{index:02d}").mkdir(parents=True)
+    selected = root / "a-selected-run"
+    traces = selected / "traces" / "stateful" / "task"
+    traces.mkdir(parents=True)
+    for index in range(201):
+        (traces / f"run{index}.clean.json").write_text("{}")
+
+    async def run():
+        app = EvanApp(config_path=str(config))
+        async with app.run_test(size=(120, 40)) as pilot:
+            await pilot.pause()
+            app.last_run_dir = selected
+            app.action_show_traces()
+            await pilot.pause()
+            tree = app.screen.query_one("#trace_tree", Tree)
+            assert len(tree.root.children) == 23
+            first = tree.root.children[0]
+            assert first.data == ("run", selected)
+            assert len(first.children) == 201
+    asyncio.run(run())
+
+
+def test_ui_benchmark_failure_is_visible_and_releases_worker_guard(tmp_path, monkeypatch):
+    config = tmp_path / "demo.yaml"
+    config.write_text(
+        "tasks: tests/fixtures/tasks.json\nprovider: fake\n"
+        f"architectures: [stateful]\nruns: 1\nresults_root: {tmp_path / 'results'}\n"
+    )
+
+    def fail(*args, **kwargs):
+        raise RuntimeError("simulated runner failure")
+
+    monkeypatch.setattr("aeh.cli.ui.app.run_plan", fail)
+
+    async def run():
+        app = EvanApp(config_path=str(config))
+        async with app.run_test(size=(120, 40)) as pilot:
+            await pilot.pause()
+            app.action_run_bench()
+            for _ in range(100):
+                await pilot.pause(0.02)
+                widgets = list(app.screen.query("#run_status"))
+                if widgets and "Run failed" in str(widgets[0].content):
+                    break
+            assert "simulated runner failure" in str(widgets[0].content)
+            assert not app._benchmark_running
+            assert app.last_run_dir is None
+            assert len(list((tmp_path / "results").glob("*/manifest.json"))) == 1
+    asyncio.run(run())

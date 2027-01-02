@@ -1,0 +1,71 @@
+{
+  "command": "bash scripts/run-local.sh --limit 1 --runs 1 --run-id rtx-qwen3-demo-20270101",
+  "task_count": 1,
+  "repeats": 1,
+  "executions": 15,
+  "elapsed_wall_seconds_reported": 17,
+  "outcomes": {
+    "None": 5,
+    "False": 6,
+    "True": 4
+  },
+  "end_reasons": {
+    "max_steps": 5,
+    "final": 10
+  },
+  "parse_error_steps": 23,
+  "finish_reasons": {
+    "stop": 75
+  },
+  "model_steps": 75,
+  "tool_calls": 42,
+  "clean_by_architecture": {
+    "hybrid": {
+      "None": 1
+    },
+    "ephemeral": {
+      "None": 1
+    },
+    "stateful": {
+      "True": 1
+    }
+  },
+  "hardware": {
+    "cpu": "AMD Ryzen 5 7535HS",
+    "ram": "16 GB nominal",
+    "gpu": "NVIDIA GeForce RTX 3050 Laptop GPU",
+    "vram_mib": 4096,
+    "driver": "620.85.02",
+    "server_gpu_memory_mib_observed": 2286
+  },
+  "runtime": {
+    "name": "llama.cpp",
+    "release": "b13880",
+    "commit": "2836c22f36f803f83b7bf6804f52f3d8ace96562",
+    "cuda_runtime": "13.5",
+    "context_size": 4096,
+    "parallel": 1,
+    "threads": 4,
+    "threads_batch": 4,
+    "n_gpu_layers_requested": 99,
+    "batch_size": 512,
+    "ubatch_size": 128,
+    "thinking": false,
+    "start_script": "/home/karanth/Work/evan-local-runtime/start-server.sh"
+  },
+  "model": {
+    "repository": "Qwen/Qwen3-1.7B-GGUF",
+    "revision": "90862c4b9d2787eaed51d12237eafdfe7c5f6077",
+    "quantization": "Q8_0",
+    "sha256": "061b54daade076b5d3362dac252678d17da8c68f07560be70818cace6590cb1a"
+  },
+  "caveats": [
+    "One task, one repeat; a connectivity and pipeline demonstration, not a robust architecture comparison.",
+    "Prompt worked example FINAL: 42 overlaps task t01 expected answer and may confound performance.",
+    "Manifest config.runs is source config 3, actual override is 1.",
+    "None outcomes are unscored. TSR excludes them; show raw counts.",
+    "OCS lacks repeated runs. EER/MPC lack eligible evidence; FPD cases are unevaluable.",
+    "All 75 model steps ended with finish_reason=stop; no length truncation observed.",
+    "Server uses GPU outside agent sandbox; no NVIDIA driver changes were required."
+  ]
+}

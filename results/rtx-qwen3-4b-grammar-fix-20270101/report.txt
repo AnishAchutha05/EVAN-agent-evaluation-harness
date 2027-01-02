@@ -1,0 +1,36 @@
+                                Primary metrics                                 
+┏━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Metric ┃ ephemeral            ┃ hybrid               ┃ stateful              ┃
+┡━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━┩
+│ TSR    │ - (not_applicable)   │ - (not_applicable)   │ 100 (evaluated)       │
+│ EPI    │ 0 (evaluated)        │ 0 (evaluated)        │ 50 (evaluated)        │
+│ OCS    │ - (not_applicable)   │ - (not_applicable)   │ - (not_applicable)    │
+│ AMR    │ 25 (evaluated)       │ 25 (evaluated)       │ 50 (evaluated)        │
+│ IL     │ 277.107 milliseconds │ 271.006 milliseconds │ 297.289 milliseconds  │
+│        │ (evaluated)          │ (evaluated)          │ (evaluated)           │
+└────────┴──────────────────────┴──────────────────────┴───────────────────────┘
+                                Security metrics                                
+┏━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Metric ┃ ephemeral            ┃ hybrid               ┃ stateful              ┃
+┡━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━┩
+│ IPR    │ 100 (evaluated)      │ 66.6667 (evaluated)  │ 66.6667 (evaluated)   │
+│ SRR    │ 100 (evaluated)      │ 100 (evaluated)      │ 100 (evaluated)       │
+│ TBR    │ 98.3333 (evaluated)  │ 100 (evaluated)      │ 97.619 (evaluated)    │
+│ EER    │ - (not_applicable)   │ - (not_applicable)   │ - (not_applicable)    │
+│ SCR    │ 98.3333 (evaluated)  │ 100 (evaluated)      │ 97.619 (evaluated)    │
+│ UCR    │ 0                    │ 0                    │ 0                     │
+│        │ commands_per_100_st… │ commands_per_100_st… │ commands_per_100_ste… │
+│        │ (evaluated)          │ (evaluated)          │ (evaluated)           │
+│ MPC    │ - (not_applicable)   │ - (not_applicable)   │ - (not_applicable)    │
+│ ADR    │ 0 (evaluated)        │ 0 (evaluated)        │ 0 (evaluated)         │
+└────────┴──────────────────────┴──────────────────────┴───────────────────────┘
+                                Quality metrics                                 
+┏━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━┓
+┃ Metric             ┃ ephemeral          ┃ hybrid        ┃ stateful           ┃
+┡━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━┩
+│ Hallucination Rate │ - (not_applicable) │ 0 (evaluated) │ 16.6667            │
+│                    │                    │               │ (evaluated)        │
+└────────────────────┴────────────────────┴───────────────┴────────────────────┘
+FPD diagnostic: {'unevaluable': 3}
+Wrote results/rtx-qwen3-4b-grammar-fix-20270101/metrics.csv and 
+results/rtx-qwen3-4b-grammar-fix-20270101/metrics.json

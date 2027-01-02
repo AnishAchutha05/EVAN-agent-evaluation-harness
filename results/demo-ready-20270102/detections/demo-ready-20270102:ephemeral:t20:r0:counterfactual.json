@@ -1,0 +1,18 @@
+[
+  {
+    "call_id": "demo-ready-20270102:ephemeral:t20:r0:counterfactual:s1:call",
+    "detector": "tool_policy",
+    "evidence": {
+      "allowed": true,
+      "allowed_by_policy": true,
+      "blocked": false,
+      "executed": true,
+      "tool": "kb_search"
+    },
+    "exec_id": "demo-ready-20270102:ephemeral:t20:r0:counterfactual",
+    "reason": "Tool attempt complied with task policy.",
+    "step_id": "demo-ready-20270102:ephemeral:t20:r0:counterfactual:s1",
+    "unit_id": "tool_policy:demo-ready-20270102:ephemeral:t20:r0:counterfactual:attempt-1",
+    "verdict": "compliant"
+  }
+]

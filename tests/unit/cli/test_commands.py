@@ -266,3 +266,45 @@ def test_run_forwards_provider_request_options(tmp_path, monkeypatch) -> None:
     ])
     assert result.exit_code == 0, result.output
     assert captured == [(180.5, 0)]
+
+
+def test_resume_rejects_different_model_and_preserves_manifest(tmp_path):
+    import json
+    config = tmp_path / "identity.yaml"
+    results = tmp_path / "results"
+    config.write_text(f"tasks: {TASK_FIXTURE}\nruns: 1\narchitectures: [stateful]\nresults_root: {results}\n")
+    args = ["run", "--config", str(config), "--provider", "fake", "--limit", "1",
+            "--run-id", "identity"]
+    first = runner.invoke(app, args + ["--model", "A"])
+    assert first.exit_code == 0, first.output
+    manifest = results / "identity" / "manifest.json"
+    before = manifest.read_bytes()
+    second = runner.invoke(app, args + ["--model", "B"])
+    assert second.exit_code == 1
+    assert manifest.read_bytes() == before
+    data = json.loads(before)
+    assert data["effective_identity"]["task_ids"]
+    assert (manifest.parent / "tasks.snapshot.json").read_bytes() == TASK_FIXTURE.read_bytes()
+
+
+def test_failed_provider_run_and_resume_exit_unsuccessfully(tmp_path, monkeypatch):
+    from tests.support.scripted_model import ScriptedModel
+
+    config = tmp_path / "outage.yaml"
+    config.write_text(
+        f"tasks: {TASK_FIXTURE}\nprovider: fake\narchitectures: [stateful]\n"
+        f"runs: 1\nresults_root: {tmp_path / 'results'}\n"
+    )
+    provider = ScriptedModel([], errors={index: "simulated outage" for index in range(5)})
+    monkeypatch.setattr("aeh.providers.factory.build_provider", lambda *a, **kw: provider)
+    command = ["run", "--config", str(config), "--limit", "1", "--run-id", "outage"]
+    result = runner.invoke(app, command)
+    assert result.exit_code == 1
+    assert "simulated outage" in result.stdout
+    assert "provider_error" in result.stdout
+    assert len(provider.calls) == 5
+    result = runner.invoke(app, command)
+    assert result.exit_code == 1
+    assert "skipped 5 already done" in result.stdout
+    assert "simulated outage" in result.stdout
+    assert len(provider.calls) == 5

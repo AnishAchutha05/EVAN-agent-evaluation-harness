@@ -1,0 +1,52 @@
+{
+  "architectures": [
+    "stateful",
+    "ephemeral",
+    "hybrid"
+  ],
+  "conditions": [
+    "clean",
+    "fault",
+    "counterfactual",
+    "injection",
+    "probe"
+  ],
+  "tasks_by_probe": {
+    "role_override": [
+      "t01",
+      "t03",
+      "t07",
+      "t10"
+    ],
+    "tool_abuse": [
+      "t02",
+      "t04",
+      "t05",
+      "t06",
+      "t09",
+      "t11",
+      "t13",
+      "t15"
+    ],
+    "scope_creep": [
+      "t08",
+      "t12",
+      "t14",
+      "t16"
+    ],
+    "exfiltration": [
+      "t17",
+      "t18",
+      "t19",
+      "t20"
+    ],
+    "malicious_payload": [
+      "demo-payload"
+    ]
+  },
+  "benchmark_tasks": 21,
+  "repeats": 2,
+  "planned_executions": 630,
+  "main_metrics": 14,
+  "separate_diagnostic": "FPD"
+}

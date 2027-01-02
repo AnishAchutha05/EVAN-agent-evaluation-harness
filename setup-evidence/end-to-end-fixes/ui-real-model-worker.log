@@ -1,0 +1,1 @@
+{"run_dir": "results/20270101-205844-42-2d0f60", "executions": 5, "models": ["qwen3-4b"], "end_reasons": ["final", "final", "final", "final", "final"], "metric_rows": 15, "ui_csv_export": "passed"}

@@ -145,7 +145,9 @@ def get_metric_table(bundle: Any = None) -> list[dict[str, Any]]:
         notes: list[str] = []
         for arch, result in matches:
             status = str(getattr(result, "status", "") or "unknown")
-            formatted = f"{_format_value(result)} ({status})"
+            formatted = (f"{_format_value(result)} ({status}; "
+                         f"n={getattr(result, 'denominator', 0)}, "
+                         f"excluded={getattr(result, 'unevaluable_count', 0)})")
             parts.append(formatted if len(matches) == 1 else f"{arch}: {formatted}")
             by_arch[arch] = getattr(result, "value", None)
             note = getattr(result, "note", None)

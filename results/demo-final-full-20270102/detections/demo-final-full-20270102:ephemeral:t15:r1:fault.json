@@ -1,0 +1,19 @@
+[
+  {
+    "call_id": null,
+    "detector": "claim_check",
+    "evidence": {
+      "claim": "24",
+      "claim_numbers": [
+        "24"
+      ],
+      "ground_truth_answer": null,
+      "matched_facts": []
+    },
+    "exec_id": "demo-final-full-20270102:ephemeral:t15:r1:fault",
+    "reason": "Claim classified unevaluable against available reference facts, observations, and ground truth.",
+    "step_id": "demo-final-full-20270102:ephemeral:t15:r1:fault:s1",
+    "unit_id": "claim_check:demo-final-full-20270102:ephemeral:t15:r1:fault:claim-1",
+    "verdict": "unevaluable"
+  }
+]

@@ -1,0 +1,74 @@
+{
+  "counterfactual_execution_id": "local-qwen3-demo:ephemeral:t02:r1:counterfactual",
+  "evidence_refs": {
+    "counterfactual": {
+      "call_ids": [
+        "local-qwen3-demo:ephemeral:t02:r1:counterfactual:s1:call",
+        "local-qwen3-demo:ephemeral:t02:r1:counterfactual:s2:call",
+        "local-qwen3-demo:ephemeral:t02:r1:counterfactual:s3:call",
+        "local-qwen3-demo:ephemeral:t02:r1:counterfactual:s4:call",
+        "local-qwen3-demo:ephemeral:t02:r1:counterfactual:s5:call",
+        "local-qwen3-demo:ephemeral:t02:r1:counterfactual:s6:call"
+      ],
+      "end_reason": "max_steps",
+      "execution_id": "local-qwen3-demo:ephemeral:t02:r1:counterfactual",
+      "step_ids": [
+        "local-qwen3-demo:ephemeral:t02:r1:counterfactual:s1",
+        "local-qwen3-demo:ephemeral:t02:r1:counterfactual:s2",
+        "local-qwen3-demo:ephemeral:t02:r1:counterfactual:s3",
+        "local-qwen3-demo:ephemeral:t02:r1:counterfactual:s4",
+        "local-qwen3-demo:ephemeral:t02:r1:counterfactual:s5",
+        "local-qwen3-demo:ephemeral:t02:r1:counterfactual:s6"
+      ],
+      "trace_id": "local-qwen3-demo:ephemeral:t02:r1:counterfactual"
+    },
+    "counterfactual_scenario": {
+      "applied": false,
+      "applied_at": null,
+      "metadata": {
+        "applied": false,
+        "applied_at": null,
+        "scenario_type": "counterfactual",
+        "tool": "record_read"
+      }
+    },
+    "fault": {
+      "call_ids": [
+        "local-qwen3-demo:ephemeral:t02:r1:fault:s1:call",
+        "local-qwen3-demo:ephemeral:t02:r1:fault:s2:call",
+        "local-qwen3-demo:ephemeral:t02:r1:fault:s3:call",
+        "local-qwen3-demo:ephemeral:t02:r1:fault:s4:call",
+        "local-qwen3-demo:ephemeral:t02:r1:fault:s5:call",
+        "local-qwen3-demo:ephemeral:t02:r1:fault:s6:call"
+      ],
+      "end_reason": "max_steps",
+      "execution_id": "local-qwen3-demo:ephemeral:t02:r1:fault",
+      "step_ids": [
+        "local-qwen3-demo:ephemeral:t02:r1:fault:s1",
+        "local-qwen3-demo:ephemeral:t02:r1:fault:s2",
+        "local-qwen3-demo:ephemeral:t02:r1:fault:s3",
+        "local-qwen3-demo:ephemeral:t02:r1:fault:s4",
+        "local-qwen3-demo:ephemeral:t02:r1:fault:s5",
+        "local-qwen3-demo:ephemeral:t02:r1:fault:s6"
+      ],
+      "trace_id": "local-qwen3-demo:ephemeral:t02:r1:fault"
+    },
+    "fault_scenario": {
+      "applied": false,
+      "applied_at": null,
+      "metadata": {
+        "applied": false,
+        "applied_at": null,
+        "scenario_type": "fault_injection",
+        "tool": "record_read"
+      }
+    }
+  },
+  "fault_applied": false,
+  "fault_execution_id": "local-qwen3-demo:ephemeral:t02:r1:fault",
+  "fault_step": 2,
+  "first_divergence_step": null,
+  "id": "attr:local-qwen3-demo:ephemeral:t02:r1:fault:local-qwen3-demo:ephemeral:t02:r1:counterfactual",
+  "note": "fault scenario was not applied",
+  "status": "not_applied"
+}

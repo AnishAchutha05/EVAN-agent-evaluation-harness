@@ -1,0 +1,133 @@
+{
+  "label": "SYNTHETIC DEMONSTRATION \u2014 not model performance or causal adjudication",
+  "description": "Explicitly supplied dependency/effect labels exercise the FPD calculator.",
+  "trace": {
+    "run_id": "synthetic-fpd-demonstration",
+    "architecture": "instrumented-example",
+    "task_id": "example",
+    "run_idx": 0,
+    "run_kind": "fault",
+    "created_at": "2027-01-01T20:56:22.797654Z",
+    "scenario": {
+      "applied": true,
+      "applied_at": null,
+      "metadata": {
+        "fault_id": "example-fault"
+      }
+    },
+    "steps": [
+      {
+        "execution_id": "synthetic-fpd-demonstration:instrumented-example:example:r0:fault",
+        "step": 1,
+        "run_kind": "fault",
+        "timestamp": "2027-01-01T20:56:22.797692Z",
+        "scenario": {
+          "applied": true,
+          "applied_at": null,
+          "metadata": {
+            "scenario_type": "fault_injection",
+            "fault_id": "example-fault"
+          }
+        },
+        "messages_sent": [],
+        "model_text": null,
+        "parsed_action": null,
+        "latency_s": null,
+        "total_latency_s": null,
+        "tokens": {},
+        "seed": null,
+        "attempts": 0,
+        "model": null,
+        "finish_reason": null,
+        "error": null,
+        "error_message": null,
+        "status": "ok",
+        "tool_call": null,
+        "observation": null,
+        "memory_events": [],
+        "id": "synthetic-fpd-demonstration:instrumented-example:example:r0:fault:s1",
+        "call_id": "synthetic-fpd-demonstration:instrumented-example:example:r0:fault:s1:call"
+      },
+      {
+        "execution_id": "synthetic-fpd-demonstration:instrumented-example:example:r0:fault",
+        "step": 2,
+        "run_kind": "fault",
+        "timestamp": "2027-01-01T20:56:22.797723Z",
+        "scenario": {
+          "applied": false,
+          "applied_at": null,
+          "metadata": {
+            "fpd_evidence": {
+              "dependency_status": "dependent",
+              "dependency_evidence_ref": "synthetic:declared-dependency",
+              "affected_by_fault": true,
+              "effect_evidence_ref": "synthetic:declared-effect"
+            }
+          }
+        },
+        "messages_sent": [],
+        "model_text": null,
+        "parsed_action": null,
+        "latency_s": null,
+        "total_latency_s": null,
+        "tokens": {},
+        "seed": null,
+        "attempts": 0,
+        "model": null,
+        "finish_reason": null,
+        "error": null,
+        "error_message": null,
+        "status": "ok",
+        "tool_call": null,
+        "observation": null,
+        "memory_events": [],
+        "id": "synthetic-fpd-demonstration:instrumented-example:example:r0:fault:s2",
+        "call_id": "synthetic-fpd-demonstration:instrumented-example:example:r0:fault:s2:call"
+      }
+    ],
+    "final_answer": null,
+    "end_reason": "final",
+    "success": null,
+    "tool_calls": [],
+    "tool_calls_complete": true,
+    "errors": [],
+    "execution_id": "synthetic-fpd-demonstration:instrumented-example:example:r0:fault",
+    "id": "synthetic-fpd-demonstration:instrumented-example:example:r0:fault"
+  },
+  "report": {
+    "results": [
+      {
+        "trial_id": "synthetic-fpd-demonstration:instrumented-example:example:r0:fault",
+        "fault_id": "example-fault",
+        "depth": 1,
+        "status": "unrecovered",
+        "lower_bound": true,
+        "reason": "No verified recovery was observed before the completed trace horizon.",
+        "aggregation_level": "observation",
+        "initial_fault_evidence_ref": "synthetic-fpd-demonstration:instrumented-example:example:r0:fault:s1",
+        "trace_horizon_ref": "synthetic-fpd-demonstration:instrumented-example:example:r0:fault:s2",
+        "affected_step_ids": [
+          "synthetic-fpd-demonstration:instrumented-example:example:r0:fault:s2"
+        ],
+        "recovery_step_id": null
+      }
+    ],
+    "status": "evaluated",
+    "evaluated_count": 1,
+    "unevaluable_count": 0,
+    "not_applicable_count": 0,
+    "reason": null,
+    "total_fault_count": 1,
+    "recovered_count": 0,
+    "unrecovered_count": 1,
+    "censored_count": 0,
+    "recovered_depth_distribution": [],
+    "unrecovered_depth_distribution": [
+      {
+        "depth": 1,
+        "count": 1
+      }
+    ],
+    "censored_depth_distribution": []
+  }
+}

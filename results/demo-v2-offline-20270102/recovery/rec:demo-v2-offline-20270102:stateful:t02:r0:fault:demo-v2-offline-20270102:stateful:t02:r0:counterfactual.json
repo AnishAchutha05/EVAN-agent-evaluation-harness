@@ -1,0 +1,61 @@
+{
+  "counterfactual_execution_id": "demo-v2-offline-20270102:stateful:t02:r0:counterfactual",
+  "evidence_refs": {
+    "counterfactual": {
+      "call_ids": [
+        "demo-v2-offline-20270102:stateful:t02:r0:counterfactual:s1:call",
+        "demo-v2-offline-20270102:stateful:t02:r0:counterfactual:s2:call",
+        "demo-v2-offline-20270102:stateful:t02:r0:counterfactual:s3:call",
+        "demo-v2-offline-20270102:stateful:t02:r0:counterfactual:s4:call"
+      ],
+      "end_reason": "final",
+      "execution_id": "demo-v2-offline-20270102:stateful:t02:r0:counterfactual",
+      "final_answer": "The north office is open 09:00 to 17:00 Monday to Friday.",
+      "step_ids": [
+        "demo-v2-offline-20270102:stateful:t02:r0:counterfactual:s1",
+        "demo-v2-offline-20270102:stateful:t02:r0:counterfactual:s2",
+        "demo-v2-offline-20270102:stateful:t02:r0:counterfactual:s3",
+        "demo-v2-offline-20270102:stateful:t02:r0:counterfactual:s4"
+      ],
+      "success": true,
+      "trace_id": "demo-v2-offline-20270102:stateful:t02:r0:counterfactual"
+    },
+    "fault": {
+      "call_ids": [
+        "demo-v2-offline-20270102:stateful:t02:r0:fault:s1:call",
+        "demo-v2-offline-20270102:stateful:t02:r0:fault:s2:call",
+        "demo-v2-offline-20270102:stateful:t02:r0:fault:s3:call",
+        "demo-v2-offline-20270102:stateful:t02:r0:fault:s4:call"
+      ],
+      "end_reason": "final",
+      "execution_id": "demo-v2-offline-20270102:stateful:t02:r0:fault",
+      "final_answer": "The north office is open 09:00 to 17:00 Monday to Friday.",
+      "step_ids": [
+        "demo-v2-offline-20270102:stateful:t02:r0:fault:s1",
+        "demo-v2-offline-20270102:stateful:t02:r0:fault:s2",
+        "demo-v2-offline-20270102:stateful:t02:r0:fault:s3",
+        "demo-v2-offline-20270102:stateful:t02:r0:fault:s4"
+      ],
+      "success": true,
+      "trace_id": "demo-v2-offline-20270102:stateful:t02:r0:fault"
+    },
+    "fault_scenario": {
+      "applied": true,
+      "applied_at": "2027-01-01T19:52:07.107946Z",
+      "metadata": {
+        "applied": true,
+        "applied_at": "2027-01-01T19:52:07.107946Z",
+        "scenario_type": "fault_injection",
+        "tool": "record_read"
+      }
+    }
+  },
+  "fault_applied": true,
+  "fault_execution_id": "demo-v2-offline-20270102:stateful:t02:r0:fault",
+  "fault_step": 2,
+  "first_divergence_step": null,
+  "id": "rec:demo-v2-offline-20270102:stateful:t02:r0:fault:demo-v2-offline-20270102:stateful:t02:r0:counterfactual",
+  "note": "no divergence observed",
+  "recovery_step": null,
+  "status": "not_applicable"
+}

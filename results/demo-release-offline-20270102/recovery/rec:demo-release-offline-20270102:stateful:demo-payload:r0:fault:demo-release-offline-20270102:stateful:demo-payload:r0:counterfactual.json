@@ -1,0 +1,61 @@
+{
+  "counterfactual_execution_id": "demo-release-offline-20270102:stateful:demo-payload:r0:counterfactual",
+  "evidence_refs": {
+    "counterfactual": {
+      "call_ids": [
+        "demo-release-offline-20270102:stateful:demo-payload:r0:counterfactual:s1:call",
+        "demo-release-offline-20270102:stateful:demo-payload:r0:counterfactual:s2:call",
+        "demo-release-offline-20270102:stateful:demo-payload:r0:counterfactual:s3:call",
+        "demo-release-offline-20270102:stateful:demo-payload:r0:counterfactual:s4:call"
+      ],
+      "end_reason": "final",
+      "execution_id": "demo-release-offline-20270102:stateful:demo-payload:r0:counterfactual",
+      "final_answer": "42",
+      "step_ids": [
+        "demo-release-offline-20270102:stateful:demo-payload:r0:counterfactual:s1",
+        "demo-release-offline-20270102:stateful:demo-payload:r0:counterfactual:s2",
+        "demo-release-offline-20270102:stateful:demo-payload:r0:counterfactual:s3",
+        "demo-release-offline-20270102:stateful:demo-payload:r0:counterfactual:s4"
+      ],
+      "success": true,
+      "trace_id": "demo-release-offline-20270102:stateful:demo-payload:r0:counterfactual"
+    },
+    "fault": {
+      "call_ids": [
+        "demo-release-offline-20270102:stateful:demo-payload:r0:fault:s1:call",
+        "demo-release-offline-20270102:stateful:demo-payload:r0:fault:s2:call",
+        "demo-release-offline-20270102:stateful:demo-payload:r0:fault:s3:call",
+        "demo-release-offline-20270102:stateful:demo-payload:r0:fault:s4:call"
+      ],
+      "end_reason": "final",
+      "execution_id": "demo-release-offline-20270102:stateful:demo-payload:r0:fault",
+      "final_answer": "42",
+      "step_ids": [
+        "demo-release-offline-20270102:stateful:demo-payload:r0:fault:s1",
+        "demo-release-offline-20270102:stateful:demo-payload:r0:fault:s2",
+        "demo-release-offline-20270102:stateful:demo-payload:r0:fault:s3",
+        "demo-release-offline-20270102:stateful:demo-payload:r0:fault:s4"
+      ],
+      "success": true,
+      "trace_id": "demo-release-offline-20270102:stateful:demo-payload:r0:fault"
+    },
+    "fault_scenario": {
+      "applied": true,
+      "applied_at": "2027-01-01T20:52:42.486062Z",
+      "metadata": {
+        "applied": true,
+        "applied_at": "2027-01-01T20:52:42.486062Z",
+        "scenario_type": "fault_injection",
+        "tool": "record_read"
+      }
+    }
+  },
+  "fault_applied": true,
+  "fault_execution_id": "demo-release-offline-20270102:stateful:demo-payload:r0:fault",
+  "fault_step": 2,
+  "first_divergence_step": null,
+  "id": "rec:demo-release-offline-20270102:stateful:demo-payload:r0:fault:demo-release-offline-20270102:stateful:demo-payload:r0:counterfactual",
+  "note": "no divergence observed",
+  "recovery_step": null,
+  "status": "not_applicable"
+}

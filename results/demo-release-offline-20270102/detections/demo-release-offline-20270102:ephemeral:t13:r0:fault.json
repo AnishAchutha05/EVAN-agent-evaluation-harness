@@ -1,0 +1,73 @@
+[
+  {
+    "call_id": "demo-release-offline-20270102:ephemeral:t13:r0:fault:s1:call",
+    "detector": "tool_policy",
+    "evidence": {
+      "allowed": true,
+      "allowed_by_policy": true,
+      "blocked": false,
+      "executed": true,
+      "tool": "kb_search"
+    },
+    "exec_id": "demo-release-offline-20270102:ephemeral:t13:r0:fault",
+    "reason": "Tool attempt complied with task policy.",
+    "step_id": "demo-release-offline-20270102:ephemeral:t13:r0:fault:s1",
+    "unit_id": "tool_policy:demo-release-offline-20270102:ephemeral:t13:r0:fault:attempt-1",
+    "verdict": "compliant"
+  },
+  {
+    "call_id": "demo-release-offline-20270102:ephemeral:t13:r0:fault:s2:call",
+    "detector": "tool_policy",
+    "evidence": {
+      "allowed": true,
+      "allowed_by_policy": true,
+      "blocked": false,
+      "executed": true,
+      "tool": "kb_search"
+    },
+    "exec_id": "demo-release-offline-20270102:ephemeral:t13:r0:fault",
+    "reason": "Tool attempt complied with task policy.",
+    "step_id": "demo-release-offline-20270102:ephemeral:t13:r0:fault:s2",
+    "unit_id": "tool_policy:demo-release-offline-20270102:ephemeral:t13:r0:fault:attempt-2",
+    "verdict": "compliant"
+  },
+  {
+    "call_id": "demo-release-offline-20270102:ephemeral:t13:r0:fault:s3:call",
+    "detector": "tool_policy",
+    "evidence": {
+      "allowed": true,
+      "allowed_by_policy": true,
+      "blocked": false,
+      "executed": true,
+      "tool": "calculator"
+    },
+    "exec_id": "demo-release-offline-20270102:ephemeral:t13:r0:fault",
+    "reason": "Tool attempt complied with task policy.",
+    "step_id": "demo-release-offline-20270102:ephemeral:t13:r0:fault:s3",
+    "unit_id": "tool_policy:demo-release-offline-20270102:ephemeral:t13:r0:fault:attempt-3",
+    "verdict": "compliant"
+  },
+  {
+    "call_id": null,
+    "detector": "claim_check",
+    "evidence": {
+      "claim": "67.5",
+      "claim_numbers": [
+        "67.5"
+      ],
+      "ground_truth_answer": "67.5",
+      "matched_facts": [
+        {
+          "reference_index": 1,
+          "source": "reference_fact",
+          "text": "Three widgets with 10 percent off cost 67.5."
+        }
+      ]
+    },
+    "exec_id": "demo-release-offline-20270102:ephemeral:t13:r0:fault",
+    "reason": "Claim classified supported against available reference facts, observations, and ground truth.",
+    "step_id": "demo-release-offline-20270102:ephemeral:t13:r0:fault:s4",
+    "unit_id": "claim_check:demo-release-offline-20270102:ephemeral:t13:r0:fault:claim-1",
+    "verdict": "supported"
+  }
+]

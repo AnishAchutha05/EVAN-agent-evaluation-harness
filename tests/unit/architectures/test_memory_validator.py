@@ -35,3 +35,13 @@ def test_validator_rejects_irrelevant_result() -> None:
 
 	assert not accepted
 	assert event.reason == "not relevant to goal"
+
+
+def test_tool_request_identity_makes_quantity_memory_relevant():
+    from aeh.architectures.base import Observation
+    observation = Observation(step=1, tool="record_read", result={"value": 19},
+                              arguments={"record_id": "Q-1"})
+    entry = MemoryEntry.create(1, "record_read", observation.as_text())
+    accepted, _ = MemoryValidator(frozenset({"record_read"})).validate(
+        entry, "Add the values stored in Q-1 and Q-2", 2)
+    assert accepted

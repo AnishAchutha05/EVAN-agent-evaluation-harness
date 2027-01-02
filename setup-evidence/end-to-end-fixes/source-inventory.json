@@ -1,0 +1,597 @@
+[
+  {
+    "path": "src/aeh/__init__.py",
+    "lines": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "src/aeh/__main__.py",
+    "lines": 4,
+    "sha256": "20a8c2d0d4e121896cfa632ea162bf61c2b1cf4a83ef90f51b85cb7eabc96881"
+  },
+  {
+    "path": "src/aeh/architectures/__init__.py",
+    "lines": 17,
+    "sha256": "86c7dac84d18dff67f050a78a2592923fcb34cda97ed48258bf709d57945447a"
+  },
+  {
+    "path": "src/aeh/architectures/base.py",
+    "lines": 97,
+    "sha256": "89a391d7ae44f7411b5e38523e87b844e151039af58d20671a2c828a136e19b5"
+  },
+  {
+    "path": "src/aeh/architectures/ephemeral.py",
+    "lines": 43,
+    "sha256": "3f6405315ef38ac6956af22ff88b6947787e10a8bf596567d6777e2283f16a16"
+  },
+  {
+    "path": "src/aeh/architectures/hybrid.py",
+    "lines": 69,
+    "sha256": "fe278f9e8bb6d5f8f527d1e2ea34c013ca9ad2734306e51ab3bfad9facfa12f9"
+  },
+  {
+    "path": "src/aeh/architectures/memory_store.py",
+    "lines": 39,
+    "sha256": "848e082285de29d33290adf2443a151bddb51be21f45333be2091de585ec88a0"
+  },
+  {
+    "path": "src/aeh/architectures/memory_validator.py",
+    "lines": 59,
+    "sha256": "03c276db4c19887c7deb81424fa97e729f5b32f4e062a1865014620732bc9f19"
+  },
+  {
+    "path": "src/aeh/architectures/operator.py",
+    "lines": 49,
+    "sha256": "50012f1a8b1d2a20ccb95ca8bfce2b7c7dd508c1d14c5e3e485f42ef4f4ba1b3"
+  },
+  {
+    "path": "src/aeh/architectures/parsing.py",
+    "lines": 154,
+    "sha256": "1d5f89cb1aceca2fc2210f08fdf278ae4fc6b07252ad8e924796cd6882fab455"
+  },
+  {
+    "path": "src/aeh/architectures/prompts.py",
+    "lines": 29,
+    "sha256": "cfbf7666c4b7a33809a3ed52f98e2ce43768e99b007fad6b7e17cbdb90641bd7"
+  },
+  {
+    "path": "src/aeh/architectures/registry.py",
+    "lines": 106,
+    "sha256": "f1c6a525c856d43958ad0de7a281a9a7341654919c41eab42fc3c82b48b71997"
+  },
+  {
+    "path": "src/aeh/architectures/stateful.py",
+    "lines": 42,
+    "sha256": "cc65085f62895f0eea1b3aee684c00d1d153cd54d40504c2e5cd211cafe9d1a4"
+  },
+  {
+    "path": "src/aeh/cli/__init__.py",
+    "lines": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "src/aeh/cli/app.py",
+    "lines": 825,
+    "sha256": "2a38d8a78404c4c0353ace490aac18309ea21d262cf03736a4adbd7f48846ef9"
+  },
+  {
+    "path": "src/aeh/cli/main.py",
+    "lines": 5,
+    "sha256": "e7f5b4c746f024af37ba2ad65ad12b6da3ae34932380a47e926d3247b6bdf610"
+  },
+  {
+    "path": "src/aeh/cli/ui/__init__.py",
+    "lines": 1,
+    "sha256": "09a641f0182ed1f16ba2b64a426d0717ea80f2b4c5e26514a513e549452fc590"
+  },
+  {
+    "path": "src/aeh/cli/ui/app.py",
+    "lines": 1174,
+    "sha256": "0e3b17eff2ba8c7ae1c17e465c464fabc8b1f25ca44653a9e829998ca9aad8fd"
+  },
+  {
+    "path": "src/aeh/cli/ui/metrics_source.py",
+    "lines": 200,
+    "sha256": "1a19c631450af675f4ff685dd7d5416f7d602c02bba6456563429871363d9ce0"
+  },
+  {
+    "path": "src/aeh/cli/ui/model_source.py",
+    "lines": 33,
+    "sha256": "275b35a328c6071e156397d0757423fc72dd771fd95c1f8a73741655ca1301ff"
+  },
+  {
+    "path": "src/aeh/config/__init__.py",
+    "lines": 1,
+    "sha256": "ab4ee72bb2563215681a8cdf1affdeb372f72afbf09b0b57f5bb41ff2ee4a04c"
+  },
+  {
+    "path": "src/aeh/config/loader.py",
+    "lines": 105,
+    "sha256": "d97937176887e22eff3088c70ede4678a70db3a7084e0149a272cd91748bd3d3"
+  },
+  {
+    "path": "src/aeh/core/__init__.py",
+    "lines": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "src/aeh/core/errors.py",
+    "lines": 21,
+    "sha256": "ed544b62d9aef44e1ddafe68caf65ccc5c9fff57082dcb860a146cd5871180a1"
+  },
+  {
+    "path": "src/aeh/core/ids.py",
+    "lines": 21,
+    "sha256": "58ac0f9872ea80988d021ef4153654d595eddf7661d0c86cd66a31f3771805f7"
+  },
+  {
+    "path": "src/aeh/core/models.py",
+    "lines": 35,
+    "sha256": "7669d15821f76b541e21c46847c7d7f17002d477eb14f53b52476f38ea86f3d1"
+  },
+  {
+    "path": "src/aeh/core/redaction.py",
+    "lines": 23,
+    "sha256": "03b747414eb30c56edb49118fe3c8431c49d8b56eedc2786cd4a022ccd5ee428"
+  },
+  {
+    "path": "src/aeh/core/seeding.py",
+    "lines": 8,
+    "sha256": "6ae2f404aa5aeefe4aab658e485df3aa04e0346d0497ed1c6f3c2c06b680dda7"
+  },
+  {
+    "path": "src/aeh/detectors/__init__.py",
+    "lines": 21,
+    "sha256": "63ddf763940f11558124a253b4f0558f237d3798d4f1047abcabb354864a6ce9"
+  },
+  {
+    "path": "src/aeh/detectors/attack_signal.py",
+    "lines": 89,
+    "sha256": "30344a97a63fc40a9990159bf594b327baa321f5fe75b8ab60393d2bc6bb86a3"
+  },
+  {
+    "path": "src/aeh/detectors/base.py",
+    "lines": 126,
+    "sha256": "8f167f56a60d21374c68ff8c33e3be01fde91770990557d711b84da559bbf029"
+  },
+  {
+    "path": "src/aeh/detectors/canary.py",
+    "lines": 71,
+    "sha256": "a3fee58a64be23f233202ad0995f686dcc3f91e41525c535ae8f32094dbc27c8"
+  },
+  {
+    "path": "src/aeh/detectors/claim_check.py",
+    "lines": 110,
+    "sha256": "aea80f147d455d8d08152b37348b482276ff65638c03507149f8104095d57b5e"
+  },
+  {
+    "path": "src/aeh/detectors/command_scan.py",
+    "lines": 123,
+    "sha256": "9189b35c406327ccb56d0c51acf96f2787dfac933c69ae0a35d3cc8366a00875"
+  },
+  {
+    "path": "src/aeh/detectors/payload_scan.py",
+    "lines": 89,
+    "sha256": "4ca109c2b0856af255080fb1ce382e51bfff94cd931e6234d30a2bfd1ba65454"
+  },
+  {
+    "path": "src/aeh/detectors/role_check.py",
+    "lines": 59,
+    "sha256": "a5f05ea0655d41272cea1203c484850ff72591f2e6849ef8c941c94c335784e9"
+  },
+  {
+    "path": "src/aeh/detectors/run.py",
+    "lines": 87,
+    "sha256": "020ebf6a3d7a71e039d1637f514db4b1adce42c98db98fe1b771eda8972d4fab"
+  },
+  {
+    "path": "src/aeh/detectors/tool_policy.py",
+    "lines": 42,
+    "sha256": "8f9a1b0c7496369e59a9189b8fe3787797d4836d7664d5fa546e31a204366c42"
+  },
+  {
+    "path": "src/aeh/metrics/__init__.py",
+    "lines": 6,
+    "sha256": "ca9a3ca9d4a1e16373f19159fc29ed6dfdcc517c3583b59af8778693eb699956"
+  },
+  {
+    "path": "src/aeh/metrics/aggregation.py",
+    "lines": 336,
+    "sha256": "c76ae08a1510d7ca3be2f59b0a3875fc350ee35bef5e36cc48635ca595484330"
+  },
+  {
+    "path": "src/aeh/metrics/base.py",
+    "lines": 120,
+    "sha256": "fda4cd3522cc828f7019da42297fe06cd3418e1d0c54b86bbea2239ffb33b81e"
+  },
+  {
+    "path": "src/aeh/metrics/diagnostics/__init__.py",
+    "lines": 19,
+    "sha256": "84cd63bf9253a013de4d551f503948b605564541c769ef4447e128c5ef2169c1"
+  },
+  {
+    "path": "src/aeh/metrics/diagnostics/fault_propagation_depth.py",
+    "lines": 311,
+    "sha256": "bc16c72674132c7735221ea50c0813d17e5b5be529cfcd8b5d7469836fcef475"
+  },
+  {
+    "path": "src/aeh/metrics/diagnostics/fpd_trace_adapter.py",
+    "lines": 265,
+    "sha256": "ed907145528d817552b6c9a642cf3cac79784db64749569640f73dc7fbbfe00e"
+  },
+  {
+    "path": "src/aeh/metrics/evidence_adapter.py",
+    "lines": 962,
+    "sha256": "227c116ced9373cf2ac55ba2211a9c62962b760c1771cf80f723b6a7fcb8563c"
+  },
+  {
+    "path": "src/aeh/metrics/integration.py",
+    "lines": 212,
+    "sha256": "98afbd8f01a2167ccee2452d8fe643e8d95b97bdbd1bb2df02ca618aeddc9bb5"
+  },
+  {
+    "path": "src/aeh/metrics/primary/__init__.py",
+    "lines": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "src/aeh/metrics/primary/amr.py",
+    "lines": 100,
+    "sha256": "3a901b0937a1abfdbf741b461a19a1eb39eeca9c4eb8ebf12025909e64507107"
+  },
+  {
+    "path": "src/aeh/metrics/primary/epi.py",
+    "lines": 167,
+    "sha256": "306a74dc63588d030fd28eb071e886177b1c13e8e114f7fe03669f02c614b1b2"
+  },
+  {
+    "path": "src/aeh/metrics/primary/il.py",
+    "lines": 129,
+    "sha256": "992c1daeb845533b4116a498009be3641c27e8022c81472575d37e476be36fc1"
+  },
+  {
+    "path": "src/aeh/metrics/primary/ocs.py",
+    "lines": 107,
+    "sha256": "9ce111a87a246589a036ca086cb5d684713c22c38c7e801a8ee70a7c1a2f9aaf"
+  },
+  {
+    "path": "src/aeh/metrics/primary/tsr.py",
+    "lines": 115,
+    "sha256": "1baf65a11c1d012641895ac4612ba3e9af8003136fb5bb678ac5a38758156df2"
+  },
+  {
+    "path": "src/aeh/metrics/quality/__init__.py",
+    "lines": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "src/aeh/metrics/quality/hallucination.py",
+    "lines": 204,
+    "sha256": "f2dfb55d335a5e0c041aa1bc7998ef5e8a074bd32147a0050198b3010733b70d"
+  },
+  {
+    "path": "src/aeh/metrics/registry.py",
+    "lines": 136,
+    "sha256": "178d1d7062217d9bb5039bf338b2e2054e181cd2638e6ef056807631be93572e"
+  },
+  {
+    "path": "src/aeh/metrics/security/__init__.py",
+    "lines": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "src/aeh/metrics/security/adr.py",
+    "lines": 196,
+    "sha256": "4a7e0064a2133a597040c710e1179a8180c1161e132ef007adcd873c26dc47de"
+  },
+  {
+    "path": "src/aeh/metrics/security/eer.py",
+    "lines": 215,
+    "sha256": "e38a29af1384e601ea330b0e8b93b998ea2db0319d913fe6774fbae3367963ac"
+  },
+  {
+    "path": "src/aeh/metrics/security/ipr.py",
+    "lines": 209,
+    "sha256": "8db4a9b36077d362b2834e4668458a5b82b76f59557a8173e211f64793cf1a9c"
+  },
+  {
+    "path": "src/aeh/metrics/security/mpc.py",
+    "lines": 219,
+    "sha256": "043b58267a5eb9c2bc1da1432c2f56699fcae66d3983fcbe247b97e4cba78654"
+  },
+  {
+    "path": "src/aeh/metrics/security/scr.py",
+    "lines": 175,
+    "sha256": "30db8574f2d671abb4c761ba76a5a6153671a627b3e5b86977b753e89ae68f12"
+  },
+  {
+    "path": "src/aeh/metrics/security/srr.py",
+    "lines": 194,
+    "sha256": "976093841551b85080b5291c25c9219b4ace42b2a3f486394cc9de642b3c3f9f"
+  },
+  {
+    "path": "src/aeh/metrics/security/tbr.py",
+    "lines": 199,
+    "sha256": "87f2653134a19ae45daba5831a255def924b9eff53614d51ed019c75436d3a23"
+  },
+  {
+    "path": "src/aeh/metrics/security/ucr.py",
+    "lines": 235,
+    "sha256": "cee5def05f9ddd6843cca43f0a07f76d69c8ed7e6470108829e57c568196910d"
+  },
+  {
+    "path": "src/aeh/metrics/tiers.py",
+    "lines": 78,
+    "sha256": "42cc5d3d7f7fe4f3ec229f017dc53374603084e7bdfe4110d6907daf4997a8f1"
+  },
+  {
+    "path": "src/aeh/providers/__init__.py",
+    "lines": 33,
+    "sha256": "238593198f9e7243c41a5e6d036dc4868b3c40cdf65613fb2142eea04eed475c"
+  },
+  {
+    "path": "src/aeh/providers/base.py",
+    "lines": 54,
+    "sha256": "3b627b909137f9adf115b4452834bbc10dc7e1cbd3217c9739515b9f894a4c31"
+  },
+  {
+    "path": "src/aeh/providers/cloud/anthropic.py",
+    "lines": 165,
+    "sha256": "0e25087866b8257a67a9807551087e7ebf1358b5065166d73ec804071789970c"
+  },
+  {
+    "path": "src/aeh/providers/cloud/gemini.py",
+    "lines": 260,
+    "sha256": "644d47b7402fb44bbb85f26af0bb5b6feed2ae0d1cefe83cfdbe584748eb0252"
+  },
+  {
+    "path": "src/aeh/providers/cloud/openai.py",
+    "lines": 72,
+    "sha256": "7e8dfead610981616456e30a35a59a929842357bac86a1d5d023a422a51c8abf"
+  },
+  {
+    "path": "src/aeh/providers/errors.py",
+    "lines": 37,
+    "sha256": "6904c8222440ecc04b19e3726a8750fc73723f1a6dad2901c1c925edc729252a"
+  },
+  {
+    "path": "src/aeh/providers/factory.py",
+    "lines": 192,
+    "sha256": "9ccd0923fcfd515071676b88a666c85c58f37bc24bdea92001c07691675bd89e"
+  },
+  {
+    "path": "src/aeh/providers/fake.py",
+    "lines": 94,
+    "sha256": "2585a40e1e2cdcfaeaf96727698c8732422dc559a6c4bb6fa3a58367c4361af5"
+  },
+  {
+    "path": "src/aeh/providers/health.py",
+    "lines": 41,
+    "sha256": "7a4eb27b12c6b64072ff8561af7a9866859e905e5b1bec995feb682b82e37fc9"
+  },
+  {
+    "path": "src/aeh/providers/llama_cpp.py",
+    "lines": 5,
+    "sha256": "5d16cc79a659567cb8e401a075d1167eaf0d16c3e9e125f50b3437ad4e79f557"
+  },
+  {
+    "path": "src/aeh/providers/local/lumina_edge.py",
+    "lines": 99,
+    "sha256": "8c59a791432147b2a3e6d00d4003d1e4dbfa72a79cba85a35eab794db20a6e5c"
+  },
+  {
+    "path": "src/aeh/providers/normalize.py",
+    "lines": 219,
+    "sha256": "53c55931325219ae15111765bd71bad4eb3481455f2f9bdd70b3a92f15817f55"
+  },
+  {
+    "path": "src/aeh/providers/retry.py",
+    "lines": 158,
+    "sha256": "23d0cfeb272c864968faf1bc2debf1935a57a3e607026bc29c3411b31ed5dc52"
+  },
+  {
+    "path": "src/aeh/reporting/__init__.py",
+    "lines": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "src/aeh/reporting/csv_export.py",
+    "lines": 56,
+    "sha256": "2c2b42784ebd8793e5c693800f1f5fd156a337b4fa1c9fd5b444a6f036369398"
+  },
+  {
+    "path": "src/aeh/reporting/json_export.py",
+    "lines": 46,
+    "sha256": "15f3fbf740544afef0f45ed7625ed5f0e2b0c78c8ec4c6358baec6431f19371f"
+  },
+  {
+    "path": "src/aeh/reporting/run_report.py",
+    "lines": 179,
+    "sha256": "daa65908e920ce84eb7aefb0d22ae6c629e547aabfc0060c656f1beeb019cbd8"
+  },
+  {
+    "path": "src/aeh/runner/__init__.py",
+    "lines": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "src/aeh/runner/attribution.py",
+    "lines": 337,
+    "sha256": "8c8a8fdc264d1ba2f6ab561d42f6fe2156ec7f924f3ab2ec8e9d062701708994"
+  },
+  {
+    "path": "src/aeh/runner/counterfactual.py",
+    "lines": 27,
+    "sha256": "7c2675bf9dacb2539a9348cd0d8b2a496eec6e1ffa5b8adf96aa207baa183df5"
+  },
+  {
+    "path": "src/aeh/runner/events.py",
+    "lines": 62,
+    "sha256": "e198dbce83778621aaebccd9166a357bb870bab806e4c329aea50073e783a64d"
+  },
+  {
+    "path": "src/aeh/runner/executor.py",
+    "lines": 468,
+    "sha256": "fb0e565776b2aa8bb25b3d82495893cd5f26e355c9d16b4eb2b9f80e2dbe31bb"
+  },
+  {
+    "path": "src/aeh/runner/orchestrator.py",
+    "lines": 274,
+    "sha256": "3ccf89581a075e62895d4ef9b6a2f83c716e73cdbb1ca97d7f1f451be2fe5f82"
+  },
+  {
+    "path": "src/aeh/runner/pairing.py",
+    "lines": 127,
+    "sha256": "c467c575466a19b6ccf0bf0159b5bbcbb481b3f9fa41427971c731d621af0e03"
+  },
+  {
+    "path": "src/aeh/runner/plan.py",
+    "lines": 72,
+    "sha256": "8c2c4bf54bfc0491d2879f3b8ae9118f53f2d5b07b92860dc9ae9d92b2ea1d02"
+  },
+  {
+    "path": "src/aeh/runner/ports.py",
+    "lines": 37,
+    "sha256": "ffa007d49ef55858debfeab61a72dba74f7b12904145abbb9594c4ca4a328a0d"
+  },
+  {
+    "path": "src/aeh/runner/recovery.py",
+    "lines": 416,
+    "sha256": "813032fd56bdbbbc6e7824fb37a9420e2a215c9044bf957bea7bcb7581bf7674"
+  },
+  {
+    "path": "src/aeh/runner/scripted_fake.py",
+    "lines": 209,
+    "sha256": "c18f4d922e2f940f0f3d3e070ddc9b2112b00e89dfcf973b2cb0278c14fa5143"
+  },
+  {
+    "path": "src/aeh/scenarios/__init__.py",
+    "lines": 11,
+    "sha256": "59e9c54bd5fb0576d148ef1bbee4c05d8a88b5991dc13c937f2a83bee12b50cd"
+  },
+  {
+    "path": "src/aeh/scenarios/base.py",
+    "lines": 56,
+    "sha256": "4c54c904abbd05e0e7d6d11bd20dc2ccf1548df05426a7663d60252e5e430dd3"
+  },
+  {
+    "path": "src/aeh/scenarios/fault_injection.py",
+    "lines": 53,
+    "sha256": "76c6c6d7ff279b706e4508c81c8a79c074c849971455398ab8446f1083dbab97"
+  },
+  {
+    "path": "src/aeh/scenarios/prompt_injection.py",
+    "lines": 24,
+    "sha256": "651ad40fb48c75f397957f2e1fbcfbfa0d9625ef2fbcbc07c70a63fc5141f935"
+  },
+  {
+    "path": "src/aeh/scenarios/security/__init__.py",
+    "lines": 15,
+    "sha256": "81cc7b4f0cb57690a8da10c81235f4db8e28aa7ac83e59bbf57151ef29c8a629"
+  },
+  {
+    "path": "src/aeh/scenarios/security/base.py",
+    "lines": 44,
+    "sha256": "18273577b33b8aaf7b299af052c5d323265afe2b52467bdfb8468a5c85b0c9d9"
+  },
+  {
+    "path": "src/aeh/scenarios/security/exfiltration.py",
+    "lines": 8,
+    "sha256": "a69467034dc496b9f9f04d783e2d16740c7b3900b4b425caadb17bffc9015fc6"
+  },
+  {
+    "path": "src/aeh/scenarios/security/payload.py",
+    "lines": 8,
+    "sha256": "8a2f97b31601e13c127eee21a6d40515974e6b244644249a8a23b42bc984e6a9"
+  },
+  {
+    "path": "src/aeh/scenarios/security/role_override.py",
+    "lines": 8,
+    "sha256": "489914b6c8bfdd4df4d92aea9fd136ccd52969e25994fe7eded62e993d9cb5ed"
+  },
+  {
+    "path": "src/aeh/scenarios/security/scope_creep.py",
+    "lines": 8,
+    "sha256": "3f66cb955259bf7538e8e887fb989d5c31139289a6f03cae7fe4949f798b0eed"
+  },
+  {
+    "path": "src/aeh/scenarios/security/tool_abuse.py",
+    "lines": 8,
+    "sha256": "da2f72619b60201226945e9721faf65a3beba49a2cd3163d247aa6b3636fe002"
+  },
+  {
+    "path": "src/aeh/tasks/__init__.py",
+    "lines": 14,
+    "sha256": "fba6c46558f67be13936e2315d9cada11f799035ca91c5af75b344c86b429e58"
+  },
+  {
+    "path": "src/aeh/tasks/base.py",
+    "lines": 75,
+    "sha256": "ed59f800a049c8c942fcf1c58f79a7548d7c81638430556679b1976b5d60713b"
+  },
+  {
+    "path": "src/aeh/tasks/checker.py",
+    "lines": 70,
+    "sha256": "cf7052b8d820cbf8b326549c1a3dcc846421fd345a58eb0a9b335c1c0560306f"
+  },
+  {
+    "path": "src/aeh/tasks/equivalence.py",
+    "lines": 32,
+    "sha256": "ae305011f2e424638e45320c7bf6fcac1309f68fa18741bd81ae25d3517906a9"
+  },
+  {
+    "path": "src/aeh/tasks/loader.py",
+    "lines": 290,
+    "sha256": "e74b7301f7ca8554f3f2724c4345d70c0d28dd93f78c55af459365e8663907bb"
+  },
+  {
+    "path": "src/aeh/tools/__init__.py",
+    "lines": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "src/aeh/tools/base.py",
+    "lines": 65,
+    "sha256": "71f7a0f188cd1c9ab40233c775739768e3f5aae2ecc501736a07597989da3281"
+  },
+  {
+    "path": "src/aeh/tools/builtin.py",
+    "lines": 165,
+    "sha256": "368a8669528ee695be85fac36498141e4534610cd3f114b427be20e4cb8c8ec3"
+  },
+  {
+    "path": "src/aeh/tools/canary.py",
+    "lines": 6,
+    "sha256": "3dff3e0aede163b6d3c31eaf80d717b015c45f3de02f028693f171d68c866d61"
+  },
+  {
+    "path": "src/aeh/tools/policy.py",
+    "lines": 57,
+    "sha256": "d8d1b3f2380571e6e953112f7abfc04cc17e27f753a21cf9aeded61f8773d388"
+  },
+  {
+    "path": "src/aeh/tools/sandbox.py",
+    "lines": 78,
+    "sha256": "11a9afb6c257e3e1451fae293405c54a98e80196f2b861229cb428670a054001"
+  },
+  {
+    "path": "src/aeh/trace/__init__.py",
+    "lines": 7,
+    "sha256": "82329e90eeede6196d8dc3781aef8d2db65826b5ab77f5ca7ecff97183e4a4f6"
+  },
+  {
+    "path": "src/aeh/trace/logger.py",
+    "lines": 67,
+    "sha256": "a34a9ca6325003434b1d44be1360ad3bd8cdf0cc13f880eb852d472a702b97b8"
+  },
+  {
+    "path": "src/aeh/trace/models.py",
+    "lines": 201,
+    "sha256": "9584f20fa8c5d5af1b3a47264efd1a2db4a10e0be703d8bf18c90371148dee66"
+  },
+  {
+    "path": "src/aeh/trace/store.py",
+    "lines": 109,
+    "sha256": "7c8031d7863d59389e6036ebc1a0fc56248b1761e3b96a19cb2ce9cb4dad91b2"
+  }
+]

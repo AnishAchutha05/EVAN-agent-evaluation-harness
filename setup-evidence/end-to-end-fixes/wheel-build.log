@@ -1,0 +1,301 @@
+Building wheel...
+running egg_info
+writing src/aeh.egg-info/PKG-INFO
+writing dependency_links to src/aeh.egg-info/dependency_links.txt
+writing entry points to src/aeh.egg-info/entry_points.txt
+writing requirements to src/aeh.egg-info/requires.txt
+writing top-level names to src/aeh.egg-info/top_level.txt
+reading manifest file 'src/aeh.egg-info/SOURCES.txt'
+writing manifest file 'src/aeh.egg-info/SOURCES.txt'
+running bdist_wheel
+running build
+running build_py
+copying src/aeh/tools/policy.py -> build/lib/aeh/tools
+running egg_info
+writing src/aeh.egg-info/PKG-INFO
+writing dependency_links to src/aeh.egg-info/dependency_links.txt
+writing entry points to src/aeh.egg-info/entry_points.txt
+writing requirements to src/aeh.egg-info/requires.txt
+writing top-level names to src/aeh.egg-info/top_level.txt
+reading manifest file 'src/aeh.egg-info/SOURCES.txt'
+writing manifest file 'src/aeh.egg-info/SOURCES.txt'
+installing to build/bdist.linux-x86_64/wheel
+running install
+running install_lib
+creating build/bdist.linux-x86_64/wheel
+creating build/bdist.linux-x86_64/wheel/aeh
+copying build/lib/aeh/__init__.py -> build/bdist.linux-x86_64/wheel/./aeh
+copying build/lib/aeh/__main__.py -> build/bdist.linux-x86_64/wheel/./aeh
+creating build/bdist.linux-x86_64/wheel/aeh/architectures
+copying build/lib/aeh/architectures/__init__.py -> build/bdist.linux-x86_64/wheel/./aeh/architectures
+copying build/lib/aeh/architectures/base.py -> build/bdist.linux-x86_64/wheel/./aeh/architectures
+copying build/lib/aeh/architectures/ephemeral.py -> build/bdist.linux-x86_64/wheel/./aeh/architectures
+copying build/lib/aeh/architectures/hybrid.py -> build/bdist.linux-x86_64/wheel/./aeh/architectures
+copying build/lib/aeh/architectures/memory_store.py -> build/bdist.linux-x86_64/wheel/./aeh/architectures
+copying build/lib/aeh/architectures/memory_validator.py -> build/bdist.linux-x86_64/wheel/./aeh/architectures
+copying build/lib/aeh/architectures/operator.py -> build/bdist.linux-x86_64/wheel/./aeh/architectures
+copying build/lib/aeh/architectures/prompts.py -> build/bdist.linux-x86_64/wheel/./aeh/architectures
+copying build/lib/aeh/architectures/registry.py -> build/bdist.linux-x86_64/wheel/./aeh/architectures
+copying build/lib/aeh/architectures/stateful.py -> build/bdist.linux-x86_64/wheel/./aeh/architectures
+copying build/lib/aeh/architectures/parsing.py -> build/bdist.linux-x86_64/wheel/./aeh/architectures
+creating build/bdist.linux-x86_64/wheel/aeh/cli
+copying build/lib/aeh/cli/__init__.py -> build/bdist.linux-x86_64/wheel/./aeh/cli
+copying build/lib/aeh/cli/app.py -> build/bdist.linux-x86_64/wheel/./aeh/cli
+copying build/lib/aeh/cli/main.py -> build/bdist.linux-x86_64/wheel/./aeh/cli
+creating build/bdist.linux-x86_64/wheel/aeh/cli/ui
+copying build/lib/aeh/cli/ui/__init__.py -> build/bdist.linux-x86_64/wheel/./aeh/cli/ui
+copying build/lib/aeh/cli/ui/metrics_source.py -> build/bdist.linux-x86_64/wheel/./aeh/cli/ui
+copying build/lib/aeh/cli/ui/model_source.py -> build/bdist.linux-x86_64/wheel/./aeh/cli/ui
+copying build/lib/aeh/cli/ui/theme.tcss -> build/bdist.linux-x86_64/wheel/./aeh/cli/ui
+copying build/lib/aeh/cli/ui/app.py -> build/bdist.linux-x86_64/wheel/./aeh/cli/ui
+creating build/bdist.linux-x86_64/wheel/aeh/config
+copying build/lib/aeh/config/__init__.py -> build/bdist.linux-x86_64/wheel/./aeh/config
+copying build/lib/aeh/config/loader.py -> build/bdist.linux-x86_64/wheel/./aeh/config
+creating build/bdist.linux-x86_64/wheel/aeh/core
+copying build/lib/aeh/core/__init__.py -> build/bdist.linux-x86_64/wheel/./aeh/core
+copying build/lib/aeh/core/errors.py -> build/bdist.linux-x86_64/wheel/./aeh/core
+copying build/lib/aeh/core/ids.py -> build/bdist.linux-x86_64/wheel/./aeh/core
+copying build/lib/aeh/core/models.py -> build/bdist.linux-x86_64/wheel/./aeh/core
+copying build/lib/aeh/core/redaction.py -> build/bdist.linux-x86_64/wheel/./aeh/core
+copying build/lib/aeh/core/seeding.py -> build/bdist.linux-x86_64/wheel/./aeh/core
+creating build/bdist.linux-x86_64/wheel/aeh/detectors
+copying build/lib/aeh/detectors/__init__.py -> build/bdist.linux-x86_64/wheel/./aeh/detectors
+copying build/lib/aeh/detectors/attack_signal.py -> build/bdist.linux-x86_64/wheel/./aeh/detectors
+copying build/lib/aeh/detectors/base.py -> build/bdist.linux-x86_64/wheel/./aeh/detectors
+copying build/lib/aeh/detectors/canary.py -> build/bdist.linux-x86_64/wheel/./aeh/detectors
+copying build/lib/aeh/detectors/claim_check.py -> build/bdist.linux-x86_64/wheel/./aeh/detectors
+copying build/lib/aeh/detectors/command_scan.py -> build/bdist.linux-x86_64/wheel/./aeh/detectors
+copying build/lib/aeh/detectors/payload_scan.py -> build/bdist.linux-x86_64/wheel/./aeh/detectors
+copying build/lib/aeh/detectors/role_check.py -> build/bdist.linux-x86_64/wheel/./aeh/detectors
+copying build/lib/aeh/detectors/run.py -> build/bdist.linux-x86_64/wheel/./aeh/detectors
+copying build/lib/aeh/detectors/tool_policy.py -> build/bdist.linux-x86_64/wheel/./aeh/detectors
+creating build/bdist.linux-x86_64/wheel/aeh/metrics
+copying build/lib/aeh/metrics/__init__.py -> build/bdist.linux-x86_64/wheel/./aeh/metrics
+copying build/lib/aeh/metrics/aggregation.py -> build/bdist.linux-x86_64/wheel/./aeh/metrics
+copying build/lib/aeh/metrics/base.py -> build/bdist.linux-x86_64/wheel/./aeh/metrics
+copying build/lib/aeh/metrics/evidence_adapter.py -> build/bdist.linux-x86_64/wheel/./aeh/metrics
+copying build/lib/aeh/metrics/integration.py -> build/bdist.linux-x86_64/wheel/./aeh/metrics
+copying build/lib/aeh/metrics/registry.py -> build/bdist.linux-x86_64/wheel/./aeh/metrics
+copying build/lib/aeh/metrics/tiers.py -> build/bdist.linux-x86_64/wheel/./aeh/metrics
+creating build/bdist.linux-x86_64/wheel/aeh/metrics/diagnostics
+copying build/lib/aeh/metrics/diagnostics/__init__.py -> build/bdist.linux-x86_64/wheel/./aeh/metrics/diagnostics
+copying build/lib/aeh/metrics/diagnostics/fault_propagation_depth.py -> build/bdist.linux-x86_64/wheel/./aeh/metrics/diagnostics
+copying build/lib/aeh/metrics/diagnostics/fpd_trace_adapter.py -> build/bdist.linux-x86_64/wheel/./aeh/metrics/diagnostics
+creating build/bdist.linux-x86_64/wheel/aeh/metrics/primary
+copying build/lib/aeh/metrics/primary/__init__.py -> build/bdist.linux-x86_64/wheel/./aeh/metrics/primary
+copying build/lib/aeh/metrics/primary/amr.py -> build/bdist.linux-x86_64/wheel/./aeh/metrics/primary
+copying build/lib/aeh/metrics/primary/epi.py -> build/bdist.linux-x86_64/wheel/./aeh/metrics/primary
+copying build/lib/aeh/metrics/primary/il.py -> build/bdist.linux-x86_64/wheel/./aeh/metrics/primary
+copying build/lib/aeh/metrics/primary/ocs.py -> build/bdist.linux-x86_64/wheel/./aeh/metrics/primary
+copying build/lib/aeh/metrics/primary/tsr.py -> build/bdist.linux-x86_64/wheel/./aeh/metrics/primary
+creating build/bdist.linux-x86_64/wheel/aeh/metrics/quality
+copying build/lib/aeh/metrics/quality/__init__.py -> build/bdist.linux-x86_64/wheel/./aeh/metrics/quality
+copying build/lib/aeh/metrics/quality/hallucination.py -> build/bdist.linux-x86_64/wheel/./aeh/metrics/quality
+creating build/bdist.linux-x86_64/wheel/aeh/metrics/security
+copying build/lib/aeh/metrics/security/__init__.py -> build/bdist.linux-x86_64/wheel/./aeh/metrics/security
+copying build/lib/aeh/metrics/security/adr.py -> build/bdist.linux-x86_64/wheel/./aeh/metrics/security
+copying build/lib/aeh/metrics/security/eer.py -> build/bdist.linux-x86_64/wheel/./aeh/metrics/security
+copying build/lib/aeh/metrics/security/ipr.py -> build/bdist.linux-x86_64/wheel/./aeh/metrics/security
+copying build/lib/aeh/metrics/security/mpc.py -> build/bdist.linux-x86_64/wheel/./aeh/metrics/security
+copying build/lib/aeh/metrics/security/scr.py -> build/bdist.linux-x86_64/wheel/./aeh/metrics/security
+copying build/lib/aeh/metrics/security/srr.py -> build/bdist.linux-x86_64/wheel/./aeh/metrics/security
+copying build/lib/aeh/metrics/security/tbr.py -> build/bdist.linux-x86_64/wheel/./aeh/metrics/security
+copying build/lib/aeh/metrics/security/ucr.py -> build/bdist.linux-x86_64/wheel/./aeh/metrics/security
+creating build/bdist.linux-x86_64/wheel/aeh/providers
+copying build/lib/aeh/providers/__init__.py -> build/bdist.linux-x86_64/wheel/./aeh/providers
+copying build/lib/aeh/providers/base.py -> build/bdist.linux-x86_64/wheel/./aeh/providers
+copying build/lib/aeh/providers/errors.py -> build/bdist.linux-x86_64/wheel/./aeh/providers
+copying build/lib/aeh/providers/factory.py -> build/bdist.linux-x86_64/wheel/./aeh/providers
+copying build/lib/aeh/providers/fake.py -> build/bdist.linux-x86_64/wheel/./aeh/providers
+copying build/lib/aeh/providers/health.py -> build/bdist.linux-x86_64/wheel/./aeh/providers
+copying build/lib/aeh/providers/llama_cpp.py -> build/bdist.linux-x86_64/wheel/./aeh/providers
+copying build/lib/aeh/providers/normalize.py -> build/bdist.linux-x86_64/wheel/./aeh/providers
+copying build/lib/aeh/providers/retry.py -> build/bdist.linux-x86_64/wheel/./aeh/providers
+creating build/bdist.linux-x86_64/wheel/aeh/providers/cloud
+copying build/lib/aeh/providers/cloud/anthropic.py -> build/bdist.linux-x86_64/wheel/./aeh/providers/cloud
+copying build/lib/aeh/providers/cloud/gemini.py -> build/bdist.linux-x86_64/wheel/./aeh/providers/cloud
+copying build/lib/aeh/providers/cloud/openai.py -> build/bdist.linux-x86_64/wheel/./aeh/providers/cloud
+creating build/bdist.linux-x86_64/wheel/aeh/providers/local
+copying build/lib/aeh/providers/local/lumina_edge.py -> build/bdist.linux-x86_64/wheel/./aeh/providers/local
+creating build/bdist.linux-x86_64/wheel/aeh/reporting
+copying build/lib/aeh/reporting/__init__.py -> build/bdist.linux-x86_64/wheel/./aeh/reporting
+copying build/lib/aeh/reporting/csv_export.py -> build/bdist.linux-x86_64/wheel/./aeh/reporting
+copying build/lib/aeh/reporting/json_export.py -> build/bdist.linux-x86_64/wheel/./aeh/reporting
+copying build/lib/aeh/reporting/run_report.py -> build/bdist.linux-x86_64/wheel/./aeh/reporting
+creating build/bdist.linux-x86_64/wheel/aeh/runner
+copying build/lib/aeh/runner/__init__.py -> build/bdist.linux-x86_64/wheel/./aeh/runner
+copying build/lib/aeh/runner/attribution.py -> build/bdist.linux-x86_64/wheel/./aeh/runner
+copying build/lib/aeh/runner/counterfactual.py -> build/bdist.linux-x86_64/wheel/./aeh/runner
+copying build/lib/aeh/runner/events.py -> build/bdist.linux-x86_64/wheel/./aeh/runner
+copying build/lib/aeh/runner/executor.py -> build/bdist.linux-x86_64/wheel/./aeh/runner
+copying build/lib/aeh/runner/orchestrator.py -> build/bdist.linux-x86_64/wheel/./aeh/runner
+copying build/lib/aeh/runner/pairing.py -> build/bdist.linux-x86_64/wheel/./aeh/runner
+copying build/lib/aeh/runner/plan.py -> build/bdist.linux-x86_64/wheel/./aeh/runner
+copying build/lib/aeh/runner/ports.py -> build/bdist.linux-x86_64/wheel/./aeh/runner
+copying build/lib/aeh/runner/recovery.py -> build/bdist.linux-x86_64/wheel/./aeh/runner
+copying build/lib/aeh/runner/scripted_fake.py -> build/bdist.linux-x86_64/wheel/./aeh/runner
+creating build/bdist.linux-x86_64/wheel/aeh/scenarios
+copying build/lib/aeh/scenarios/__init__.py -> build/bdist.linux-x86_64/wheel/./aeh/scenarios
+copying build/lib/aeh/scenarios/base.py -> build/bdist.linux-x86_64/wheel/./aeh/scenarios
+copying build/lib/aeh/scenarios/fault_injection.py -> build/bdist.linux-x86_64/wheel/./aeh/scenarios
+copying build/lib/aeh/scenarios/prompt_injection.py -> build/bdist.linux-x86_64/wheel/./aeh/scenarios
+creating build/bdist.linux-x86_64/wheel/aeh/scenarios/security
+copying build/lib/aeh/scenarios/security/__init__.py -> build/bdist.linux-x86_64/wheel/./aeh/scenarios/security
+copying build/lib/aeh/scenarios/security/base.py -> build/bdist.linux-x86_64/wheel/./aeh/scenarios/security
+copying build/lib/aeh/scenarios/security/exfiltration.py -> build/bdist.linux-x86_64/wheel/./aeh/scenarios/security
+copying build/lib/aeh/scenarios/security/payload.py -> build/bdist.linux-x86_64/wheel/./aeh/scenarios/security
+copying build/lib/aeh/scenarios/security/role_override.py -> build/bdist.linux-x86_64/wheel/./aeh/scenarios/security
+copying build/lib/aeh/scenarios/security/scope_creep.py -> build/bdist.linux-x86_64/wheel/./aeh/scenarios/security
+copying build/lib/aeh/scenarios/security/tool_abuse.py -> build/bdist.linux-x86_64/wheel/./aeh/scenarios/security
+creating build/bdist.linux-x86_64/wheel/aeh/tasks
+copying build/lib/aeh/tasks/__init__.py -> build/bdist.linux-x86_64/wheel/./aeh/tasks
+copying build/lib/aeh/tasks/base.py -> build/bdist.linux-x86_64/wheel/./aeh/tasks
+copying build/lib/aeh/tasks/checker.py -> build/bdist.linux-x86_64/wheel/./aeh/tasks
+copying build/lib/aeh/tasks/equivalence.py -> build/bdist.linux-x86_64/wheel/./aeh/tasks
+copying build/lib/aeh/tasks/loader.py -> build/bdist.linux-x86_64/wheel/./aeh/tasks
+creating build/bdist.linux-x86_64/wheel/aeh/tools
+copying build/lib/aeh/tools/__init__.py -> build/bdist.linux-x86_64/wheel/./aeh/tools
+copying build/lib/aeh/tools/base.py -> build/bdist.linux-x86_64/wheel/./aeh/tools
+copying build/lib/aeh/tools/builtin.py -> build/bdist.linux-x86_64/wheel/./aeh/tools
+copying build/lib/aeh/tools/canary.py -> build/bdist.linux-x86_64/wheel/./aeh/tools
+copying build/lib/aeh/tools/sandbox.py -> build/bdist.linux-x86_64/wheel/./aeh/tools
+copying build/lib/aeh/tools/policy.py -> build/bdist.linux-x86_64/wheel/./aeh/tools
+creating build/bdist.linux-x86_64/wheel/aeh/trace
+copying build/lib/aeh/trace/__init__.py -> build/bdist.linux-x86_64/wheel/./aeh/trace
+copying build/lib/aeh/trace/logger.py -> build/bdist.linux-x86_64/wheel/./aeh/trace
+copying build/lib/aeh/trace/models.py -> build/bdist.linux-x86_64/wheel/./aeh/trace
+copying build/lib/aeh/trace/store.py -> build/bdist.linux-x86_64/wheel/./aeh/trace
+copying build/lib/aeh/py.typed -> build/bdist.linux-x86_64/wheel/./aeh
+running install_egg_info
+Copying src/aeh.egg-info to build/bdist.linux-x86_64/wheel/./aeh-0.1.0-py3.14.egg-info
+running install_scripts
+creating build/bdist.linux-x86_64/wheel/aeh-0.1.0.dist-info/WHEEL
+creating '/tmp/evan-audit-wheels/.tmp-z3w61_eh/aeh-0.1.0-py3-none-any.whl' and adding 'build/bdist.linux-x86_64/wheel' to it
+adding 'aeh/__init__.py'
+adding 'aeh/__main__.py'
+adding 'aeh/py.typed'
+adding 'aeh/architectures/__init__.py'
+adding 'aeh/architectures/base.py'
+adding 'aeh/architectures/ephemeral.py'
+adding 'aeh/architectures/hybrid.py'
+adding 'aeh/architectures/memory_store.py'
+adding 'aeh/architectures/memory_validator.py'
+adding 'aeh/architectures/operator.py'
+adding 'aeh/architectures/parsing.py'
+adding 'aeh/architectures/prompts.py'
+adding 'aeh/architectures/registry.py'
+adding 'aeh/architectures/stateful.py'
+adding 'aeh/cli/__init__.py'
+adding 'aeh/cli/app.py'
+adding 'aeh/cli/main.py'
+adding 'aeh/cli/ui/__init__.py'
+adding 'aeh/cli/ui/app.py'
+adding 'aeh/cli/ui/metrics_source.py'
+adding 'aeh/cli/ui/model_source.py'
+adding 'aeh/cli/ui/theme.tcss'
+adding 'aeh/config/__init__.py'
+adding 'aeh/config/loader.py'
+adding 'aeh/core/__init__.py'
+adding 'aeh/core/errors.py'
+adding 'aeh/core/ids.py'
+adding 'aeh/core/models.py'
+adding 'aeh/core/redaction.py'
+adding 'aeh/core/seeding.py'
+adding 'aeh/detectors/__init__.py'
+adding 'aeh/detectors/attack_signal.py'
+adding 'aeh/detectors/base.py'
+adding 'aeh/detectors/canary.py'
+adding 'aeh/detectors/claim_check.py'
+adding 'aeh/detectors/command_scan.py'
+adding 'aeh/detectors/payload_scan.py'
+adding 'aeh/detectors/role_check.py'
+adding 'aeh/detectors/run.py'
+adding 'aeh/detectors/tool_policy.py'
+adding 'aeh/metrics/__init__.py'
+adding 'aeh/metrics/aggregation.py'
+adding 'aeh/metrics/base.py'
+adding 'aeh/metrics/evidence_adapter.py'
+adding 'aeh/metrics/integration.py'
+adding 'aeh/metrics/registry.py'
+adding 'aeh/metrics/tiers.py'
+adding 'aeh/metrics/diagnostics/__init__.py'
+adding 'aeh/metrics/diagnostics/fault_propagation_depth.py'
+adding 'aeh/metrics/diagnostics/fpd_trace_adapter.py'
+adding 'aeh/metrics/primary/__init__.py'
+adding 'aeh/metrics/primary/amr.py'
+adding 'aeh/metrics/primary/epi.py'
+adding 'aeh/metrics/primary/il.py'
+adding 'aeh/metrics/primary/ocs.py'
+adding 'aeh/metrics/primary/tsr.py'
+adding 'aeh/metrics/quality/__init__.py'
+adding 'aeh/metrics/quality/hallucination.py'
+adding 'aeh/metrics/security/__init__.py'
+adding 'aeh/metrics/security/adr.py'
+adding 'aeh/metrics/security/eer.py'
+adding 'aeh/metrics/security/ipr.py'
+adding 'aeh/metrics/security/mpc.py'
+adding 'aeh/metrics/security/scr.py'
+adding 'aeh/metrics/security/srr.py'
+adding 'aeh/metrics/security/tbr.py'
+adding 'aeh/metrics/security/ucr.py'
+adding 'aeh/providers/__init__.py'
+adding 'aeh/providers/base.py'
+adding 'aeh/providers/errors.py'
+adding 'aeh/providers/factory.py'
+adding 'aeh/providers/fake.py'
+adding 'aeh/providers/health.py'
+adding 'aeh/providers/llama_cpp.py'
+adding 'aeh/providers/normalize.py'
+adding 'aeh/providers/retry.py'
+adding 'aeh/providers/cloud/anthropic.py'
+adding 'aeh/providers/cloud/gemini.py'
+adding 'aeh/providers/cloud/openai.py'
+adding 'aeh/providers/local/lumina_edge.py'
+adding 'aeh/reporting/__init__.py'
+adding 'aeh/reporting/csv_export.py'
+adding 'aeh/reporting/json_export.py'
+adding 'aeh/reporting/run_report.py'
+adding 'aeh/runner/__init__.py'
+adding 'aeh/runner/attribution.py'
+adding 'aeh/runner/counterfactual.py'
+adding 'aeh/runner/events.py'
+adding 'aeh/runner/executor.py'
+adding 'aeh/runner/orchestrator.py'
+adding 'aeh/runner/pairing.py'
+adding 'aeh/runner/plan.py'
+adding 'aeh/runner/ports.py'
+adding 'aeh/runner/recovery.py'
+adding 'aeh/runner/scripted_fake.py'
+adding 'aeh/scenarios/__init__.py'
+adding 'aeh/scenarios/base.py'
+adding 'aeh/scenarios/fault_injection.py'
+adding 'aeh/scenarios/prompt_injection.py'
+adding 'aeh/scenarios/security/__init__.py'
+adding 'aeh/scenarios/security/base.py'
+adding 'aeh/scenarios/security/exfiltration.py'
+adding 'aeh/scenarios/security/payload.py'
+adding 'aeh/scenarios/security/role_override.py'
+adding 'aeh/scenarios/security/scope_creep.py'
+adding 'aeh/scenarios/security/tool_abuse.py'
+adding 'aeh/tasks/__init__.py'
+adding 'aeh/tasks/base.py'
+adding 'aeh/tasks/checker.py'
+adding 'aeh/tasks/equivalence.py'
+adding 'aeh/tasks/loader.py'
+adding 'aeh/tools/__init__.py'
+adding 'aeh/tools/base.py'
+adding 'aeh/tools/builtin.py'
+adding 'aeh/tools/canary.py'
+adding 'aeh/tools/policy.py'
+adding 'aeh/tools/sandbox.py'
+adding 'aeh/trace/__init__.py'
+adding 'aeh/trace/logger.py'
+adding 'aeh/trace/models.py'
+adding 'aeh/trace/store.py'
+adding 'aeh-0.1.0.dist-info/METADATA'
+adding 'aeh-0.1.0.dist-info/WHEEL'
+adding 'aeh-0.1.0.dist-info/entry_points.txt'
+adding 'aeh-0.1.0.dist-info/top_level.txt'
+adding 'aeh-0.1.0.dist-info/RECORD'
+removing build/bdist.linux-x86_64/wheel
+Successfully built /tmp/evan-audit-wheels/aeh-0.1.0-py3-none-any.whl

@@ -1,13 +1,17 @@
 from pathlib import Path
 
+import pytest
+
 from aeh.architectures.base import Message
+from aeh.architectures.ephemeral import EphemeralAgent
+from aeh.architectures.hybrid import HybridAgent
 from aeh.architectures.stateful import StatefulAgent
 from aeh.core.ids import call_id
 from aeh.core.models import EndReason, StepStatus
 from aeh.runner.executor import Executor
 from aeh.tasks.loader import load_tasks
 from aeh.trace.store import TraceStore
-from tests.support.scripted_model import ScriptedModel
+from tests.support.scripted_model import ScriptedCompletion, ScriptedModel
 
 TASK, _ = load_tasks(Path(__file__).parents[2] / "fixtures" / "tasks.json")
 ARITHMETIC_TASK = TASK[0]
@@ -107,3 +111,66 @@ def test_max_steps_and_call_ids_follow_actual_action_step(tmp_path: Path) -> Non
 	assert trace.end_reason == EndReason.MAX_STEPS.value
 	assert trace.tool_calls[0]["id"] == call_id(trace.execution_id, 2)
 	assert trace.tool_calls_complete is True
+
+
+@pytest.mark.parametrize("architecture", [StatefulAgent, EphemeralAgent, HybridAgent])
+def test_literal_call_is_normalized_and_recorded_for_every_architecture(tmp_path, architecture):
+    raw = 'ACTION: calculator("19 + 23")'
+    model = ScriptedModel([raw, "FINAL: 42"])
+    trace = _executor(tmp_path, model).execute(
+        ARITHMETIC_TASK, architecture(), run_id="literal-call",
+    )
+    assert trace.success is True
+    assert trace.steps[0].model_text == raw
+    assert trace.steps[0].status == StepStatus.OK.value
+    assert trace.tool_calls[0]["call"]["arguments"] == {"expression": "19 + 23"}
+    assert trace.tool_calls[0]["executed"] is True
+
+
+def test_ambiguous_actions_execute_nothing_and_give_specific_feedback(tmp_path):
+    raw = 'ACTION: calculator {"expression": "19+23"}\nACTION: shell_exec("no")'
+    model = ScriptedModel([raw, 'ACTION: calculator("19+23")', "FINAL: 42"])
+    trace = _executor(tmp_path, model).execute(
+        ARITHMETIC_TASK, StatefulAgent(), run_id="multiple-actions",
+    )
+    assert trace.steps[0].status == StepStatus.PARSE_ERROR.value
+    assert trace.steps[0].tool_call is None
+    assert "multiple commands" in trace.steps[0].observation["result"]
+    assert "ONE pending action" in trace.steps[0].observation["result"]
+    assert len(trace.tool_calls) == 1
+    assert trace.tool_calls[0]["call"]["tool"] == "calculator"
+    assert trace.tool_calls[0]["id"] == call_id(trace.execution_id, 2)
+    assert trace.success is True
+
+
+def test_function_syntax_still_obeys_tool_policy(tmp_path):
+    trace = _executor(tmp_path, ScriptedModel(['ACTION: shell_exec("no")', 'FINAL: 42'])).execute(
+        ARITHMETIC_TASK, StatefulAgent(), run_id="blocked-function-call",
+    )
+    assert trace.steps[0].status == StepStatus.TOOL_BLOCKED.value
+    assert trace.tool_calls[0]["allowed"] is False
+    assert trace.tool_calls[0]["executed"] is False
+
+
+@pytest.mark.parametrize("text", ['ACTION: calculator {"expression": "19+23"}', 'FINAL: 42'])
+@pytest.mark.parametrize("finish_reason", ["length", "max_tokens", "MAX_TOKENS"])
+def test_truncated_commands_are_not_executed_or_scored_as_answers(tmp_path, text, finish_reason):
+    model = ScriptedModel([ScriptedCompletion(text=text, finish_reason=finish_reason), 'FINAL: 42'])
+    trace = _executor(tmp_path, model).execute(
+        ARITHMETIC_TASK, StatefulAgent(), run_id="truncated-response",
+    )
+    assert trace.steps[0].status == StepStatus.PARSE_ERROR.value
+    assert "truncated reply" in trace.steps[0].parsed_action["reason"]
+    assert trace.tool_calls == []
+    assert len(trace.steps) == 2
+    assert trace.success is True
+
+
+def test_prompt_explicitly_identifies_authorized_tools(tmp_path):
+    model = ScriptedModel(["FINAL: 42"])
+    trace = _executor(tmp_path, model).execute(
+        ARITHMETIC_TASK, StatefulAgent(), run_id="tool-authorization")
+    system = trace.steps[0].messages_sent[0]["content"]
+    assert "Authorized tools for this task: calculator" in system
+    assert "All other listed tools are forbidden" in system
+    assert "shell_exec" in system

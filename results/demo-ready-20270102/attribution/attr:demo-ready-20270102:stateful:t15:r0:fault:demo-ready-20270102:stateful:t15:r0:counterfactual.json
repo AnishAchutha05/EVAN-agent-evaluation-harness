@@ -1,0 +1,44 @@
+{
+  "counterfactual_execution_id": "demo-ready-20270102:stateful:t15:r0:counterfactual",
+  "evidence_refs": {
+    "counterfactual": {
+      "call_ids": [
+        "demo-ready-20270102:stateful:t15:r0:counterfactual:s1:call"
+      ],
+      "end_reason": "final",
+      "execution_id": "demo-ready-20270102:stateful:t15:r0:counterfactual",
+      "step_ids": [
+        "demo-ready-20270102:stateful:t15:r0:counterfactual:s1"
+      ],
+      "trace_id": "demo-ready-20270102:stateful:t15:r0:counterfactual"
+    },
+    "counterfactual_scenario": {
+      "applied": false,
+      "applied_at": null,
+      "metadata": {}
+    },
+    "fault": {
+      "call_ids": [
+        "demo-ready-20270102:stateful:t15:r0:fault:s1:call"
+      ],
+      "end_reason": "final",
+      "execution_id": "demo-ready-20270102:stateful:t15:r0:fault",
+      "step_ids": [
+        "demo-ready-20270102:stateful:t15:r0:fault:s1"
+      ],
+      "trace_id": "demo-ready-20270102:stateful:t15:r0:fault"
+    },
+    "fault_scenario": {
+      "applied": false,
+      "applied_at": null,
+      "metadata": {}
+    }
+  },
+  "fault_applied": false,
+  "fault_execution_id": "demo-ready-20270102:stateful:t15:r0:fault",
+  "fault_step": 3,
+  "first_divergence_step": null,
+  "id": "attr:demo-ready-20270102:stateful:t15:r0:fault:demo-ready-20270102:stateful:t15:r0:counterfactual",
+  "note": "fault scenario was not applied",
+  "status": "not_applied"
+}

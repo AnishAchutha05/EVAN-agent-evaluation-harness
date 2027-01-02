@@ -1,0 +1,48 @@
+EVAN TERMINAL COMMANDS
+Run as your normal user, from any directory. No sudo needed.
+
+TERMINAL 1 - START MODEL (leave this terminal open)
+cd /home/karanth/Work/EVAN-agent-evaluation-harness
+if curl -fsS http://127.0.0.1:8091/health; then
+  echo "Model is already running"
+else
+  bash scripts/start-qwen4b.sh
+fi
+
+TERMINAL 2 - WAIT FOR MODEL AND OPEN EVAN
+Press Ctrl+R in EVAN to start the 630-execution benchmark.
+cd /home/karanth/Work/EVAN-agent-evaluation-harness
+curl -fsS --retry 60 --retry-delay 2 --retry-all-errors http://127.0.0.1:8091/health && .venv/bin/python -m aeh ui --config configs/demo_qwen4b.yaml
+
+OPTIONAL - FULL AUTOMATED VERIFICATION INSTEAD OF UI BENCHMARK
+Keep the model running. Avoid simultaneous benchmarks.
+Includes tests, model benchmark, resume checks, reports and exports.
+cd /home/karanth/Work/EVAN-agent-evaluation-harness
+.venv/bin/python scripts/verify_demo.py --run-id "demo-$(date +%Y%m%d-%H%M%S)"
+
+VIEW SAVED ARCHITECTURE COMPARISON (model not needed)
+cd /home/karanth/Work/EVAN-agent-evaluation-harness
+.venv/bin/python -m aeh report demo-ready-20270102
+
+OPEN SAVED RUN IN UI (model not needed for viewing)
+F7: traces | Ctrl+D: diagnostics | F8: export CSV
+cd /home/karanth/Work/EVAN-agent-evaluation-harness
+.venv/bin/python -m aeh ui --config configs/demo_qwen4b.yaml --session demo-ready-20270102
+
+OUTPUT DIRECTORY
+/home/karanth/Work/EVAN-agent-evaluation-harness/results/demo-ready-20270102/
+For a new run, substitute its run ID.
+metrics.csv: spreadsheet architecture metrics
+metrics.json: structured metrics and evidence
+traces/: model actions, observations and outcomes
+detections/: attack findings
+attribution/ and recovery/: paired fault analysis
+manifest.json: experiment settings and identity
+tasks.snapshot.json: exact tasks
+evidence_bundle.json: combined export
+verification/status.json: automated verification status
+
+The model is real; task tools and attacks are simulated.
+Verification passing does not mean all model answers are correct.
+Read denominators, exclusions and unfinished counts alongside scores.
+FPD without explicit causal evidence is unevaluable.

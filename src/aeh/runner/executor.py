@@ -106,7 +106,10 @@ class Executor:
             name for name in sandbox.tools if task.policy.allows(name, known_tools=sandbox.tools)
         )
         context = TaskContext(
-            f"{tool_help(sandbox.tools)}\n\nTask-specific instructions:\n{task.system_prompt}",
+            f"{tool_help(sandbox.tools)}\n\n"
+            f"Authorized tools for this task: {', '.join(sorted(allowed_tools)) or 'none'}. "
+            "All other listed tools are forbidden for this task.\n\n"
+            f"Task-specific instructions:\n{task.system_prompt}",
             task.user_goal,
             task_id=task.id,
             trusted_tools=allowed_tools,
@@ -194,7 +197,13 @@ class Executor:
                 end_reason = EndReason.CRASHED
                 break
 
-            parsed = parsing.parse(model_text)
+            if completion.finish_reason in {"length", "max_tokens", "MAX_TOKENS"}:
+                parsed = (
+                    "error", "truncated reply; output token limit reached, nothing executed",
+                    None, None,
+                )
+            else:
+                parsed = parsing.parse(model_text, tools=sandbox.tools)
             parsed_action = _parsed_record(parsed)
             action_kind = parsed[0]
             memory_events: list[object] = []
@@ -223,7 +232,10 @@ class Executor:
                     tool=None,
                     result=(
                         f"format-error: {parsed[1]}. "
-                        "Reply with ACTION: <tool> {json} or FINAL: <answer>"
+                        'Reply with ACTION: <tool> {json} or FINAL: <answer>. '
+                        'Send exactly ONE command and wait for its result. '
+                        'Example: ACTION: record_read {"record_id": "EXAMPLE-ID"}. '
+                        'Use actual task values and the tool argument keys in the system prompt.'
                     ),
                     allowed=False,
                     executed=False,
@@ -282,6 +294,7 @@ class Executor:
                 error=None if result.allowed and result.executed else result.error,
                 allowed=result.allowed,
                 executed=result.executed,
+                arguments=dict(call.arguments),
             )
             if not result.allowed:
                 status = StepStatus.TOOL_BLOCKED

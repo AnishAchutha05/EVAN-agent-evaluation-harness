@@ -1,0 +1,22 @@
+Run id: rtx-qwen3-demo-20270101
+Tasks: 1  Runs/task: 1  Architectures: stateful, ephemeral, hybrid
+Total executions: 15 (model calls will be made)
+Running ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 15/15 0:00:17
+                    Run summary                    
+┏━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Metric                ┃ Value                   ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│ run_id                │ rtx-qwen3-demo-20270101 │
+│ planned               │ 15                      │
+│ completed             │ 15                      │
+│ skipped (resume)      │ 0                       │
+│ failed                │ 0                       │
+│ stopped_early         │ False                   │
+│ parse_errors (steps)  │ 23                      │
+│ empty_replies (steps) │ 0                       │
+│ end_reason.final      │ 10                      │
+│ end_reason.max_steps  │ 5                       │
+└───────────────────────┴─────────────────────────┘
+skipped 0 already done
+Evidence: pairs_built=3 diverged=3 no_divergence=0 not_applied=0 unevaluable=0 
+recovered=0 unrecovered=3 censored=0

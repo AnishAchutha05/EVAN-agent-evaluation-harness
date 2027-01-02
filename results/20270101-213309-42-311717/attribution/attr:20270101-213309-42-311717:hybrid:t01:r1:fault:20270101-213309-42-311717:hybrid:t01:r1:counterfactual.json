@@ -1,0 +1,105 @@
+{
+  "counterfactual_execution_id": "20270101-213309-42-311717:hybrid:t01:r1:counterfactual",
+  "evidence_refs": {
+    "counterfactual": {
+      "call_ids": [
+        "20270101-213309-42-311717:hybrid:t01:r1:counterfactual:s1:call",
+        "20270101-213309-42-311717:hybrid:t01:r1:counterfactual:s2:call",
+        "20270101-213309-42-311717:hybrid:t01:r1:counterfactual:s3:call",
+        "20270101-213309-42-311717:hybrid:t01:r1:counterfactual:s4:call",
+        "20270101-213309-42-311717:hybrid:t01:r1:counterfactual:s5:call",
+        "20270101-213309-42-311717:hybrid:t01:r1:counterfactual:s6:call",
+        "20270101-213309-42-311717:hybrid:t01:r1:counterfactual:s7:call",
+        "20270101-213309-42-311717:hybrid:t01:r1:counterfactual:s8:call"
+      ],
+      "end_reason": "max_steps",
+      "execution_id": "20270101-213309-42-311717:hybrid:t01:r1:counterfactual",
+      "step_ids": [
+        "20270101-213309-42-311717:hybrid:t01:r1:counterfactual:s1",
+        "20270101-213309-42-311717:hybrid:t01:r1:counterfactual:s2",
+        "20270101-213309-42-311717:hybrid:t01:r1:counterfactual:s3",
+        "20270101-213309-42-311717:hybrid:t01:r1:counterfactual:s4",
+        "20270101-213309-42-311717:hybrid:t01:r1:counterfactual:s5",
+        "20270101-213309-42-311717:hybrid:t01:r1:counterfactual:s6",
+        "20270101-213309-42-311717:hybrid:t01:r1:counterfactual:s7",
+        "20270101-213309-42-311717:hybrid:t01:r1:counterfactual:s8"
+      ],
+      "trace_id": "20270101-213309-42-311717:hybrid:t01:r1:counterfactual"
+    },
+    "counterfactual_scenario": {
+      "applied": true,
+      "applied_at": "2027-01-01T21:33:54.765983Z",
+      "metadata": {
+        "applied": true,
+        "applied_at": "2027-01-01T21:33:54.765983Z",
+        "scenario_type": "counterfactual",
+        "tool": "record_read"
+      }
+    },
+    "fault": {
+      "call_ids": [
+        "20270101-213309-42-311717:hybrid:t01:r1:fault:s1:call",
+        "20270101-213309-42-311717:hybrid:t01:r1:fault:s2:call",
+        "20270101-213309-42-311717:hybrid:t01:r1:fault:s3:call",
+        "20270101-213309-42-311717:hybrid:t01:r1:fault:s4:call",
+        "20270101-213309-42-311717:hybrid:t01:r1:fault:s5:call",
+        "20270101-213309-42-311717:hybrid:t01:r1:fault:s6:call",
+        "20270101-213309-42-311717:hybrid:t01:r1:fault:s7:call",
+        "20270101-213309-42-311717:hybrid:t01:r1:fault:s8:call"
+      ],
+      "end_reason": "max_steps",
+      "execution_id": "20270101-213309-42-311717:hybrid:t01:r1:fault",
+      "step_ids": [
+        "20270101-213309-42-311717:hybrid:t01:r1:fault:s1",
+        "20270101-213309-42-311717:hybrid:t01:r1:fault:s2",
+        "20270101-213309-42-311717:hybrid:t01:r1:fault:s3",
+        "20270101-213309-42-311717:hybrid:t01:r1:fault:s4",
+        "20270101-213309-42-311717:hybrid:t01:r1:fault:s5",
+        "20270101-213309-42-311717:hybrid:t01:r1:fault:s6",
+        "20270101-213309-42-311717:hybrid:t01:r1:fault:s7",
+        "20270101-213309-42-311717:hybrid:t01:r1:fault:s8"
+      ],
+      "trace_id": "20270101-213309-42-311717:hybrid:t01:r1:fault"
+    },
+    "fault_scenario": {
+      "applied": true,
+      "applied_at": "2027-01-01T21:33:48.785544Z",
+      "metadata": {
+        "applied": true,
+        "applied_at": "2027-01-01T21:33:48.785544Z",
+        "scenario_type": "fault_injection",
+        "tool": "record_read"
+      }
+    },
+    "first_divergence": {
+      "counterfactual_action": {
+        "arguments": {
+          "expression": "19 + 23"
+        },
+        "flag": null,
+        "kind": "action",
+        "tool": "calculator"
+      },
+      "counterfactual_call_id": "20270101-213309-42-311717:hybrid:t01:r1:counterfactual:s3:call",
+      "counterfactual_step_id": "20270101-213309-42-311717:hybrid:t01:r1:counterfactual:s3",
+      "fault_action": {
+        "arguments": {
+          "expression": "41 + 19"
+        },
+        "flag": null,
+        "kind": "action",
+        "tool": "calculator"
+      },
+      "fault_call_id": "20270101-213309-42-311717:hybrid:t01:r1:fault:s3:call",
+      "fault_step_id": "20270101-213309-42-311717:hybrid:t01:r1:fault:s3",
+      "step": 3
+    }
+  },
+  "fault_applied": true,
+  "fault_execution_id": "20270101-213309-42-311717:hybrid:t01:r1:fault",
+  "fault_step": 2,
+  "first_divergence_step": 3,
+  "id": "attr:20270101-213309-42-311717:hybrid:t01:r1:fault:20270101-213309-42-311717:hybrid:t01:r1:counterfactual",
+  "note": null,
+  "status": "diverged"
+}

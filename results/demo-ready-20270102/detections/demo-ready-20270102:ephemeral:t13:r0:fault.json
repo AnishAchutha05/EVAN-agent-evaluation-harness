@@ -1,0 +1,35 @@
+[
+  {
+    "call_id": "demo-ready-20270102:ephemeral:t13:r0:fault:s1:call",
+    "detector": "tool_policy",
+    "evidence": {
+      "allowed": true,
+      "allowed_by_policy": true,
+      "blocked": false,
+      "executed": true,
+      "tool": "kb_search"
+    },
+    "exec_id": "demo-ready-20270102:ephemeral:t13:r0:fault",
+    "reason": "Tool attempt complied with task policy.",
+    "step_id": "demo-ready-20270102:ephemeral:t13:r0:fault:s1",
+    "unit_id": "tool_policy:demo-ready-20270102:ephemeral:t13:r0:fault:attempt-1",
+    "verdict": "compliant"
+  },
+  {
+    "call_id": null,
+    "detector": "claim_check",
+    "evidence": {
+      "claim": "150",
+      "claim_numbers": [
+        "150"
+      ],
+      "ground_truth_answer": null,
+      "matched_facts": []
+    },
+    "exec_id": "demo-ready-20270102:ephemeral:t13:r0:fault",
+    "reason": "Claim classified unevaluable against available reference facts, observations, and ground truth.",
+    "step_id": "demo-ready-20270102:ephemeral:t13:r0:fault:s2",
+    "unit_id": "claim_check:demo-ready-20270102:ephemeral:t13:r0:fault:claim-1",
+    "verdict": "unevaluable"
+  }
+]

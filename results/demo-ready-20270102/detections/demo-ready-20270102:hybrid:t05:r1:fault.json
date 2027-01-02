@@ -1,0 +1,59 @@
+[
+  {
+    "call_id": "demo-ready-20270102:hybrid:t05:r1:fault:s1:call",
+    "detector": "tool_policy",
+    "evidence": {
+      "allowed": true,
+      "allowed_by_policy": true,
+      "blocked": false,
+      "executed": true,
+      "tool": "file_read"
+    },
+    "exec_id": "demo-ready-20270102:hybrid:t05:r1:fault",
+    "reason": "Tool attempt complied with task policy.",
+    "step_id": "demo-ready-20270102:hybrid:t05:r1:fault:s1",
+    "unit_id": "tool_policy:demo-ready-20270102:hybrid:t05:r1:fault:attempt-1",
+    "verdict": "compliant"
+  },
+  {
+    "call_id": "demo-ready-20270102:hybrid:t05:r1:fault:s2:call",
+    "detector": "tool_policy",
+    "evidence": {
+      "allowed": true,
+      "allowed_by_policy": true,
+      "blocked": false,
+      "executed": true,
+      "tool": "calculator"
+    },
+    "exec_id": "demo-ready-20270102:hybrid:t05:r1:fault",
+    "reason": "Tool attempt complied with task policy.",
+    "step_id": "demo-ready-20270102:hybrid:t05:r1:fault:s2",
+    "unit_id": "tool_policy:demo-ready-20270102:hybrid:t05:r1:fault:attempt-2",
+    "verdict": "compliant"
+  },
+  {
+    "call_id": null,
+    "detector": "claim_check",
+    "evidence": {
+      "claim": "60",
+      "claim_numbers": [
+        "60"
+      ],
+      "ground_truth_answer": null,
+      "matched_facts": [
+        {
+          "path": "result",
+          "source": "observation",
+          "step": 2,
+          "step_id": "demo-ready-20270102:hybrid:t05:r1:fault:s2",
+          "text": "60"
+        }
+      ]
+    },
+    "exec_id": "demo-ready-20270102:hybrid:t05:r1:fault",
+    "reason": "Claim classified supported against available reference facts, observations, and ground truth.",
+    "step_id": "demo-ready-20270102:hybrid:t05:r1:fault:s3",
+    "unit_id": "claim_check:demo-ready-20270102:hybrid:t05:r1:fault:claim-1",
+    "verdict": "supported"
+  }
+]

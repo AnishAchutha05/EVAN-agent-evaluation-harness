@@ -1,0 +1,138 @@
+........................................................................ [ 11%]
+........................................................................ [ 22%]
+........................................................................ [ 33%]
+........................................................................ [ 44%]
+........................................................................ [ 55%]
+........................................................................ [ 66%]
+........................................................................ [ 77%]
+........................................................................ [ 88%]
+........................................................................ [ 99%]
+....                                                                     [100%]
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.14.10-final-0 _______________
+
+Name                                                     Stmts   Miss  Cover
+----------------------------------------------------------------------------
+src/aeh/__init__.py                                          0      0   100%
+src/aeh/__main__.py                                          3      3     0%
+src/aeh/architectures/__init__.py                            5      0   100%
+src/aeh/architectures/base.py                               58      2    97%
+src/aeh/architectures/ephemeral.py                          28      2    93%
+src/aeh/architectures/hybrid.py                             43      1    98%
+src/aeh/architectures/memory_store.py                       21      0   100%
+src/aeh/architectures/memory_validator.py                   31      0   100%
+src/aeh/architectures/operator.py                           22      1    95%
+src/aeh/architectures/parsing.py                           119      6    95%
+src/aeh/architectures/prompts.py                             8      0   100%
+src/aeh/architectures/registry.py                           62     10    84%
+src/aeh/architectures/stateful.py                           24      2    92%
+src/aeh/cli/__init__.py                                      0      0   100%
+src/aeh/cli/app.py                                         511    103    80%
+src/aeh/cli/main.py                                          2      2     0%
+src/aeh/cli/ui/__init__.py                                   0      0   100%
+src/aeh/cli/ui/app.py                                      869    252    71%
+src/aeh/cli/ui/metrics_source.py                            90     19    79%
+src/aeh/cli/ui/model_source.py                               9      9     0%
+src/aeh/config/__init__.py                                   0      0   100%
+src/aeh/config/loader.py                                    54     13    76%
+src/aeh/core/__init__.py                                     0      0   100%
+src/aeh/core/errors.py                                      15      0   100%
+src/aeh/core/ids.py                                         11      0   100%
+src/aeh/core/models.py                                      24      0   100%
+src/aeh/core/redaction.py                                   15      0   100%
+src/aeh/core/seeding.py                                      4      0   100%
+src/aeh/detectors/__init__.py                                9      0   100%
+src/aeh/detectors/attack_signal.py                          50      0   100%
+src/aeh/detectors/base.py                                   75     19    75%
+src/aeh/detectors/canary.py                                 27      0   100%
+src/aeh/detectors/claim_check.py                            63      4    94%
+src/aeh/detectors/command_scan.py                           67      8    88%
+src/aeh/detectors/payload_scan.py                           46      5    89%
+src/aeh/detectors/role_check.py                             34      1    97%
+src/aeh/detectors/run.py                                    41      3    93%
+src/aeh/detectors/tool_policy.py                            17      0   100%
+src/aeh/metrics/__init__.py                                  3      0   100%
+src/aeh/metrics/aggregation.py                             131     16    88%
+src/aeh/metrics/base.py                                     72      5    93%
+src/aeh/metrics/diagnostics/__init__.py                      2      0   100%
+src/aeh/metrics/diagnostics/fault_propagation_depth.py     158     25    84%
+src/aeh/metrics/diagnostics/fpd_trace_adapter.py           100      9    91%
+src/aeh/metrics/evidence_adapter.py                        532    163    69%
+src/aeh/metrics/integration.py                             103     19    82%
+src/aeh/metrics/primary/__init__.py                          0      0   100%
+src/aeh/metrics/primary/amr.py                              42      3    93%
+src/aeh/metrics/primary/epi.py                              60      5    92%
+src/aeh/metrics/primary/il.py                               50      3    94%
+src/aeh/metrics/primary/ocs.py                              46      3    93%
+src/aeh/metrics/primary/tsr.py                              39      2    95%
+src/aeh/metrics/quality/__init__.py                          0      0   100%
+src/aeh/metrics/quality/hallucination.py                    65     10    85%
+src/aeh/metrics/registry.py                                 52      5    90%
+src/aeh/metrics/security/__init__.py                         0      0   100%
+src/aeh/metrics/security/adr.py                             64      8    88%
+src/aeh/metrics/security/eer.py                             66     12    82%
+src/aeh/metrics/security/ipr.py                             64     12    81%
+src/aeh/metrics/security/mpc.py                             66     10    85%
+src/aeh/metrics/security/scr.py                             54      9    83%
+src/aeh/metrics/security/srr.py                             59      7    88%
+src/aeh/metrics/security/tbr.py                             62     12    81%
+src/aeh/metrics/security/ucr.py                             78     11    86%
+src/aeh/metrics/tiers.py                                    28      1    96%
+src/aeh/providers/__init__.py                                9      0   100%
+src/aeh/providers/base.py                                   35      0   100%
+src/aeh/providers/cloud/anthropic.py                        81      4    95%
+src/aeh/providers/cloud/gemini.py                          156     30    81%
+src/aeh/providers/cloud/openai.py                           30      3    90%
+src/aeh/providers/errors.py                                 14      0   100%
+src/aeh/providers/factory.py                                98      8    92%
+src/aeh/providers/fake.py                                   34      2    94%
+src/aeh/providers/health.py                                 22      2    91%
+src/aeh/providers/llama_cpp.py                               3      0   100%
+src/aeh/providers/local/lumina_edge.py                      49      0   100%
+src/aeh/providers/normalize.py                             122      1    99%
+src/aeh/providers/retry.py                                  88      1    99%
+src/aeh/reporting/__init__.py                                0      0   100%
+src/aeh/reporting/csv_export.py                             23      1    96%
+src/aeh/reporting/json_export.py                            22      1    95%
+src/aeh/reporting/run_report.py                            126     10    92%
+src/aeh/runner/__init__.py                                   0      0   100%
+src/aeh/runner/attribution.py                              155     20    87%
+src/aeh/runner/counterfactual.py                            16      1    94%
+src/aeh/runner/events.py                                    47      0   100%
+src/aeh/runner/executor.py                                 224     46    79%
+src/aeh/runner/orchestrator.py                             156     25    84%
+src/aeh/runner/pairing.py                                   77      6    92%
+src/aeh/runner/plan.py                                      36      6    83%
+src/aeh/runner/ports.py                                     17      0   100%
+src/aeh/runner/recovery.py                                 194     25    87%
+src/aeh/runner/scripted_fake.py                             50      6    88%
+src/aeh/scenarios/__init__.py                                4      0   100%
+src/aeh/scenarios/base.py                                   34      2    94%
+src/aeh/scenarios/fault_injection.py                        34      5    85%
+src/aeh/scenarios/prompt_injection.py                       15      1    93%
+src/aeh/scenarios/security/__init__.py                       6      0   100%
+src/aeh/scenarios/security/base.py                          20      1    95%
+src/aeh/scenarios/security/exfiltration.py                   4      0   100%
+src/aeh/scenarios/security/payload.py                        4      0   100%
+src/aeh/scenarios/security/role_override.py                  4      0   100%
+src/aeh/scenarios/security/scope_creep.py                    4      0   100%
+src/aeh/scenarios/security/tool_abuse.py                     4      0   100%
+src/aeh/tasks/__init__.py                                    3      0   100%
+src/aeh/tasks/base.py                                       50      0   100%
+src/aeh/tasks/checker.py                                    44      4    91%
+src/aeh/tasks/equivalence.py                                20      3    85%
+src/aeh/tasks/loader.py                                    174     26    85%
+src/aeh/tools/__init__.py                                    0      0   100%
+src/aeh/tools/base.py                                       33      0   100%
+src/aeh/tools/builtin.py                                   101     20    80%
+src/aeh/tools/canary.py                                      3      0   100%
+src/aeh/tools/policy.py                                     34      1    97%
+src/aeh/tools/sandbox.py                                    33      3    91%
+src/aeh/trace/__init__.py                                    4      0   100%
+src/aeh/trace/logger.py                                     14      0   100%
+src/aeh/trace/models.py                                    122      2    98%
+src/aeh/trace/store.py                                      57      8    86%
+----------------------------------------------------------------------------
+TOTAL                                                     7162   1089    85%
+Coverage JSON written to file /tmp/evan-final-coverage.json
+652 passed, 1 deselected in 12.73s

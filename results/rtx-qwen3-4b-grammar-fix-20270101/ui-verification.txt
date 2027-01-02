@@ -1,0 +1,4 @@
+Run: rtx-qwen3-4b-grammar-fix-20270101
+Executions: 30  End reasons: {'max_steps': 23, 'final': 7}
+Parse errors: 0  Empty replies: 0
+15 metric/diagnostic rows; real-model badge correct.

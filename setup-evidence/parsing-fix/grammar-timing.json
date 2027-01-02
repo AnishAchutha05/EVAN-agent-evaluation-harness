@@ -1,0 +1,19 @@
+{
+  "command": [
+    ".venv/bin/python",
+    "-m",
+    "aeh",
+    "run",
+    "--config",
+    "configs/local_qwen4b.yaml",
+    "--limit",
+    "2",
+    "--runs",
+    "1",
+    "--run-id",
+    "rtx-qwen3-4b-grammar-fix-20270101"
+  ],
+  "started_at": "2027-01-01T18:08:55.821759+00:00",
+  "elapsed_wall_seconds": 47.13550619099988,
+  "exit_code": 0
+}
